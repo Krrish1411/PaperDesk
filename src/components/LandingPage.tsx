@@ -25,6 +25,7 @@ interface LandingPageProps {
   onDropRouteFile: (file: File) => void;
   onGoToDirectory: () => void;
   onGoToWorkflows: () => void;
+  onGoToIntro?: () => void;
 }
 
 const CAT_CSS: Record<string, string> = {
@@ -67,6 +68,7 @@ export function LandingPage({
   onDropRouteFile,
   onGoToDirectory,
   onGoToWorkflows,
+  onGoToIntro,
 }: LandingPageProps) {
   const findTool = (id: string) => ALL_TOOLS.find((t) => t.id === id);
 
@@ -163,6 +165,16 @@ export function LandingPage({
             >
               Chained Workflows
             </button>
+            {onGoToIntro && (
+              <button
+                type="button"
+                onClick={onGoToIntro}
+                style={getAssembleStyle('hero-cta-3', 460, 140)}
+                className={`${getAssembleClass('hero-cta-3')} px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold opacity-70 hover:opacity-100 underline decoration-dotted transition`}
+              >
+                How it works
+              </button>
+            )}
           </div>
         </div>
 

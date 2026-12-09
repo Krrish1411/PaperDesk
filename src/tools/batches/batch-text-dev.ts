@@ -50,7 +50,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'ROT13 Cipher Encoder/Decoder',
     category: 'document',
     description: 'Encode or decode spoiler text and classic ROT13 puzzles.',
-    details: 'Symmetric 13-letter rotation.',
+    details: 'Shifts every letter by 13 places — run it once to hide spoilers, and again to read them.',
     icon: 'Lock',
     tags: ['rot13', 'cipher', 'decode'],
     implemented: true,

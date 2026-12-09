@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Download, ImageDown, Upload } from 'lucide-react';
+import { Download, FileArchive, ImageDown, Upload } from 'lucide-react';
+import JSZip from 'jszip';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
 export default function ImageTools() {
   const [file, setFile] = useState<File | null>(null);
+  const [batchFiles, setBatchFiles] = useState<File[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
   const [origDims, setOrigDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [width, setWidth] = useState(0);
   const [height, setHeight] = useState(0);
@@ -69,14 +72,61 @@ export default function ImageTools() {
     }
   };
 
+  const loadFiles = (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const arr = Array.from(list);
+    setBatchFiles(arr);
+    loadImage(arr[0]);
+  };
+
+  const downloadBatchZip = async () => {
+    if (batchFiles.length === 0) return;
+    setBatchBusy(true);
+    try {
+      const zip = new JSZip();
+      const ext = format.split('/')[1];
+      for (const f of batchFiles) {
+        const blob = await new Promise<Blob | null>((resolve) => {
+          const url = URL.createObjectURL(f);
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            c.getContext('2d')!.drawImage(img, 0, 0);
+            c.toBlob((b) => {
+              URL.revokeObjectURL(url);
+              resolve(b);
+            }, format, quality / 100);
+          };
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+        if (blob) {
+          zip.file(f.name.replace(/\.\w+$/, '') + `.${ext}`, blob);
+        }
+      }
+      const zipped = await zip.generateAsync({ type: 'blob' });
+      triggerDownload(zipped, `paperdesk_images_${batchFiles.length}.zip`);
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
   const fmtSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`);
 
   return (
     <div className="space-y-5">
       <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-7 cursor-pointer transition">
         <Upload className="w-6 h-6 text-amber-400 mb-1.5" />
-        <span className="text-sm font-medium">{file ? file.name : 'Drop any PNG, JPG, or WebP image'}</span>
-        <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && loadImage(e.target.files[0])} />
+        <span className="text-sm font-medium">
+          {batchFiles.length > 1
+            ? `${batchFiles.length} images selected (previewing ${file?.name})`
+            : file
+              ? file.name
+              : 'Drop 1 or multiple PNG, JPG, or WebP images'}
+        </span>
+        <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => loadFiles(e.target.files)} />
       </label>
 
       {file && (
@@ -158,18 +208,31 @@ export default function ImageTools() {
               </div>
             )}
 
-            <button
-              disabled={!outBlob}
-              onClick={() => {
-                if (!outBlob) return;
-                const ext = format.split('/')[1];
-                triggerDownload(outBlob, file.name.replace(/\.\w+$/, '') + `.${ext}`);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition"
-            >
-              <Download className="w-4 h-4" />
-              Download Converted Image
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                disabled={!outBlob}
+                onClick={() => {
+                  if (!outBlob) return;
+                  const ext = format.split('/')[1];
+                  triggerDownload(outBlob, file.name.replace(/\.\w+$/, '') + `.${ext}`);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition"
+              >
+                <Download className="w-4 h-4" />
+                Download Image
+              </button>
+              {batchFiles.length > 1 && (
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  onClick={downloadBatchZip}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 text-sm font-medium transition"
+                >
+                  <FileArchive className="w-4 h-4" />
+                  {batchBusy ? 'Packing ZIP...' : `Download All ${batchFiles.length} as ZIP`}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/40 min-h-[220px]">

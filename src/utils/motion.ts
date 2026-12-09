@@ -86,9 +86,9 @@ export function resetMotionStateForTest(): void {
   syncDocumentMotionSpeed();
 }
 
-export function shouldAnimateAssemble(): boolean {
+export function shouldAnimateAssemble(force = false): boolean {
   if (currentMotionMode === 'minimal') return false;
-  if (currentMotionMode === 'every-page') return true;
+  if (force || currentMotionMode === 'every-page') return true;
   return !startupDone;
 }
 
@@ -111,8 +111,9 @@ export function getAssembleStyle(
   seed: string | number,
   minDelay = 40,
   spread = 520,
+  force = false,
 ): CSSProperties {
-  if (!shouldAnimateAssemble()) return {};
+  if (!shouldAnimateAssemble(force)) return {};
   const h = hashSeed(`${seed}:${motionEpoch}`);
   const h2 = hashSeed(`${seed}:phys:${motionEpoch}`);
   const [dx, dy] = DIRS[h % DIRS.length];
@@ -138,8 +139,8 @@ export function getAssembleStyle(
 /**
  * Returns `.assemble-item` plus one of 4 randomized animation variants.
  */
-export function getAssembleClass(seed?: string | number): string {
-  if (!shouldAnimateAssemble()) return '';
+export function getAssembleClass(seed?: string | number, force = false): string {
+  if (!shouldAnimateAssemble(force)) return '';
   const variant =
     seed !== undefined ? hashSeed(`${seed}:var:${motionEpoch}`) % VARIANT_COUNT : 0;
   return `assemble-item assemble-v${variant}`;

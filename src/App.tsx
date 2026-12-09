@@ -21,6 +21,8 @@ import { useUiSettings } from './hooks/useUiSettings';
 import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
+import { BrandLogo } from './components/BrandLogo';
+import { IntroPage } from './components/IntroPage';
 import { ToolCard } from './components/ToolCard';
 import { ToolRouter } from './components/ToolRouter';
 import { LandingPage } from './components/LandingPage';
@@ -100,7 +102,7 @@ export default function App() {
         }
       } else if (h.startsWith('#page=')) {
         const pv = h.slice(6) as PageView;
-        if (['home', 'tools', 'workflows', 'settings', 'privacy'].includes(pv)) {
+        if (['home', 'intro', 'tools', 'workflows', 'settings', 'privacy'].includes(pv)) {
           setActiveTool(null);
           setPage(pv);
           return;
@@ -329,12 +331,7 @@ export default function App() {
               style={getAssembleStyle('hdr-brand', 10, 120)}
               className={`${getAssembleClass('hdr-brand')} flex items-center gap-2.5 font-extrabold tracking-[-0.03em] text-base hover:opacity-80 transition`}
             >
-              <span
-                style={{ backgroundColor: 'var(--cat-yellow)' }}
-                className="w-8 h-8 rounded-xl cat-tile text-zinc-900 flex items-center justify-center text-xs font-extrabold"
-              >
-                PD
-              </span>
+              <BrandLogo size={32} />
               <span>PaperDesk</span>
             </button>
 
@@ -500,6 +497,20 @@ export default function App() {
                   setSelectedCategory('all');
                   navigate('tools');
                 }}
+                onGoToWorkflows={() => navigate('workflows')}
+                onGoToIntro={() => navigate('intro')}
+              />
+            </div>
+          ) : page === 'intro' ? (
+            <div key={settings.motionMode === 'every-page' ? `page-intro-${navEpoch}` : 'page-intro'} className="animate-page-in">
+              <IntroPage
+                liveCount={liveTools.length}
+                onStartBrowsing={() => {
+                  setSelectedCategory('all');
+                  navigate('tools');
+                }}
+                onOpenOfficeStudio={() => openTool(officeTool)}
+                onGoToHome={() => navigate('home')}
                 onGoToWorkflows={() => navigate('workflows')}
               />
             </div>

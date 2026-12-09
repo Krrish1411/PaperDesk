@@ -140,9 +140,19 @@ export default function SecurityExtendedTools({ mode }: { mode: SecurityExtMode 
     );
   }
 
-  // Storage Manager
+  // Storage & Offline Service Worker Manager
+  const swReady = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
   return (
     <div className="space-y-4 max-w-lg text-xs">
+      <div className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+        <div>
+          <div className="font-semibold">Offline Service Worker</div>
+          <div className="text-zinc-500">Caches PaperDesk static assets after load for offline use</div>
+        </div>
+        <span className={`px-2 py-0.5 rounded font-semibold ${swReady ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-500/15 text-zinc-500'}`}>
+          {swReady ? 'Supported' : 'Unavailable'}
+        </span>
+      </div>
       <div className="space-y-2">
         {storageKeys.length === 0 ? (
           <div className="text-zinc-500">No PaperDesk keys stored.</div>
