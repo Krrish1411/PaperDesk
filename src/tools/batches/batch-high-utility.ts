@@ -14,7 +14,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'duplicate-finder',
     name: 'Duplicate File Finder (SHA-256)',
-    category: 'security',
+    category: 'files',
     description: 'Scan batches of local files to find exact byte-for-byte duplicates instantly.',
     details: 'Compare dozens of selected files by content to spot exact duplicates even if they have different names.',
     icon: 'CheckCircle2',

@@ -119,7 +119,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'batch-rename',
     name: 'Batch File Renamer (ZIP)',
-    category: 'security',
+    category: 'files',
     description: 'Rename dozens of local files with custom prefixes & numbering and pack into ZIP.',
     details: 'Pick multiple files, set a clean naming prefix, and download them all packed together in a ZIP.',
     icon: 'FileArchive',

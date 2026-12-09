@@ -19,6 +19,8 @@ const QrGeneratorTool = lazy(() => import('../tools/QrGeneratorTool'));
 const QuickCalcTool = lazy(() => import('../tools/QuickCalcTool'));
 const CalculatorsSuite = lazy(() => import('../tools/CalculatorsSuite'));
 const HashUuidTool = lazy(() => import('../tools/HashUuidTool'));
+const PasswordGeneratorTool = lazy(() => import('../tools/PasswordGeneratorTool'));
+const UuidGeneratorTool = lazy(() => import('../tools/UuidGeneratorTool'));
 const DataDevTools = lazy(() => import('../tools/DataDevTools'));
 const DevExtendedTools = lazy(() => import('../tools/DevExtendedTools'));
 const DocTextTools = lazy(() => import('../tools/DocTextTools'));
@@ -129,8 +131,9 @@ export function ToolRouter({
 
       // Image & OCR
       case 'image-compress-resize':
+        return <ImageTools initialMode="compress" />;
       case 'image-crop-rotate':
-        return <ImageTools />;
+        return <ImageTools initialMode="crop-rotate" />;
       case 'image-ocr':
         return <ImageOcrZipTools mode="ocr" />;
       case 'exif-stripper':
@@ -166,9 +169,11 @@ export function ToolRouter({
 
       // Docs & Text
       case 'word-counter':
+        return <DocTextTools mode="text-studio" subFocus="counter" />;
       case 'case-converter':
+        return <DocTextTools mode="text-studio" subFocus="case" />;
       case 'line-tools':
-        return <DocTextTools mode="text-studio" />;
+        return <DocTextTools mode="text-studio" subFocus="lines" />;
       case 'text-diff':
         return <DocTextTools mode="diff" />;
       case 'markdown-editor':
@@ -220,11 +225,14 @@ export function ToolRouter({
 
       // Calculators
       case 'finance-unit-calc':
-      case 'percentage-calc':
       case 'loan-emi':
+        return <QuickCalcTool initialTab="emi" />;
+      case 'percentage-calc':
+        return <QuickCalcTool initialTab="percent" />;
       case 'compound-sip':
+        return <QuickCalcTool initialTab="sip" />;
       case 'unit-converter':
-        return <QuickCalcTool />;
+        return <QuickCalcTool initialTab="unit" />;
       case 'scientific-calc':
         return <CalculatorsSuite mode="scientific" />;
       case 'gst-vat-calc':
@@ -260,8 +268,15 @@ export function ToolRouter({
       case 'number-base':
         return <DataDevTools mode="base" />;
       case 'hash-uuid-suite':
-      case 'password-strength':
         return <HashUuidTool />;
+      case 'uuid-generator':
+        return <UuidGeneratorTool />;
+      case 'password-generator':
+        return <PasswordGeneratorTool mode="generator" />;
+      case 'passphrase-generator':
+        return <PasswordGeneratorTool mode="passphrase" />;
+      case 'password-strength':
+        return <PasswordGeneratorTool mode="strength" />;
       case 'code-minify':
         return <DevExtendedTools mode="code-minify" />;
       case 'cron-parser':

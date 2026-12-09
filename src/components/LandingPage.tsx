@@ -7,6 +7,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { ALL_TOOLS } from '../tools/registry';
+import { getCategoryColor } from '../data/categoryColors';
 import { RecentFileEntry } from '../hooks/useRecentFiles';
 import { ToolDefinition } from '../types/tool';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
@@ -28,17 +29,10 @@ interface LandingPageProps {
   onGoToIntro?: () => void;
 }
 
-const CAT_CSS: Record<string, string> = {
-  office: 'var(--cat-blue)',
-  pdf: 'var(--cat-coral)',
-  spreadsheet: 'var(--cat-acid)',
-  image: 'var(--cat-yellow)',
-  document: 'var(--cat-lavender)',
-  calculator: 'var(--cat-mint)',
-  developer: 'var(--cat-cyan)',
-  security: 'var(--cat-orange)',
-  media: 'var(--cat-magenta)',
-};
+const CAT_CSS: Record<string, string> = new Proxy(
+  {},
+  { get: (_t, prop: string) => getCategoryColor(prop) },
+);
 
 const COMMON_TASKS = [
   { label: 'Turn a scanned PDF into Excel', toolId: 'pdf-to-excel' },

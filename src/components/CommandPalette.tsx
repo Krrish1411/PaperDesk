@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Search, ShieldCheck, X } from 'lucide-react';
+import { getCategoryColor } from '../data/categoryColors';
 import { ToolDefinition } from '../types/tool';
 import { DynamicIcon } from './DynamicIcon';
 
@@ -9,18 +10,6 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSelect: (tool: ToolDefinition) => void;
 }
-
-const CAT_CSS: Record<string, string> = {
-  office: 'var(--cat-blue)',
-  pdf: 'var(--cat-coral)',
-  spreadsheet: 'var(--cat-acid)',
-  image: 'var(--cat-yellow)',
-  document: 'var(--cat-lavender)',
-  calculator: 'var(--cat-mint)',
-  developer: 'var(--cat-cyan)',
-  security: 'var(--cat-orange)',
-  media: 'var(--cat-magenta)',
-};
 
 export function CommandPalette({ open, tools, onClose, onSelect }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -55,7 +44,7 @@ export function CommandPalette({ open, tools, onClose, onSelect }: CommandPalett
   if (!open) return null;
 
   const highlighted = matches[activeIdx];
-  const highlightedCol = CAT_CSS[highlighted?.category ?? 'office'] ?? 'var(--cat-blue)';
+  const highlightedCol = getCategoryColor(highlighted?.category);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -104,7 +93,7 @@ export function CommandPalette({ open, tools, onClose, onSelect }: CommandPalett
               <div className="p-8 text-center text-xs opacity-60">No tools matched &ldquo;{query}&rdquo;</div>
             ) : (
               matches.map((tool, idx) => {
-                const col = CAT_CSS[tool.category] ?? 'var(--cat-blue)';
+                const col = getCategoryColor(tool.category);
                 return (
                   <button
                     key={tool.id}

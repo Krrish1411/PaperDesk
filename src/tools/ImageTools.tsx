@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { Download, FileArchive, ImageDown, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, FileArchive, FlipHorizontal, FlipVertical, ImageDown, RotateCw, Upload } from 'lucide-react';
 import JSZip from 'jszip';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
-export default function ImageTools() {
+export default function ImageTools({ initialMode = 'compress' }: { initialMode?: 'compress' | 'crop-rotate' }) {
+  const [activeTab, setActiveTab] = useState<'compress' | 'crop-rotate'>(initialMode);
   const [file, setFile] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [batchBusy, setBatchBusy] = useState(false);
@@ -13,9 +14,17 @@ export default function ImageTools() {
   const [lockAspect, setLockAspect] = useState(true);
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>('image/webp');
   const [quality, setQuality] = useState(82);
+  const [rotateDeg, setRotateDeg] = useState<0 | 90 | 180 | 270>(0);
+  const [flipH, setFlipH] = useState(false);
+  const [flipV, setFlipV] = useState(false);
+  const [cropAspect, setCropAspect] = useState<'orig' | '1:1' | '16:9' | '4:3'>('orig');
   const [previewUrl, setPreviewUrl] = useState('');
   const [outSize, setOutSize] = useState<number | null>(null);
   const [outBlob, setOutBlob] = useState<Blob | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialMode);
+  }, [initialMode]);
 
   const loadImage = (f: File) => {
     setFile(f);
@@ -25,7 +34,7 @@ export default function ImageTools() {
       setOrigDims({ w: img.width, h: img.height });
       setWidth(img.width);
       setHeight(img.height);
-      processImage(img, img.width, img.height, format, quality);
+      processImage(img, img.width, img.height, format, quality, rotateDeg, flipH, flipV, cropAspect);
     };
     img.src = url;
   };
@@ -36,12 +45,41 @@ export default function ImageTools() {
     h: number,
     fmt: typeof format,
     q: number,
+    rot = rotateDeg,
+    fh = flipH,
+    fv = flipV,
+    aspect = cropAspect,
   ) => {
+    let sx = 0;
+    let sy = 0;
+    let sw = img.width;
+    let sh = img.height;
+    if (aspect !== 'orig') {
+      const targetRatio = aspect === '1:1' ? 1 : aspect === '16:9' ? 16 / 9 : 4 / 3;
+      const curRatio = img.width / img.height;
+      if (curRatio > targetRatio) {
+        sw = Math.round(img.height * targetRatio);
+        sx = Math.round((img.width - sw) / 2);
+      } else {
+        sh = Math.round(img.width / targetRatio);
+        sy = Math.round((img.height - sh) / 2);
+      }
+    }
+
+    const baseW = Math.max(1, aspect === 'orig' ? w : sw);
+    const baseH = Math.max(1, aspect === 'orig' ? h : sh);
+    const swap = rot === 90 || rot === 270;
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, w);
-    canvas.height = Math.max(1, h);
+    canvas.width = swap ? baseH : baseW;
+    canvas.height = swap ? baseW : baseH;
     const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.scale(fh ? -1 : 1, fv ? -1 : 1);
+    ctx.drawImage(img, sx, sy, sw, sh, -baseW / 2, -baseH / 2, baseW, baseH);
+    ctx.restore();
+
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
@@ -54,10 +92,19 @@ export default function ImageTools() {
     );
   };
 
-  const reprocess = (w = width, h = height, fmt = format, q = quality) => {
+  const reprocess = (
+    w = width,
+    h = height,
+    fmt = format,
+    q = quality,
+    rot = rotateDeg,
+    fh = flipH,
+    fv = flipV,
+    aspect = cropAspect,
+  ) => {
     if (!file) return;
     const img = new Image();
-    img.onload = () => processImage(img, w, h, fmt, q);
+    img.onload = () => processImage(img, w, h, fmt, q, rot, fh, fv, aspect);
     img.src = URL.createObjectURL(file);
   };
 
@@ -130,37 +177,118 @@ export default function ImageTools() {
       </label>
 
       {file && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3">
-              <label>
-                <span className="text-zinc-500 block mb-1">Width (px)</span>
-                <input
-                  type="number"
-                  value={width}
-                  onChange={(e) => handleWidthChange(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
-                />
-              </label>
-              <label>
-                <span className="text-zinc-500 block mb-1">Height (px)</span>
-                <input
-                  type="number"
-                  value={height}
-                  onChange={(e) => {
-                    const nh = Number(e.target.value);
-                    setHeight(nh);
-                    reprocess(width, nh);
-                  }}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
-                />
-              </label>
-            </div>
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('compress')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold ${activeTab === 'compress' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
+            >
+              Resize &amp; Compress
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('crop-rotate')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold ${activeTab === 'crop-rotate' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
+            >
+              Crop, Rotate &amp; Flip
+            </button>
+          </div>
 
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} className="accent-indigo-500" />
-              <span>Lock aspect ratio ({origDims.w}×{origDims.h})</span>
-            </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-3 text-xs">
+              {activeTab === 'crop-rotate' ? (
+                <>
+                  <div className="space-y-1.5">
+                    <span className="font-semibold opacity-80 block">Rotate &amp; Mirror</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextRot = ((rotateDeg + 90) % 360) as 0 | 90 | 180 | 270;
+                          setRotateDeg(nextRot);
+                          reprocess(width, height, format, quality, nextRot, flipH, flipV, cropAspect);
+                        }}
+                        className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1.5 font-semibold"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" /> Rotate 90° ({rotateDeg}°)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !flipH;
+                          setFlipH(next);
+                          reprocess(width, height, format, quality, rotateDeg, next, flipV, cropAspect);
+                        }}
+                        className={`btn-paper px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 font-semibold ${flipH ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'}`}
+                      >
+                        <FlipHorizontal className="w-3.5 h-3.5" /> Flip H
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !flipV;
+                          setFlipV(next);
+                          reprocess(width, height, format, quality, rotateDeg, flipH, next, cropAspect);
+                        }}
+                        className={`btn-paper px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 font-semibold ${flipV ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'}`}
+                      >
+                        <FlipVertical className="w-3.5 h-3.5" /> Flip V
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="font-semibold opacity-80 block">Aspect Ratio Crop</span>
+                    <div className="flex flex-wrap gap-2">
+                      {(['orig', '1:1', '16:9', '4:3'] as const).map((ar) => (
+                        <button
+                          key={ar}
+                          type="button"
+                          onClick={() => {
+                            setCropAspect(ar);
+                            reprocess(width, height, format, quality, rotateDeg, flipH, flipV, ar);
+                          }}
+                          className={`px-3 py-1.5 rounded-xl font-semibold ${cropAspect === ar ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
+                        >
+                          {ar === 'orig' ? 'Original' : ar}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label>
+                      <span className="text-zinc-500 block mb-1">Width (px)</span>
+                      <input
+                        type="number"
+                        value={width}
+                        onChange={(e) => handleWidthChange(Number(e.target.value))}
+                        className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                      />
+                    </label>
+                    <label>
+                      <span className="text-zinc-500 block mb-1">Height (px)</span>
+                      <input
+                        type="number"
+                        value={height}
+                        onChange={(e) => {
+                          const nh = Number(e.target.value);
+                          setHeight(nh);
+                          reprocess(width, nh);
+                        }}
+                        className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} className="accent-indigo-500" />
+                    <span>Lock aspect ratio ({origDims.w}×{origDims.h})</span>
+                  </label>
+                </>
+              )}
 
             <label className="block">
               <span className="text-zinc-500 block mb-1">Output Format</span>
@@ -235,12 +363,13 @@ export default function ImageTools() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/40 min-h-[220px]">
-            {previewUrl ? (
-              <img src={previewUrl} alt="Preview" className="max-h-64 rounded object-contain" />
-            ) : (
-              <ImageDown className="w-8 h-8 text-zinc-400" />
-            )}
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/40 min-h-[220px]">
+              {previewUrl ? (
+                <img src={previewUrl} alt="Preview" className="max-h-64 rounded object-contain" />
+              ) : (
+                <ImageDown className="w-8 h-8 text-zinc-400" />
+              )}
+            </div>
           </div>
         </div>
       )}

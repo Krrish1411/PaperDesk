@@ -16,6 +16,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { CATEGORIES } from './data/toolsCatalog';
+import { getCategoryColor } from './data/categoryColors';
 import { ALL_TOOLS } from './tools/registry';
 import { ToolCategory, ToolDefinition } from './types/tool';
 import { useTheme } from './hooks/useTheme';
@@ -59,18 +60,6 @@ const WIDE_TOOL_IDS = new Set([
   'image-crop-rotate',
 ]);
 
-const CAT_CSS: Record<string, string> = {
-  office: 'var(--cat-blue)',
-  pdf: 'var(--cat-coral)',
-  spreadsheet: 'var(--cat-acid)',
-  image: 'var(--cat-yellow)',
-  document: 'var(--cat-lavender)',
-  calculator: 'var(--cat-mint)',
-  developer: 'var(--cat-cyan)',
-  security: 'var(--cat-orange)',
-  media: 'var(--cat-magenta)',
-};
-
 export default function App() {
   const { theme, toggleTheme } = useTheme();
   const { pinnedIds, topToolIds, recordUse, togglePin, clearHistory } = useToolUsage();
@@ -88,6 +77,7 @@ export default function App() {
   const [navEpoch, setNavEpoch] = useState(0);
   const [toolWideOverride, setToolWideOverride] = useState<boolean | null>(null);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
+  const [sortMode, setSortMode] = useState<'recommended' | 'recent' | 'az'>('recommended');
 
   const liveTools = useMemo(() => ALL_TOOLS.filter((t) => t.implemented), []);
   const officeTool = useMemo(() => ALL_TOOLS.find((t) => t.id === 'office-studio')!, []);
@@ -260,7 +250,7 @@ export default function App() {
     const q = searchQuery.trim().toLowerCase();
     return CATEGORIES.map((cat) => {
       if (selectedCategory !== 'all' && cat.id !== selectedCategory) return null;
-      const items = liveTools.filter((t) => {
+      let items = liveTools.filter((t) => {
         if (t.category !== cat.id) return false;
         if (!q) return true;
         const hay = [t.name, t.description, t.details, ...t.tags, ...(t.extensions ?? [])]
@@ -269,9 +259,18 @@ export default function App() {
         return hay.includes(q);
       });
       if (items.length === 0) return null;
+      if (sortMode === 'az') {
+        items = [...items].sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortMode === 'recent') {
+        items = [...items].sort((a, b) => {
+          const ia = topToolIds.indexOf(a.id);
+          const ib = topToolIds.indexOf(b.id);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+      }
       return { cat, items };
     }).filter((x): x is { cat: (typeof CATEGORIES)[number]; items: ToolDefinition[] } => Boolean(x));
-  }, [liveTools, searchQuery, selectedCategory]);
+  }, [liveTools, searchQuery, selectedCategory, sortMode, topToolIds]);
 
   const navigate = (target: PageView) => {
     markStartupDone();
@@ -303,7 +302,7 @@ export default function App() {
     setSelectedCategory(cat);
   };
 
-  const activeCatColor = activeTool ? (CAT_CSS[activeTool.category] ?? 'var(--cat-blue)') : 'var(--cat-blue)';
+  const activeCatColor = activeTool ? getCategoryColor(activeTool.category) : 'var(--cat-blue)';
 
   return (
     <div className="min-h-screen paper-bg flex flex-col">
@@ -408,6 +407,7 @@ export default function App() {
             setSelectedCategory(cat);
             navigate('tools');
           }}
+          onOpenTool={(t) => openTool(t)}
         />
 
         <main className="flex-1 min-w-0 px-4 sm:px-7 lg:px-10 py-7">
@@ -590,14 +590,18 @@ export default function App() {
 
               <div className="space-y-14">
                 {organizedSections.map(({ cat, items }, secIdx) => {
-                  const catColor = CAT_CSS[cat.id] ?? 'var(--cat-blue)';
+                  const catColor = getCategoryColor(cat.id);
                   const sectionNum = String(
                     CATEGORIES.findIndex((c) => c.id === cat.id) + 1 || secIdx + 1,
                   ).padStart(2, '0');
-                  const isBentoMode = !searchQuery.trim() && items.length >= 4;
+                  const isBentoMode = !searchQuery.trim() && items.length >= 4 && sortMode === 'recommended';
                   const featuredItems = isBentoMode ? items.slice(0, 3) : [];
                   const compactSideItems =
                     selectedCategory === 'all' && isBentoMode ? items.slice(3, 5) : [];
+                  const popularStrip =
+                    selectedCategory !== 'all' && !searchQuery.trim() && items.length > 5
+                      ? items.slice(3, 7)
+                      : [];
                   const extraItems =
                     selectedCategory === 'all' && isBentoMode
                       ? items.slice(5)
@@ -614,23 +618,23 @@ export default function App() {
                           <div className="space-y-2">
                             <div className="inline-flex items-center gap-2">
                               <span
-                                style={{ backgroundColor: `color-mix(in srgb, ${catColor} 78%, var(--surface))` }}
-                                className="w-6 h-6 rounded-md border border-black/15 text-zinc-900 font-mono text-[11px] font-bold flex items-center justify-center"
+                                style={{ backgroundColor: `color-mix(in srgb, ${catColor} 88%, var(--surface))` }}
+                                className="w-6 h-6 rounded-md border border-black/20 text-zinc-950 font-mono text-[11px] font-bold flex items-center justify-center"
                               >
                                 {sectionNum}
                               </span>
-                              <span className="text-xs font-semibold opacity-65">{cat.label}</span>
+                              <span className="text-xs font-semibold text-[var(--ink-2)]">{cat.label}</span>
                             </div>
-                            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none">
+                            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--ink)]">
                               {cat.label}
                             </h2>
-                            <p className="text-xs sm:text-sm opacity-65">{cat.description}</p>
+                            <p className="text-xs sm:text-sm text-[var(--ink-2)]">{cat.description}</p>
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0">
                             <div className="text-right leading-tight">
-                              <div className="text-2xl sm:text-3xl font-extrabold tracking-tight">{items.length}</div>
-                              <div className="text-[11px] opacity-55">tools</div>
+                              <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">{items.length}</div>
+                              <div className="text-[11px] text-[var(--ink-3)]">tools</div>
                             </div>
                             {selectedCategory === 'all' && (
                               <button
@@ -644,6 +648,62 @@ export default function App() {
                             )}
                           </div>
                         </header>
+
+                        {popularStrip.length > 0 && (
+                          <div className="space-y-2.5">
+                            <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-3)]">Popular</div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                              {popularStrip.map((pt) => (
+                                <button
+                                  key={pt.id}
+                                  type="button"
+                                  onClick={() => openTool(pt)}
+                                  className="card-paper px-3.5 py-3 text-left flex items-center gap-3 group"
+                                >
+                                  <span
+                                    style={{ backgroundColor: `color-mix(in srgb, ${catColor} 88%, var(--surface))` }}
+                                    className="w-8 h-8 rounded-lg border border-black/20 text-zinc-950 flex items-center justify-center shrink-0"
+                                  >
+                                    <DynamicIcon name={pt.icon} className="w-4 h-4" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[var(--ink)] truncate group-hover:text-[var(--brand-accent)] transition-colors">
+                                      {pt.name}
+                                    </div>
+                                    <div className="text-[11px] text-[var(--ink-2)] truncate">{pt.description}</div>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {selectedCategory !== 'all' && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div className="flex items-center gap-1.5 text-xs">
+                              <span className="text-[var(--ink-3)] font-semibold mr-1">Sort</span>
+                              {([
+                                ['recommended', 'Recommended'],
+                                ['recent', 'Recently used'],
+                                ['az', 'A–Z'],
+                              ] as const).map(([id, lbl]) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  onClick={() => setSortMode(id)}
+                                  className={`px-3 py-1.5 rounded-xl font-semibold transition ${
+                                    sortMode === id ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
+                                  }`}
+                                >
+                                  {lbl}
+                                </button>
+                              ))}
+                            </div>
+                            <span className="text-xs text-[var(--ink-3)] font-mono">
+                              All {cat.label} tools ({items.length})
+                            </span>
+                          </div>
+                        )}
 
                         {isBentoMode ? (
                           <div className="space-y-4">
@@ -686,7 +746,7 @@ export default function App() {
                             {extraItems.length > 0 && (
                               <>
                                 {isExpanded && (
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pt-1">
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-1">
                                     {extraItems.map((tool) => (
                                       <ToolCard
                                         key={tool.id}
@@ -724,7 +784,7 @@ export default function App() {
                             )}
                           </div>
                         ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {items.map((tool) => (
                               <ToolCard
                                 key={tool.id}

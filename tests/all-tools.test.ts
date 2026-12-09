@@ -23,6 +23,8 @@ import QrGeneratorTool from '../src/tools/QrGeneratorTool';
 import QuickCalcTool from '../src/tools/QuickCalcTool';
 import CalculatorsSuite from '../src/tools/CalculatorsSuite';
 import HashUuidTool from '../src/tools/HashUuidTool';
+import PasswordGeneratorTool from '../src/tools/PasswordGeneratorTool';
+import UuidGeneratorTool from '../src/tools/UuidGeneratorTool';
 import DataDevTools from '../src/tools/DataDevTools';
 import DevExtendedTools from '../src/tools/DevExtendedTools';
 import DocTextTools from '../src/tools/DocTextTools';
@@ -52,6 +54,8 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   QuickCalcTool,
   CalculatorsSuite,
   HashUuidTool,
+  PasswordGeneratorTool,
+  UuidGeneratorTool,
   DataDevTools,
   DevExtendedTools,
   DocTextTools,

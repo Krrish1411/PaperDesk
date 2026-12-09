@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/toolsCatalog';
+import { getCategoryColor } from '../data/categoryColors';
 import { ToolCategory, ToolDefinition } from '../types/tool';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
 import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
@@ -30,19 +31,8 @@ interface SidebarProps {
   onOpenSearch: () => void;
   onNavigate: (page: PageView) => void;
   onSelectCategory: (cat: ToolCategory) => void;
+  onOpenTool?: (tool: ToolDefinition) => void;
 }
-
-const CAT_DOT: Record<string, string> = {
-  office: 'var(--cat-blue)',
-  pdf: 'var(--cat-coral)',
-  spreadsheet: 'var(--cat-acid)',
-  image: 'var(--cat-yellow)',
-  document: 'var(--cat-lavender)',
-  calculator: 'var(--cat-mint)',
-  developer: 'var(--cat-cyan)',
-  security: 'var(--cat-orange)',
-  media: 'var(--cat-magenta)',
-};
 
 export function Sidebar({
   page,
@@ -56,6 +46,7 @@ export function Sidebar({
   onOpenSearch,
   onNavigate,
   onSelectCategory,
+  onOpenTool,
 }: SidebarProps) {
   const topNav: { id: PageView; label: string; icon: typeof Home }[] = [
     { id: 'home', label: 'Home', icon: Home },
@@ -145,39 +136,65 @@ export function Sidebar({
               <div className="px-3 text-[11px] font-bold uppercase tracking-wider opacity-50">
                 Tools
               </div>
-              <div className="flex-1 flex flex-col justify-evenly space-y-1.5 py-1">
+              <div className="flex-1 flex flex-col justify-evenly space-y-1 py-1">
                 {CATEGORIES.map((cat) => {
-                  const count = liveTools.filter((t) => t.category === cat.id).length;
+                  const catTools = liveTools.filter((t) => t.category === cat.id);
+                  const count = catTools.length;
                   const active = !activeTool && page === 'tools' && selectedCategory === cat.id;
-                  const dot = CAT_DOT[cat.id] ?? 'var(--cat-blue)';
+                  const dot = getCategoryColor(cat.id);
                   return (
-                    <button
-                      key={cat.id}
-                      onClick={() => {
-                        onSelectCategory(cat.id);
-                        if (isDrawer) onCloseMobile();
-                      }}
-                      style={getAssembleStyle(`sidecat-${cat.id}`, 140, 420)}
-                      className={`${getAssembleClass(`sidecat-${cat.id}`)} w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] transition ${
-                        active
-                          ? 'bg-[var(--surface)] border border-[var(--edge-strong)] shadow-xs font-bold'
-                          : 'opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5 font-medium'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5 truncate">
-                        <span
-                          className="w-6 h-6 rounded-lg shrink-0 border border-black/15 text-zinc-900 flex items-center justify-center shadow-2xs"
-                          style={{ backgroundColor: dot }}
-                        >
-                          <DynamicIcon name={cat.icon} className="w-3.5 h-3.5" />
+                    <div key={cat.id} className="space-y-1">
+                      <button
+                        onClick={() => {
+                          onSelectCategory(cat.id);
+                          if (isDrawer) onCloseMobile();
+                        }}
+                        style={{
+                          ...getAssembleStyle(`sidecat-${cat.id}`, 140, 420),
+                          ...(active ? { backgroundColor: `color-mix(in srgb, ${dot} 22%, var(--surface))` } : {}),
+                        }}
+                        className={`${getAssembleClass(`sidecat-${cat.id}`)} w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] transition ${
+                          active
+                            ? 'border border-[var(--edge-strong)] shadow-xs font-bold text-[var(--ink)]'
+                            : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5 font-medium'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2.5 truncate">
+                          <span
+                            className="w-6 h-6 rounded-lg shrink-0 border border-black/20 text-zinc-950 flex items-center justify-center shadow-2xs"
+                            style={{ backgroundColor: dot }}
+                          >
+                            <DynamicIcon name={cat.icon} className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="truncate">{cat.label}</span>
                         </span>
-                        <span className="truncate">{cat.label}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-mono opacity-55">
-                        <span>{count}</span>
-                        <ChevronRight className="w-3 h-3 opacity-65" />
-                      </span>
-                    </button>
+                        <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-mono text-[var(--ink-3)]">
+                          <span>{count}</span>
+                          <ChevronRight className={`w-3 h-3 transition-transform ${active ? 'rotate-90' : ''}`} />
+                        </span>
+                      </button>
+
+                      {active && onOpenTool && (
+                        <div className="ml-5 pl-3 border-l border-[var(--edge-strong)] space-y-0.5 py-0.5">
+                          {catTools.slice(0, 3).map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => {
+                                onOpenTool(t);
+                                if (isDrawer) onCloseMobile();
+                              }}
+                              className="w-full text-left px-2 py-1 rounded-lg text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5 truncate transition"
+                            >
+                              {t.name}
+                            </button>
+                          ))}
+                          <div className="px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-3)]">
+                            All {count} tools
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>

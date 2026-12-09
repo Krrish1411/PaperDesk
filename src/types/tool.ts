@@ -7,7 +7,8 @@ export type ToolCategory =
   | 'media'
   | 'calculator'
   | 'developer'
-  | 'security';
+  | 'security'
+  | 'files';
 
 export type EngineConfig =
   | {

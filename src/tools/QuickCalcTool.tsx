@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type CalcTab = 'emi' | 'sip' | 'percent' | 'unit';
 
-export default function QuickCalcTool() {
-  const [tab, setTab] = useState<CalcTab>('emi');
+export default function QuickCalcTool({ initialTab = 'emi' }: { initialTab?: CalcTab }) {
+  const [tab, setTab] = useState<CalcTab>(initialTab);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   // EMI
   const [principal, setPrincipal] = useState(500000);

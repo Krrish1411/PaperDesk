@@ -301,17 +301,25 @@ export function ToolVisual({ tool, catColor }: ToolVisualProps) {
 
     case 'zip-archive':
     case 'password-strength':
+    case 'password-generator':
+    case 'passphrase-generator':
     case 'file-encrypt':
       return (
         <div className="w-full h-full flex items-center justify-center px-5">
-          {tool.id === 'password-strength' ? (
-            <div className="w-full max-w-[170px] rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] p-2.5 space-y-2 shadow-xs">
-              <div className="font-mono text-[10px] tracking-widest opacity-80">••••••••••••</div>
+          {tool.id === 'password-strength' || tool.id === 'password-generator' ? (
+            <div className="w-full max-w-[175px] rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] p-2.5 space-y-2 shadow-xs">
+              <div className="font-mono text-[10px] tracking-widest font-bold">
+                {tool.id === 'password-generator' ? 'kR9#mP!2xQ' : '••••••••••••'}
+              </div>
               <div className="grid grid-cols-4 gap-1">
                 {[1, 1, 1, 1].map((_, i) => (
-                  <span key={i} style={{ backgroundColor: accent }} className="h-1.5 rounded-full border border-black/10" />
+                  <span key={i} style={{ backgroundColor: accent }} className="h-1.5 rounded-full border border-black/15" />
                 ))}
               </div>
+            </div>
+          ) : tool.id === 'passphrase-generator' ? (
+            <div className="w-full max-w-[185px] rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] px-3 py-2.5 font-mono text-[10px] font-bold text-center truncate shadow-xs">
+              Amber-River-Desk-42
             </div>
           ) : (
             <div className="flex items-center gap-2">
@@ -320,6 +328,15 @@ export function ToolVisual({ tool, catColor }: ToolVisualProps) {
               </div>
             </div>
           )}
+        </div>
+      );
+
+    case 'uuid-generator':
+      return (
+        <div className="w-full h-full flex items-center justify-center px-4">
+          <div className="rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] px-3 py-2 font-mono text-[9.5px] font-semibold shadow-xs">
+            9f8c2a1e-4b7d-4e92
+          </div>
         </div>
       );
 

@@ -3,7 +3,13 @@ import { Download } from 'lucide-react';
 
 export type DocTextMode = 'text-studio' | 'diff' | 'markdown' | 'invoice';
 
-export default function DocTextTools({ mode }: { mode: DocTextMode }) {
+export default function DocTextTools({
+  mode,
+  subFocus,
+}: {
+  mode: DocTextMode;
+  subFocus?: 'counter' | 'case' | 'lines';
+}) {
   const [text, setText] = useState('PaperDesk runs 100% inside your browser.\nZero uploads.\nZero uploads.');
   const [textB, setTextB] = useState('PaperDesk runs 100% inside your browser.\nComplete privacy.');
   const [md, setMd] = useState('# Hello PaperDesk\n\n- **Zero uploads**\n- *Markdown to HTML/PDF*\n\n```js\nconsole.log("100% local");\n```');
@@ -40,18 +46,48 @@ export default function DocTextTools({ mode }: { mode: DocTextMode }) {
   }, [text]);
 
   if (mode === 'text-studio') {
+    const noSpaces = text.replace(/\s+/g, '').length;
     return (
       <div className="space-y-4 text-xs">
+        {subFocus === 'counter' && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              ['Words', String(stats.words)],
+              ['Characters', String(stats.chars)],
+              ['No Spaces', String(noSpaces)],
+              ['Lines', String(stats.lines)],
+              ['Read Time', `~${stats.readMin} min`],
+            ].map(([k, v]) => (
+              <div key={k} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+                <div className="opacity-65">{k}</div>
+                <div className="text-lg font-extrabold tracking-tight">{v}</div>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setText((t) => t.toUpperCase())} className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">UPPERCASE</button>
-          <button onClick={() => setText((t) => t.toLowerCase())} className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">lowercase</button>
-          <button onClick={() => setText((t) => t.replace(/\b\w/g, (c) => c.toUpperCase()))} className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Title Case</button>
-          <button onClick={() => setText((t) => Array.from(new Set(t.split('\n'))).join('\n'))} className="btn-3d px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">Dedupe Lines</button>
-          <button onClick={() => setText((t) => t.split('\n').sort().join('\n'))} className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700">Sort A→Z</button>
+          {(subFocus !== 'lines') && (
+            <>
+              <button type="button" onClick={() => setText((t) => t.toUpperCase())} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">UPPERCASE</button>
+              <button type="button" onClick={() => setText((t) => t.toLowerCase())} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">lowercase</button>
+              <button type="button" onClick={() => setText((t) => t.replace(/\b\w/g, (c) => c.toUpperCase()))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Title Case</button>
+              <button type="button" onClick={() => setText((t) => t.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, (c) => c.toUpperCase()))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Sentence case</button>
+            </>
+          )}
+          {(subFocus !== 'case') && (
+            <>
+              <button type="button" onClick={() => setText((t) => Array.from(new Set(t.split('\n'))).join('\n'))} className="btn-primary px-3 py-1.5 rounded-xl font-semibold">Dedupe Lines</button>
+              <button type="button" onClick={() => setText((t) => t.split('\n').sort().join('\n'))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Sort A→Z</button>
+              <button type="button" onClick={() => setText((t) => t.split('\n').sort().reverse().join('\n'))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Sort Z→A</button>
+              <button type="button" onClick={() => setText((t) => t.split('\n').filter((l) => l.trim() !== '').join('\n'))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Remove Blank Lines</button>
+              <button type="button" onClick={() => setText((t) => t.split('\n').map((l) => l.trim()).join('\n'))} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold">Trim Lines</button>
+            </>
+          )}
+          <button type="button" onClick={() => navigator.clipboard?.writeText(text)} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold ml-auto">Copy Text</button>
         </div>
-        <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono text-sm" />
-        <div className="flex flex-wrap gap-4 text-zinc-500">
-          <span>Words: <strong className="text-indigo-500">{stats.words}</strong></span>
+        <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] p-3 font-mono text-sm" />
+        <div className="flex flex-wrap gap-4 opacity-75">
+          <span>Words: <strong className="text-[var(--brand-accent)]">{stats.words}</strong></span>
           <span>Chars: <strong>{stats.chars}</strong></span>
           <span>Lines: <strong>{stats.lines}</strong></span>
           <span>Read time: <strong>~{stats.readMin} min</strong></span>
