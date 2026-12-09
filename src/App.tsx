@@ -61,6 +61,15 @@ const WIDE_TOOL_IDS = new Set([
   'photo-editor',
   'image-compress-resize',
   'image-crop-rotate',
+  'screenshot-mockup',
+  'image-watermark',
+  'bg-remover',
+  'color-palette',
+  'image-censor',
+  'image-collage',
+  'image-grid-split',
+  'contact-sheet',
+  'social-resizer',
 ]);
 
 export default function App() {
@@ -405,17 +414,18 @@ export default function App() {
           onOpenTool={(t) => openTool(t)}
         />
 
-        <main className="flex-1 min-w-0 px-4 sm:px-7 lg:px-10 py-7">
+        <main
+          className={`flex-1 min-w-0 ${
+            activeTool && (toolWideOverride !== null ? toolWideOverride : WIDE_TOOL_IDS.has(activeTool.id))
+              ? 'px-3 sm:px-5 py-4'
+              : 'px-4 sm:px-7 lg:px-10 py-7'
+          }`}
+        >
           {activeTool ? (
             (() => {
               const defaultWide = WIDE_TOOL_IDS.has(activeTool.id);
               const isWide = toolWideOverride !== null ? toolWideOverride : defaultWide;
-              const containerCls =
-                toolWideOverride === true
-                  ? 'w-full'
-                  : isWide
-                    ? 'max-w-7xl mx-auto w-full'
-                    : 'max-w-5xl mx-auto w-full';
+              const containerCls = isWide ? 'w-full' : 'max-w-5xl mx-auto w-full';
               return (
                 <div key={activeTool.id} className={`animate-page-in space-y-5 ${containerCls}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -474,7 +484,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="tool-workbench surface-paper rounded-2xl p-4 sm:p-6">
+                  <div className={`tool-workbench surface-paper rounded-2xl ${isWide ? 'p-3 sm:p-4' : 'p-4 sm:p-6'}`}>
                     <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
                   </div>
 

@@ -32,6 +32,8 @@ const ProExpansionTools = lazy(() => import('../tools/ProExpansionTools'));
 const HighUtilityTools = lazy(() => import('../tools/HighUtilityTools'));
 const ExtractorFontTools = lazy(() => import('../tools/ExtractorFontTools'));
 const ParameterizedEngines = lazy(() => import('../tools/ParameterizedEngines'));
+const SocialDesignTools = lazy(() => import('../tools/SocialDesignTools'));
+const BusinessUtilityTools = lazy(() => import('../tools/BusinessUtilityTools'));
 
 function ToolLoader() {
   return (
@@ -382,6 +384,46 @@ export function ToolRouter({
         return <ExtractorFontTools mode="font-pairing" />;
       case 'expense-report':
         return <ExtractorFontTools mode="expense-report" />;
+      case 'social-char-counter':
+        return <SocialDesignTools mode="social-char" />;
+      case 'caption-formatter':
+        return <SocialDesignTools mode="caption-fmt" />;
+      case 'utm-builder':
+        return <SocialDesignTools mode="utm" />;
+      case 'url-cleaner':
+        return <SocialDesignTools mode="url-clean" />;
+      case 'box-shadow-gen':
+        return <SocialDesignTools mode="box-shadow" />;
+      case 'glassmorphism-gen':
+        return <SocialDesignTools mode="glass" />;
+      case 'svg-wave-gen':
+        return <SocialDesignTools mode="svg-wave" />;
+      case 'mesh-gradient-gen':
+        return <SocialDesignTools mode="mesh-grad" />;
+      case 'hourly-rate-calc':
+        return <BusinessUtilityTools mode="hourly-rate" />;
+      case 'markup-margin-calc':
+        return <BusinessUtilityTools mode="markup-margin" />;
+      case 'meeting-cost-calc':
+        return <BusinessUtilityTools mode="meeting-cost" />;
+      case 'download-time-calc':
+        return <BusinessUtilityTools mode="download-time" />;
+      case 'electricity-cost-calc':
+        return <BusinessUtilityTools mode="electricity" />;
+      case 'speed-converter':
+        return <BusinessUtilityTools mode="speed" />;
+      case 'pressure-converter':
+        return <BusinessUtilityTools mode="pressure" />;
+      case 'secret-scanner':
+        return <BusinessUtilityTools mode="secret-scan" />;
+      case 'csp-header-gen':
+        return <BusinessUtilityTools mode="csp-gen" />;
+      case 'folder-tree-gen':
+        return <BusinessUtilityTools mode="folder-tree" />;
+      case 'metronome-tap':
+        return <BusinessUtilityTools mode="metronome" />;
+      case 'pitch-tone-gen':
+        return <BusinessUtilityTools mode="tone-gen" />;
       case 'pwa-offline-check':
       default:
         return <SecurityExtendedTools mode="storage" />;

@@ -448,6 +448,35 @@ html[data-density="compact"] .card-paper {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-accent) 20%, transparent);
 }
 
+.tool-workbench input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--edge-strong);
+  cursor: pointer;
+}
+
+.tool-workbench input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.tool-workbench input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

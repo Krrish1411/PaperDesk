@@ -532,7 +532,7 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
           <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && loadPhoto(e.target.files[0])} />
         </label>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[48px_minmax(0,1fr)_270px] gap-3 min-h-[520px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[48px_minmax(0,1fr)_268px] gap-3 lg:h-[calc(100vh-14rem)] min-h-[560px]">
           {/* Left Vertical Tool Rail */}
           <div className="flex lg:flex-col gap-1.5 p-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-x-auto">
             {railButtons.map((rb) => {
@@ -555,8 +555,8 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
           </div>
 
           {/* Center Canvas Stage */}
-          <div className="relative rounded-xl border border-[var(--edge)] bg-[#141311] flex flex-col justify-between overflow-hidden min-h-[420px]">
-            <div className="flex-1 overflow-auto flex items-center justify-center p-5">
+          <div className="relative rounded-xl border border-[var(--edge)] bg-[#141311] flex flex-col justify-between overflow-hidden min-h-[480px] h-full">
+            <div className="flex-1 overflow-auto flex items-center justify-center p-4">
               <canvas
                 ref={canvasRef}
                 onPointerDown={handleCanvasPointerDown}
@@ -567,7 +567,7 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
                   transformOrigin: 'center center',
                   cursor: tool === 'draw' || tool === 'text' ? 'crosshair' : 'default',
                 }}
-                className="max-w-full max-h-[430px] object-contain rounded shadow-2xl transition-transform duration-150"
+                className="max-w-full max-h-full object-contain rounded shadow-2xl transition-transform duration-150"
               />
             </div>
 

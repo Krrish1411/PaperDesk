@@ -94,6 +94,19 @@ export default function ImageTools({
     ctx.drawImage(img, sx, sy, sw, sh, -baseW / 2, -baseH / 2, baseW, baseH);
     ctx.restore();
 
+    if (fmt === 'image/png') {
+      import('upng-js').then((UPNG) => {
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer;
+        // 256-color palette quantization avoids browser Canvas's bloated 32-bit PNG inflation
+        const encoded = UPNG.default.encode([rgba], canvas.width, canvas.height, 256);
+        const blob = new Blob([encoded], { type: 'image/png' });
+        setOutBlob(blob);
+        setOutSize(blob.size);
+        setPreviewUrl(URL.createObjectURL(blob));
+      });
+      return;
+    }
+
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
@@ -177,16 +190,27 @@ export default function ImageTools({
   const fmtSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`);
 
   return (
-    <div className="space-y-5">
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-7 cursor-pointer transition">
-        <Upload className="w-6 h-6 text-amber-400 mb-1.5" />
-        <span className="text-sm font-medium">
-          {batchFiles.length > 1
-            ? `${batchFiles.length} images selected (previewing ${file?.name})`
-            : file
-              ? file.name
-              : 'Drop 1 or multiple PNG, JPG, or WebP images'}
-        </span>
+    <div className="space-y-4">
+      <label
+        className={`flex items-center justify-center border border-dashed border-[var(--edge-strong)] hover:border-[var(--brand-accent)] rounded-2xl cursor-pointer transition bg-[var(--paper-2)] ${
+          file ? 'px-4 py-2.5 flex-row justify-between gap-3' : 'flex-col p-10'
+        }`}
+      >
+        <div className={`flex items-center ${file ? 'gap-2.5' : 'flex-col gap-2 text-center'}`}>
+          <Upload className="w-5 h-5 text-[var(--brand-accent)] shrink-0" />
+          <span className="text-xs sm:text-sm font-semibold">
+            {batchFiles.length > 1
+              ? `${batchFiles.length} images selected (${file?.name})`
+              : file
+                ? file.name
+                : 'Drop 1 or multiple PNG, JPG, or WebP images'}
+          </span>
+        </div>
+        {file && (
+          <span className="btn-paper px-3 py-1 rounded-lg bg-[var(--surface)] text-xs font-semibold shrink-0">
+            Change Image
+          </span>
+        )}
         <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => loadFiles(e.target.files)} />
       </label>
 
@@ -209,8 +233,8 @@ export default function ImageTools({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-3 text-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] gap-4 items-stretch">
+            <div className="space-y-3 text-xs p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
               {activeTab === 'crop-rotate' ? (
                 <>
                   <div className="space-y-1.5">
@@ -350,15 +374,16 @@ export default function ImageTools({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 pt-1">
               <button
+                type="button"
                 disabled={!outBlob}
                 onClick={() => {
                   if (!outBlob) return;
                   const ext = format.split('/')[1];
                   triggerDownload(outBlob, file.name.replace(/\.\w+$/, '') + `.${ext}`);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition"
+                className="btn-primary flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 Download Image
@@ -368,18 +393,18 @@ export default function ImageTools({
                   type="button"
                   disabled={batchBusy}
                   onClick={downloadBatchZip}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 text-sm font-medium transition"
+                  className="btn-paper inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
                 >
                   <FileArchive className="w-4 h-4" />
-                  {batchBusy ? 'Packing ZIP...' : `Download All ${batchFiles.length} as ZIP`}
+                  {batchBusy ? 'Packing ZIP...' : `All ${batchFiles.length} (.zip)`}
                 </button>
               )}
             </div>
           </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/40 min-h-[220px]">
+            <div className="rounded-xl border border-[var(--edge)] p-4 flex items-center justify-center bg-[#141311]/90 dark:bg-[#141311] min-h-[440px]">
               {previewUrl ? (
-                <img src={previewUrl} alt="Preview" className="max-h-64 rounded object-contain" />
+                <img src={previewUrl} alt="Preview" className="max-h-[70vh] max-w-full rounded object-contain shadow-xl" />
               ) : (
                 <ImageDown className="w-8 h-8 text-zinc-400" />
               )}
