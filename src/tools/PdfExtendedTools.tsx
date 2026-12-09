@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Loader2, Upload } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
 export type PdfExtMode =
@@ -109,27 +110,11 @@ async function openPdf(){try{const pw=document.getElementById('p').value;const k
     setBusy(true);
     setMsg('');
     try {
-      const pdfjs = await getPdfJs();
-      const { PDFDocument } = await import('pdf-lib');
-      const src = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), password }).promise;
-      const out = await PDFDocument.create();
-      for (let p = 1; p <= src.numPages; p++) {
-        const page = await src.getPage(p);
-        const vp = page.getViewport({ scale: 1.8 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width;
-        canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
-        const png = await fetch(canvas.toDataURL('image/png')).then((r) => r.arrayBuffer());
-        const img = await out.embedPng(png);
-        const np = out.addPage([vp.width, vp.height]);
-        np.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
-      }
-      const saved = await out.save();
-      triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), 'unlocked.pdf');
-      setMsg('Saved unlocked PDF.');
-    } catch {
-      setMsg('Incorrect password or unsupported encryption.');
+      const unlocked = await unlockPdfFileWithQpdf(file, password);
+      triggerDownload(unlocked, unlocked.name);
+      setMsg('Unlocked! Original vector text, fonts, and layout 100% preserved.');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Incorrect password or unsupported encryption.');
     } finally {
       setBusy(false);
     }

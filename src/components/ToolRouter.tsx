@@ -38,6 +38,11 @@ const VideoEditorTool = lazy(() => import('../tools/VideoEditorTool'));
 const InvoiceStudioTool = lazy(() => import('../tools/InvoiceStudioTool'));
 const UtilitiesStudioTools = lazy(() => import('../tools/UtilitiesStudioTools'));
 const DesignStudioTools = lazy(() => import('../tools/DesignStudioTools'));
+const ScreenshotStudioTool = lazy(() => import('../tools/ScreenshotStudioTool'));
+const CsvStudioTool = lazy(() => import('../tools/CsvStudioTool'));
+const PdfStudioTool = lazy(() => import('../tools/PdfStudioTool'));
+const DevStudioTools = lazy(() => import('../tools/DevStudioTools'));
+const PdfVerifySignTool = lazy(() => import('../tools/PdfVerifySignTool'));
 
 function ToolLoader() {
   return (
@@ -132,7 +137,7 @@ export function ToolRouter({
       case 'json-formatter':
         return <JsonFormatterTool />;
       case 'csv-json-convert':
-        return <DataDevTools mode="csv-json" />;
+        return <CsvStudioTool initialFile={droppedFile} />;
       case 'base64-file':
         return <DataDevTools mode="base64" />;
 
@@ -160,7 +165,7 @@ export function ToolRouter({
       case 'image-censor':
         return <ImageDesignTools mode="censor" />;
       case 'screenshot-mockup':
-        return <ImageDesignTools mode="mockup" />;
+        return <ScreenshotStudioTool mode="screenshot" initialFile={droppedFile} />;
       case 'image-grid-split':
         return <ImageDesignTools mode="grid-split" />;
       case 'image-collage':
@@ -265,9 +270,9 @@ export function ToolRouter({
 
       // Developer
       case 'regex-tester':
-        return <DataDevTools mode="regex" />;
+        return <DevStudioTools mode="regex" />;
       case 'jwt-decoder':
-        return <DataDevTools mode="jwt" />;
+        return <DevStudioTools mode="jwt" />;
       case 'url-encoder':
         return <DataDevTools mode="url" />;
       case 'unix-timestamp':
@@ -345,7 +350,7 @@ export function ToolRouter({
       case 'color-blindness':
         return <ProExpansionTools mode="color-blind" />;
       case 'social-resizer':
-        return <ProExpansionTools mode="social-resize" />;
+        return <ScreenshotStudioTool mode="social" initialFile={droppedFile} />;
       case 'thread-splitter':
         return <ProExpansionTools mode="thread-split" />;
       case 'morse-nato':
@@ -428,6 +433,10 @@ export function ToolRouter({
         return <BusinessUtilityTools mode="metronome" />;
       case 'pitch-tone-gen':
         return <BusinessUtilityTools mode="tone-gen" />;
+      case 'pdf-studio':
+        return <PdfStudioTool initialFile={droppedFile} />;
+      case 'pdf-verify-sign':
+        return <PdfVerifySignTool initialFile={droppedFile} />;
       case 'video-editor':
         return <VideoEditorTool initialFile={droppedFile} />;
       case 'receipt-gen':

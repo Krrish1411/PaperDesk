@@ -27,24 +27,32 @@ export default function PdfSignTool({ initialFile }: { initialFile?: File | null
     }
   };
 
+  const getCanvasPoint = (canvas: HTMLCanvasElement, e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / (rect.width || 1)),
+      y: (e.clientY - rect.top) * (canvas.height / (rect.height || 1)),
+    };
+  };
+
   const startDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = sigCanvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    const pt = getCanvasPoint(canvas, e);
     const ctx = canvas.getContext('2d')!;
     ctx.strokeStyle = '#1e1b4b';
     ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.moveTo(pt.x, pt.y);
     drawing.current = true;
   };
 
   const moveDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawing.current || !sigCanvasRef.current) return;
-    const rect = sigCanvasRef.current.getBoundingClientRect();
+    const pt = getCanvasPoint(sigCanvasRef.current, e);
     const ctx = sigCanvasRef.current.getContext('2d')!;
-    ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
   };
 

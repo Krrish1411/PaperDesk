@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
 import { EngineConfig } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
@@ -573,9 +573,186 @@ function TextPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-pres
   );
 }
 
+function DicePips({ n }: { n: number }) {
+  const layouts: Record<number, number[]> = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+  };
+  const active = new Set(layouts[n] ?? [4]);
+  return (
+    <div className="grid grid-cols-3 gap-1.5 w-12 h-12 p-1.5">
+      {Array.from({ length: 9 }, (_, i) => (
+        <span
+          key={i}
+          className={`rounded-full ${active.has(i) ? 'bg-zinc-900' : 'bg-transparent'}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Interactive3DDice({ gen }: { gen: 'dice-d6' | 'dice-d20' | 'dice-d100' }) {
+  const max = gen === 'dice-d6' ? 6 : gen === 'dice-d20' ? 20 : 100;
+  const [result, setResult] = useState(() => Math.floor(Math.random() * max) + 1);
+  const [rot, setRot] = useState({ x: 18, y: -24, z: 0 });
+  const [rolling, setRolling] = useState(false);
+  const [history, setHistory] = useState<number[]>([]);
+
+  const faceTargets: Record<number, { x: number; y: number }> = {
+    1: { x: 0, y: 0 },
+    2: { x: 0, y: -90 },
+    3: { x: -90, y: 0 },
+    4: { x: 90, y: 0 },
+    5: { x: 0, y: 90 },
+    6: { x: 0, y: 180 },
+  };
+
+  const roll = () => {
+    const next = Math.floor(Math.random() * max) + 1;
+    const face = gen === 'dice-d6' ? next : ((next - 1) % 6) + 1;
+    const tgt = faceTargets[face];
+    setRolling(true);
+    setRot((prev) => ({
+      x: prev.x - (prev.x % 360) + 720 + tgt.x,
+      y: prev.y - (prev.y % 360) + 720 + tgt.y,
+      z: 0,
+    }));
+    setTimeout(() => {
+      setResult(next);
+      setHistory((h) => [next, ...h.slice(0, 9)]);
+      setRolling(false);
+    }, 760);
+  };
+
+  const faceStyle = (transform: string): CSSProperties => ({
+    position: 'absolute',
+    inset: 0,
+    backfaceVisibility: 'hidden',
+    transform,
+  });
+
+  return (
+    <div className="max-w-md space-y-5 text-xs">
+      <div className="p-8 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)] flex flex-col items-center gap-5">
+        <div style={{ perspective: '700px' }} className="py-2">
+          <div
+            onClick={roll}
+            style={{
+              width: '92px',
+              height: '92px',
+              transformStyle: 'preserve-3d',
+              transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg) rotateZ(${rot.z}deg)`,
+              transition: 'transform 760ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className="relative cursor-pointer select-none"
+          >
+            {[
+              { n: 1, t: 'translateZ(46px)' },
+              { n: 2, t: 'rotateY(90deg) translateZ(46px)' },
+              { n: 3, t: 'rotateX(90deg) translateZ(46px)' },
+              { n: 4, t: 'rotateX(-90deg) translateZ(46px)' },
+              { n: 5, t: 'rotateY(-90deg) translateZ(46px)' },
+              { n: 6, t: 'rotateY(180deg) translateZ(46px)' },
+            ].map((f) => (
+              <div
+                key={f.n}
+                style={faceStyle(f.t)}
+                className="rounded-2xl border-2 border-zinc-900 bg-gradient-to-br from-amber-50 to-amber-200 text-zinc-950 shadow-inner flex items-center justify-center font-black text-2xl font-mono"
+              >
+                {gen === 'dice-d6' ? <DicePips n={f.n} /> : <span>{rolling ? '?' : result}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="text-center">
+          <div className="text-[10px] uppercase opacity-60 font-bold">{gen.replace('dice-', '').toUpperCase()} Result</div>
+          <div className="text-3xl font-black font-mono text-[var(--brand-accent)]">
+            {rolling ? '...' : result}
+          </div>
+        </div>
+
+        <button type="button" disabled={rolling} onClick={roll} className="btn-primary px-6 py-2.5 rounded-xl font-bold inline-flex items-center gap-2 disabled:opacity-60">
+          <RefreshCw className={`w-4 h-4 ${rolling ? 'animate-spin' : ''}`} />
+          {rolling ? 'Rolling...' : `Roll ${gen.replace('dice-', '').toUpperCase()}`}
+        </button>
+      </div>
+
+      {history.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="opacity-65 font-semibold mr-1">Recent Rolls:</span>
+          {history.map((v, i) => (
+            <span key={i} className="px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)] font-mono font-bold">
+              {v}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Interactive3DCoin() {
+  const [side, setSide] = useState<'Heads' | 'Tails'>('Heads');
+  const [deg, setDeg] = useState(0);
+  const [flipping, setFlipping] = useState(false);
+
+  const flip = () => {
+    const next: 'Heads' | 'Tails' = Math.random() < 0.5 ? 'Heads' : 'Tails';
+    setFlipping(true);
+    setDeg((d) => d - (d % 360) + 1440 + (next === 'Tails' ? 180 : 0));
+    setTimeout(() => {
+      setSide(next);
+      setFlipping(false);
+    }, 780);
+  };
+
+  return (
+    <div className="max-w-md space-y-4 text-xs">
+      <div className="p-8 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)] flex flex-col items-center gap-5">
+        <div style={{ perspective: '700px' }}>
+          <div
+            onClick={flip}
+            style={{
+              width: '96px',
+              height: '96px',
+              transformStyle: 'preserve-3d',
+              transform: `rotateY(${deg}deg)`,
+              transition: 'transform 780ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className="relative cursor-pointer"
+          >
+            <div style={{ backfaceVisibility: 'hidden' }} className="absolute inset-0 rounded-full border-4 border-amber-700 bg-amber-300 text-zinc-950 font-black text-base flex items-center justify-center shadow-lg">
+              HEADS
+            </div>
+            <div style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }} className="absolute inset-0 rounded-full border-4 border-zinc-600 bg-zinc-200 text-zinc-950 font-black text-base flex items-center justify-center shadow-lg">
+              TAILS
+            </div>
+          </div>
+        </div>
+        <div className="text-2xl font-black text-[var(--brand-accent)]">{flipping ? 'Flipping...' : side}</div>
+        <button type="button" disabled={flipping} onClick={flip} className="btn-primary px-6 py-2.5 rounded-xl font-bold">
+          Flip Coin
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function GeneratorPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'generator-preset' }> }) {
   const [items, setItems] = useState<string[]>(() => Array.from({ length: 5 }, () => runGenerator(cfg.gen)));
   const [copied, setCopied] = useState(false);
+
+  if (cfg.gen === 'dice-d6' || cfg.gen === 'dice-d20' || cfg.gen === 'dice-d100') {
+    return <Interactive3DDice gen={cfg.gen} />;
+  }
+  if (cfg.gen === 'coin-flip') {
+    return <Interactive3DCoin />;
+  }
 
   const regen = () => setItems(Array.from({ length: 5 }, () => runGenerator(cfg.gen)));
   const copyAll = async () => {

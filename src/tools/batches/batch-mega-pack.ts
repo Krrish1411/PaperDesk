@@ -257,6 +257,30 @@ const IMG_SPECS: ImagePresetSpec[] = [
 
 export const TOOLS: ToolDefinition[] = [
   {
+    id: 'pdf-studio',
+    name: 'PDF Editor & Studio',
+    category: 'pdf',
+    description: 'Full-screen PDF studio: reorder, rotate, delete pages, add text, highlight, redact & watermark.',
+    details: 'Interactive multi-page PDF editor running 100% locally via pdf.js and pdf-lib.',
+    icon: 'FileText',
+    tags: ['pdf', 'editor', 'studio', 'annotate', 'redact', 'highlight', 'reorder', 'rotate'],
+    extensions: ['.pdf'],
+    badges: ['3-Col Studio', 'No Upload'],
+    implemented: true,
+  },
+  {
+    id: 'pdf-verify-sign',
+    name: 'PDF Signature Verifier & Seal',
+    category: 'pdf',
+    description: 'Verify embedded PDF digital signatures & ByteRange integrity, or sign & export a verified PDF seal.',
+    details: 'Checks PKCS#7 /ByteRange signatures, computes SHA-256 digest, and stamps Adobe-style verification seals.',
+    icon: 'ShieldCheck',
+    tags: ['pdf', 'verify', 'signature', 'adobe', 'seal', 'sha256', 'integrity'],
+    extensions: ['.pdf'],
+    badges: ['SHA-256', 'Verify & Sign'],
+    implemented: true,
+  },
+  {
     id: 'video-editor',
     name: 'Lightweight Video Editor',
     category: 'media',

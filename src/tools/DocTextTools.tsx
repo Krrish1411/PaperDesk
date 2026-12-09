@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Download } from 'lucide-react';
+import { triggerDownload } from '../lib/pdfToExcelEngine';
 
 export type DocTextMode = 'text-studio' | 'diff' | 'markdown' | 'invoice';
 
@@ -15,6 +16,9 @@ export default function DocTextTools({
   const [md, setMd] = useState('# Hello PaperDesk\n\n- **Zero uploads**\n- *Markdown to HTML/PDF*\n\n```js\nconsole.log("100% local");\n```');
   const [mdHtml, setMdHtml] = useState('');
   const [diffChunks, setDiffChunks] = useState<{ value: string; added?: boolean; removed?: boolean }[]>([]);
+  const [ignoreSpace, setIgnoreSpace] = useState(false);
+  const [ignoreCase, setIgnoreCase] = useState(false);
+  const [copiedHtml, setCopiedHtml] = useState(false);
 
   // Invoice state
   const [invFrom, setInvFrom] = useState('Acme Studio');
@@ -34,9 +38,11 @@ export default function DocTextTools({
   useEffect(() => {
     if (mode !== 'diff') return;
     import('diff').then(({ diffLines }) => {
-      setDiffChunks(diffLines(text, textB));
+      const a = ignoreCase ? text.toLowerCase() : text;
+      const b = ignoreCase ? textB.toLowerCase() : textB;
+      setDiffChunks(diffLines(a, b, { ignoreWhitespace: ignoreSpace }));
     });
-  }, [text, textB, mode]);
+  }, [text, textB, mode, ignoreSpace, ignoreCase]);
 
   const stats = useMemo(() => {
     const trimmed = text.trim();
@@ -97,22 +103,48 @@ export default function DocTextTools({
   }
 
   if (mode === 'diff') {
+    const addedCount = diffChunks.filter((c) => c.added).length;
+    const removedCount = diffChunks.filter((c) => c.removed).length;
     return (
-      <div className="space-y-4 text-xs">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea rows={6} value={textB} onChange={(e) => setTextB(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+      <div className="space-y-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3 pb-2 border-b border-[var(--edge)]">
+          <button
+            type="button"
+            onClick={() => {
+              setText(textB);
+              setTextB(text);
+            }}
+            className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" /> Swap A ↔ B
+          </button>
+          <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+            <input type="checkbox" checked={ignoreSpace} onChange={(e) => setIgnoreSpace(e.target.checked)} />
+            <span>Ignore whitespace</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+            <input type="checkbox" checked={ignoreCase} onChange={(e) => setIgnoreCase(e.target.checked)} />
+            <span>Ignore case</span>
+          </label>
+          <div className="ml-auto flex gap-2 font-mono font-bold">
+            <span className="text-emerald-600 dark:text-emerald-400">+{addedCount} added</span>
+            <span className="text-rose-500">-{removedCount} removed</span>
+          </div>
         </div>
-        <div className="rounded-xl border border-zinc-300 dark:border-zinc-800 p-3 font-mono space-y-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Original text A..." className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+          <textarea rows={7} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder="Modified text B..." className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+        </div>
+        <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono space-y-1 max-h-80 overflow-auto">
           {diffChunks.map((part, i) => (
             <pre
               key={i}
               className={`px-2 py-0.5 rounded whitespace-pre-wrap ${
                 part.added
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : part.removed
-                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
-                    : 'text-zinc-500'
+                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                    : 'opacity-65'
               }`}
             >
               {part.added ? '+ ' : part.removed ? '- ' : '  '}
@@ -125,10 +157,50 @@ export default function DocTextTools({
   }
 
   if (mode === 'markdown') {
+    const mdWords = md.trim() ? md.trim().split(/\s+/).length : 0;
+    const insertSnippet = (snippet: string) => setMd((m) => `${m}${m.endsWith('\n') ? '' : '\n'}${snippet}`);
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <textarea rows={14} value={md} onChange={(e) => setMd(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <div className="rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 text-sm leading-relaxed space-y-2 [&_h1]:text-2xl [&_h1]:font-bold [&_ul]:list-disc [&_ul]:ml-5 [&_pre]:bg-zinc-900 [&_pre]:text-zinc-100 [&_pre]:p-3 [&_pre]:rounded-lg" dangerouslySetInnerHTML={{ __html: mdHtml }} />
+      <div className="space-y-3 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[var(--edge)]">
+          {[
+            ['H1', '# Heading 1\n'],
+            ['H2', '## Heading 2\n'],
+            ['Bold', '**bold text**'],
+            ['Italic', '*italic text*'],
+            ['Code', '```ts\nconst x = 1;\n```\n'],
+            ['Checklist', '- [ ] Task 1\n- [x] Task 2\n'],
+            ['Table', '| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n'],
+            ['Link', '[PaperDesk](https://paperdesk.app)'],
+          ].map(([lbl, snip]) => (
+            <button key={lbl} type="button" onClick={() => insertSnippet(snip)} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] font-semibold">
+              {lbl}
+            </button>
+          ))}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="font-mono opacity-65 hidden sm:inline">{mdWords} words</span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(mdHtml);
+                setCopiedHtml(true);
+                setTimeout(() => setCopiedHtml(false), 1200);
+              }}
+              className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] font-semibold inline-flex items-center gap-1"
+            >
+              {copiedHtml ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />} Copy HTML
+            </button>
+            <button type="button" onClick={() => triggerDownload(new Blob([md], { type: 'text/markdown' }), 'document.md')} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] font-semibold inline-flex items-center gap-1">
+              <Download className="w-3.5 h-3.5" /> .md
+            </button>
+            <button type="button" onClick={() => triggerDownload(new Blob([`<!doctype html><html><body style="font-family:system-ui;max-width:720px;margin:40px auto;line-height:1.6">${mdHtml}</body></html>`], { type: 'text/html' }), 'document.html')} className="btn-primary px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1">
+              <Download className="w-3.5 h-3.5" /> .html
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <textarea rows={16} value={md} onChange={(e) => setMd(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+          <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-5 text-sm leading-relaxed space-y-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_ul]:list-disc [&_ul]:ml-5 [&_pre]:bg-zinc-900 [&_pre]:text-zinc-100 [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:w-full [&_th]:border [&_th]:p-1.5 [&_td]:border [&_td]:p-1.5" dangerouslySetInnerHTML={{ __html: mdHtml }} />
+        </div>
       </div>
     );
   }

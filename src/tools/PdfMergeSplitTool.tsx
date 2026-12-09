@@ -158,19 +158,21 @@ export default function PdfMergeSplitTool({
 
   return (
     <div className="space-y-5">
-      <div className="inline-flex rounded-xl border border-zinc-300 dark:border-zinc-700 p-1 bg-zinc-100 dark:bg-zinc-900">
+      <div className="inline-flex rounded-xl border border-[var(--edge)] p-1 bg-[var(--paper-2)]">
         <button
+          type="button"
           onClick={() => setTab('merge')}
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
-            tab === 'merge' ? 'bg-amber-300 text-zinc-900' : 'text-zinc-500'
+            tab === 'merge' ? 'bg-[var(--brand-accent)] text-white dark:text-zinc-950' : 'opacity-70 hover:opacity-100'
           }`}
         >
           <Layers className="w-3.5 h-3.5" /> Merge PDFs
         </button>
         <button
+          type="button"
           onClick={() => setTab('split')}
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
-            tab === 'split' ? 'bg-amber-300 text-zinc-900' : 'text-zinc-500'
+            tab === 'split' ? 'bg-[var(--brand-accent)] text-white dark:text-zinc-950' : 'opacity-70 hover:opacity-100'
           }`}
         >
           <Scissors className="w-3.5 h-3.5" /> Split / Extract Pages
@@ -179,40 +181,57 @@ export default function PdfMergeSplitTool({
 
       {tab === 'merge' ? (
         <div className="space-y-4">
-          <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
-            <Upload className="w-6 h-6 text-indigo-500 mb-1.5" />
+          <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer transition">
+            <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
             <span className="text-sm font-semibold">Add PDF files to merge (with Page 1 visual previews)</span>
             <input type="file" accept=".pdf" multiple className="hidden" onChange={(e) => handleAddMergeFiles(e.target.files)} />
           </label>
 
           {loadingThumbs && (
-            <div className="flex items-center gap-2 text-xs text-indigo-500"><Loader2 className="w-4 h-4 animate-spin" /> Rendering PDF thumbnails...</div>
+            <div className="flex items-center gap-2 text-xs text-[var(--brand-accent)]"><Loader2 className="w-4 h-4 animate-spin" /> Rendering PDF thumbnails...</div>
           )}
 
           {mergeItems.length > 0 && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {mergeItems.map((item, idx) => (
-                  <div key={item.file.name + idx} className="flex items-center gap-3 p-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/60 text-xs">
+                  <div key={item.file.name + idx} className="flex items-center gap-3 p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-xs">
                     {item.thumbUrl && (
-                      <img src={item.thumbUrl} alt="Page 1" className="w-12 h-16 object-cover rounded border border-zinc-300 bg-white shrink-0" />
+                      <img src={item.thumbUrl} alt="Page 1" className="w-12 h-16 object-cover rounded border border-[var(--edge)] bg-white shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="font-bold truncate">{idx + 1}. {item.file.name}</div>
-                      <div className="text-zinc-500">{item.pageCount} page(s)</div>
+                      <div className="opacity-65">{item.pageCount} page(s)</div>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <button onClick={() => moveFile(idx, -1)} className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded"><ArrowUp className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => moveFile(idx, 1)} className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded"><ArrowDown className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => setMergeItems((p) => p.filter((_, i) => i !== idx))} className="p-1 hover:text-rose-500 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        title={idx === 0 ? 'Already at top' : 'Move up'}
+                        onClick={() => moveFile(idx, -1)}
+                        className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded disabled:opacity-25 disabled:pointer-events-none"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === mergeItems.length - 1}
+                        title={idx === mergeItems.length - 1 ? 'Already at bottom' : 'Move down'}
+                        onClick={() => moveFile(idx, 1)}
+                        className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded disabled:opacity-25 disabled:pointer-events-none"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" title="Remove file" onClick={() => setMergeItems((p) => p.filter((_, i) => i !== idx))} className="p-1 hover:text-rose-500 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
                 ))}
               </div>
               <button
+                type="button"
                 disabled={busy || mergeItems.length < 2}
                 onClick={runMerge}
-                className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 disabled:opacity-50 text-white text-sm font-bold"
+                className="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl disabled:opacity-50 text-sm font-bold"
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 Merge &amp; Download PDF
@@ -222,14 +241,14 @@ export default function PdfMergeSplitTool({
         </div>
       ) : (
         <div className="space-y-4">
-          <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
-            <Upload className="w-6 h-6 text-rose-500 mb-1.5" />
+          <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer transition">
+            <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
             <span className="text-sm font-semibold">{splitFile ? `${splitFile.name} (${pageCount} pages)` : 'Choose a PDF to preview & split pages'}</span>
             <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files?.[0] && loadSplitFile(e.target.files[0])} />
           </label>
 
           {loadingThumbs && (
-            <div className="flex items-center gap-2 text-xs text-indigo-500"><Loader2 className="w-4 h-4 animate-spin" /> Rendering visual page thumbnails...</div>
+            <div className="flex items-center gap-2 text-xs text-[var(--brand-accent)]"><Loader2 className="w-4 h-4 animate-spin" /> Rendering visual page thumbnails...</div>
           )}
 
           {splitFile && (
@@ -239,18 +258,20 @@ export default function PdfMergeSplitTool({
                   value={splitRange}
                   onChange={(e) => setSplitRange(e.target.value)}
                   placeholder="Click pages below or type e.g. 1-3, 5"
-                  className="flex-1 max-w-sm px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm font-mono"
+                  className="flex-1 max-w-sm px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-sm font-mono"
                 />
                 <button
+                  type="button"
                   onClick={() => setSplitRange(`1-${pageCount}`)}
-                  className="px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold"
+                  className="btn-paper px-3 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
                 >
                   Select All
                 </button>
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={runSplitExtract}
-                  className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold"
+                  className="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   Extract {selectedIndices.size} Page(s)

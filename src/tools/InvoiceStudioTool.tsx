@@ -396,10 +396,10 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
                       placeholder="Item or service description"
                       className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] font-semibold"
                     />
-                    <button type="button" onClick={() => moveItem(idx, -1)} title="Move up" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-70 hover:opacity-100">
+                    <button type="button" disabled={idx === 0} onClick={() => moveItem(idx, -1)} title="Move up" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-70 hover:opacity-100 disabled:opacity-20 disabled:pointer-events-none">
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" onClick={() => moveItem(idx, 1)} title="Move down" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-70 hover:opacity-100">
+                    <button type="button" disabled={idx === state.items.length - 1} onClick={() => moveItem(idx, 1)} title="Move down" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-70 hover:opacity-100 disabled:opacity-20 disabled:pointer-events-none">
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
                     <button type="button" onClick={() => duplicateItem(idx)} title="Duplicate" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-70 hover:opacity-100">

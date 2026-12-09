@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   GitBranch,
@@ -59,9 +59,49 @@ const WORKFLOWS: WorkflowItem[] = [
     subtitle: 'Mask PII from logs, decode production JWTs offline, format SQL queries, and convert cURL to fetch().',
     tileBg: 'bg-emerald-200 text-zinc-900',
     steps: [
-      { label: '1. PII Text Redactor', toolId: 'pii-redactor' },
+      { label: '1. PII Text Redactor', toolId: 'text-redactor' },
       { label: '2. JWT Decoder', toolId: 'jwt-decoder' },
       { label: '3. cURL → Fetch Converter', toolId: 'curl-converter' },
+    ],
+  },
+  {
+    title: 'Verified & Signed Contract PDF',
+    subtitle: 'Merge PDFs, annotate or redact pages in PDF Studio, and stamp an Adobe-style verified signature seal.',
+    tileBg: 'bg-violet-200 text-zinc-900',
+    steps: [
+      { label: '1. Merge PDFs', toolId: 'pdf-merge' },
+      { label: '2. Edit & Redact in PDF Studio', toolId: 'pdf-studio' },
+      { label: '3. Sign & Verify PDF', toolId: 'pdf-verify-sign' },
+    ],
+  },
+  {
+    title: 'Social Media Launch Kit',
+    subtitle: 'Color-grade in Photo Editor, frame with safe-area guides in Social Studio, and format IG/LinkedIn captions.',
+    tileBg: 'bg-pink-200 text-zinc-900',
+    steps: [
+      { label: '1. Photo Editor', toolId: 'photo-editor' },
+      { label: '2. Social Image Studio', toolId: 'social-resizer' },
+      { label: '3. Caption Formatter', toolId: 'caption-formatter' },
+    ],
+  },
+  {
+    title: 'Freelance Billing & Receipt Pack',
+    subtitle: 'Extract your transparent paper signature, send a 3-column PDF invoice, and issue a paid receipt.',
+    tileBg: 'bg-orange-200 text-zinc-900',
+    steps: [
+      { label: '1. Signature Extractor', toolId: 'signature-extractor' },
+      { label: '2. Invoice Studio', toolId: 'invoice-gen' },
+      { label: '3. Receipt Generator', toolId: 'receipt-gen' },
+    ],
+  },
+  {
+    title: 'Media & Video Publishing',
+    subtitle: 'Trim and color-grade video in Video Editor, inspect audio levels, and export looping GIFs.',
+    tileBg: 'bg-teal-200 text-zinc-900',
+    steps: [
+      { label: '1. Lightweight Video Editor', toolId: 'video-editor' },
+      { label: '2. Audio Inspector', toolId: 'audio-inspector' },
+      { label: '3. Video to GIF', toolId: 'video-gif' },
     ],
   },
 ];
@@ -84,6 +124,22 @@ export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinitio
   const [pipelineName, setPipelineName] = useState('');
   const [selectedStepId, setSelectedStepId] = useState('pdf-merge');
   const [draftSteps, setDraftSteps] = useState<string[]>(['exif-stripper', 'image-compress-resize']);
+  const fullHeadline = 'Zero-Upload Workflows';
+  const [typedLen, setTypedLen] = useState(0);
+
+  useEffect(() => {
+    setTypedLen(0);
+    const id = setInterval(() => {
+      setTypedLen((n) => {
+        if (n >= fullHeadline.length) {
+          clearInterval(id);
+          return n;
+        }
+        return n + 1;
+      });
+    }, 28);
+    return () => clearInterval(id);
+  }, []);
 
   const persist = (next: WorkflowItem[]) => {
     setCustomPipelines(next);
@@ -123,7 +179,7 @@ export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinitio
   };
 
   return (
-    <div className="space-y-8 animate-fade-up max-w-6xl mx-auto">
+    <div className="w-full space-y-8 animate-fade-up">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
@@ -131,7 +187,9 @@ export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinitio
             Chained Browser Pipelines
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em]">
-            <span className="editorial-highlight">Zero-Upload</span> Workflows
+            <span className="editorial-highlight">{fullHeadline.slice(0, Math.min(typedLen, 11))}</span>
+            {typedLen > 11 ? fullHeadline.slice(11, typedLen) : ''}
+            {typedLen < fullHeadline.length && <span className="inline-block w-0.5 h-8 bg-[var(--brand-accent)] align-middle ml-1 animate-pulse" />}
           </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">
             Multi-step document, spreadsheet, and privacy pipelines executed completely in browser memory — or build your own custom chain.

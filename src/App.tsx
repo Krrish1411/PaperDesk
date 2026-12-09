@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Keyboard,
   Maximize2,
   Menu,
   Minimize2,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   Sun,
   UploadCloud,
+  X,
 } from 'lucide-react';
 import { CATEGORIES } from './data/toolsCatalog';
 import { getCategoryColor } from './data/categoryColors';
@@ -23,11 +25,14 @@ import { useTheme } from './hooks/useTheme';
 import { useToolUsage } from './hooks/useToolUsage';
 import { useUiSettings } from './hooks/useUiSettings';
 import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
+import { useShortcuts, matchesShortcut, SHORTCUT_LABELS, ShortcutAction } from './hooks/useShortcuts';
+import { checkPdfEncrypted, unlockPdfFileWithQpdf } from './lib/pdfCryptoGuard';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
 import { BrandLogo } from './components/BrandLogo';
 import { FileOpenWithModal } from './components/FileOpenWithModal';
 import { IntroPage } from './components/IntroPage';
+import { RollingCounter } from './components/RollingCounter';
 import { ToolCard } from './components/ToolCard';
 import { ToolGuideSection } from './components/ToolGuideSection';
 import { ToolRouter } from './components/ToolRouter';
@@ -49,6 +54,8 @@ const WIDE_TOOL_IDS = new Set([
   'xlsx-viewer',
   'docx-converter',
   'pdf-sign',
+  'pdf-verify-sign',
+  'pdf-studio',
   'pdf-split',
   'pdf-merge',
   'pdf-rotate-reorder',
@@ -57,6 +64,12 @@ const WIDE_TOOL_IDS = new Set([
   'pdf-to-excel',
   'excel-to-pdf',
   'csv-chart',
+  'csv-json-convert',
+  'json-formatter',
+  'regex-tester',
+  'jwt-decoder',
+  'markdown-editor',
+  'text-diff',
   'sql-on-csv',
   'photo-editor',
   'video-editor',
@@ -84,12 +97,19 @@ export default function App() {
   const { pinnedIds, topToolIds, recordUse, togglePin, clearHistory } = useToolUsage();
   const { settings, updateSettings, resetSettings } = useUiSettings();
   const { recentFiles, addRecentFile, getCachedFile, clearRecentFiles } = useRecentFiles();
+  const { shortcuts, updateShortcut, resetShortcuts } = useShortcuts();
 
   const [page, setPage] = useState<PageView>('home');
   const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
+  const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [lockedPdfPrompt, setLockedPdfPrompt] = useState<{ file: File; tool: ToolDefinition } | null>(null);
+  const [lockedPw, setLockedPw] = useState('');
+  const [lockedErr, setLockedErr] = useState('');
+  const [unlockingPdf, setUnlockingPdf] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
@@ -138,7 +158,19 @@ export default function App() {
   }, []);
 
   const openTool = useCallback(
-    (tool: ToolDefinition, file?: File) => {
+    (tool: ToolDefinition, file?: File, skipEncryptCheck?: boolean) => {
+      if (file && !skipEncryptCheck && file.name.toLowerCase().endsWith('.pdf') && tool.id !== 'pdf-unlock') {
+        checkPdfEncrypted(file).then((encrypted) => {
+          if (encrypted) {
+            setLockedPw('');
+            setLockedErr('');
+            setLockedPdfPrompt({ file, tool });
+          } else {
+            openTool(tool, file, true);
+          }
+        });
+        return;
+      }
       markStartupDone();
       recordUse(tool.id);
       if (file) {
@@ -146,6 +178,10 @@ export default function App() {
       }
       setDroppedFile(file ?? null);
       setActiveTool(tool);
+      setOpenTabs((prev) => {
+        if (prev.some((t) => t.id === tool.id)) return prev;
+        return [...prev.slice(-4), tool];
+      });
       setToolWideOverride(null);
       const nextHash = `#tool=${encodeURIComponent(tool.id)}`;
       if (window.location.hash !== nextHash) {
@@ -174,9 +210,28 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      const editing = tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement)?.isContentEditable;
+      if (matchesShortcut(e, shortcuts.search)) {
         e.preventDefault();
         setPaletteOpen((v) => !v);
+      } else if (matchesShortcut(e, shortcuts.back)) {
+        if (helpOpen) { setHelpOpen(false); return; }
+        if (paletteOpen) { setPaletteOpen(false); return; }
+        if (activeTool) exitActiveTool();
+      } else if (!editing) {
+        if (matchesShortcut(e, shortcuts.help)) { e.preventDefault(); setHelpOpen((v) => !v); }
+        else if (matchesShortcut(e, shortcuts.home)) { e.preventDefault(); navigate('home'); }
+        else if (matchesShortcut(e, shortcuts.tools)) { e.preventDefault(); setSelectedCategory('all'); navigate('tools'); }
+        else if (matchesShortcut(e, shortcuts.workflows)) { e.preventDefault(); navigate('workflows'); }
+        else if (matchesShortcut(e, shortcuts.settings)) { e.preventDefault(); navigate('settings'); }
+        else if (matchesShortcut(e, shortcuts.theme)) { e.preventDefault(); toggleTheme(); }
+        else if (matchesShortcut(e, shortcuts.sidebar)) { e.preventDefault(); updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed }); }
+        else if (matchesShortcut(e, shortcuts.wide) && activeTool) {
+          e.preventDefault();
+          const curWide = toolWideOverride !== null ? toolWideOverride : WIDE_TOOL_IDS.has(activeTool.id);
+          setToolWideOverride(!curWide);
+        }
       }
     };
     const onPaste = (e: ClipboardEvent) => {
@@ -370,7 +425,16 @@ export default function App() {
                 <span className="hidden xs:inline">Search {liveTools.length} tools...</span>
                 <span className="xs:hidden">Search...</span>
               </span>
-              <kbd className="keycap hidden sm:inline-flex">Ctrl+K</kbd>
+              <kbd className="keycap hidden sm:inline-flex">{shortcuts.search}</kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              title={`Keyboard Shortcuts (${shortcuts.help})`}
+              className="btn-paper hidden sm:inline-flex p-2 rounded-xl bg-[var(--surface)]"
+            >
+              <Keyboard className="w-4 h-4" />
             </button>
 
             <button
@@ -435,6 +499,43 @@ export default function App() {
               const containerCls = isWide ? 'w-full' : 'max-w-5xl mx-auto w-full';
               return (
                 <div key={activeTool.id} className={`animate-page-in space-y-5 ${containerCls}`}>
+                  {openTabs.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pb-1 border-b border-[var(--edge)]">
+                      {openTabs.map((tabTool) => {
+                        const isCur = tabTool.id === activeTool.id;
+                        return (
+                          <div
+                            key={tabTool.id}
+                            className={`inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-xl border text-xs font-semibold transition ${
+                              isCur
+                                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]'
+                                : 'border-[var(--edge)] bg-[var(--surface)] opacity-80 hover:opacity-100'
+                            }`}
+                          >
+                            <button type="button" onClick={() => openTool(tabTool)} className="inline-flex items-center gap-1.5 truncate max-w-[160px]">
+                              <DynamicIcon name={tabTool.icon} className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{tabTool.name}</span>
+                            </button>
+                            <button
+                              type="button"
+                              title="Close tab"
+                              onClick={() => {
+                                const next = openTabs.filter((x) => x.id !== tabTool.id);
+                                setOpenTabs(next);
+                                if (isCur) {
+                                  if (next.length > 0) openTool(next[next.length - 1]);
+                                  else exitActiveTool();
+                                }
+                              }}
+                              className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <button
@@ -495,6 +596,29 @@ export default function App() {
                     <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
                   </div>
 
+                  {(() => {
+                    const related = liveTools
+                      .filter((t) => t.category === activeTool.category && t.id !== activeTool.id)
+                      .slice(0, 6);
+                    if (related.length === 0) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider opacity-55 mr-1">Related:</span>
+                        {related.map((rt) => (
+                          <button
+                            key={rt.id}
+                            type="button"
+                            onClick={() => openTool(rt)}
+                            className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <DynamicIcon name={rt.icon} className="w-3.5 h-3.5 opacity-75" />
+                            <span>{rt.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
                   <ToolGuideSection tool={activeTool} />
                 </div>
               );
@@ -546,6 +670,9 @@ export default function App() {
                 onResetSettings={resetSettings}
                 onClearHistory={clearHistory}
                 onClearRecentFiles={clearRecentFiles}
+                shortcuts={shortcuts}
+                onUpdateShortcut={updateShortcut}
+                onResetShortcuts={resetShortcuts}
               />
             </div>
           ) : page === 'privacy' ? (
@@ -558,8 +685,10 @@ export default function App() {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider opacity-50">Browse</p>
-                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.045em] leading-[0.95] mt-1">
-                    {liveTools.length} tools
+                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.045em] leading-[0.95] mt-1 inline-flex items-baseline">
+                    <RollingCounter value={liveTools.length} />
+                    <span className="inline-block w-1 h-[0.82em] bg-[var(--brand-accent)] align-baseline cursor-fast-blink ml-1 mr-2.5 rounded-xs" />
+                    <span>tools</span>
                   </h1>
                 </div>
 
@@ -841,6 +970,89 @@ export default function App() {
           openTool(t, f);
         }}
       />
+
+      {lockedPdfPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setLockedPdfPrompt(null)}>
+          <div className="surface-paper w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--edge)] pb-2.5">
+              <div className="font-extrabold text-sm text-amber-600 dark:text-amber-400">Encrypted / Locked PDF Detected</div>
+              <button type="button" onClick={() => setLockedPdfPrompt(null)} className="p-1 rounded-lg hover:bg-black/5"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs opacity-80 leading-relaxed">
+              <strong>{lockedPdfPrompt.file.name}</strong> is password-protected or encrypted. Enter its password to unlock it losslessly (preserving 100% original text &amp; layout) before opening <strong>{lockedPdfPrompt.tool.name}</strong>.
+            </p>
+            <input
+              type="password"
+              autoFocus
+              value={lockedPw}
+              onChange={(e) => setLockedPw(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !unlockingPdf) {
+                  e.preventDefault();
+                  (document.getElementById('pdf-guard-unlock-btn') as HTMLButtonElement | null)?.click();
+                }
+              }}
+              placeholder="Enter PDF password..."
+              className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-xs font-mono"
+            />
+            {lockedErr && <div className="text-xs text-rose-500 font-semibold">{lockedErr}</div>}
+            <div className="flex flex-wrap gap-2 justify-end">
+              <button type="button" onClick={() => setLockedPdfPrompt(null)} className="btn-paper px-3.5 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold">
+                Cancel
+              </button>
+              <button
+                id="pdf-guard-unlock-btn"
+                type="button"
+                disabled={unlockingPdf}
+                onClick={async () => {
+                  setUnlockingPdf(true);
+                  setLockedErr('');
+                  try {
+                    const unlocked = await unlockPdfFileWithQpdf(lockedPdfPrompt.file, lockedPw);
+                    const targetTool = lockedPdfPrompt.tool;
+                    setLockedPdfPrompt(null);
+                    openTool(targetTool, unlocked, true);
+                  } catch (err) {
+                    setLockedErr(err instanceof Error ? err.message : 'Incorrect password.');
+                  } finally {
+                    setUnlockingPdf(false);
+                  }
+                }}
+                className="btn-primary px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
+              >
+                {unlockingPdf ? 'Unlocking...' : 'Unlock & Continue'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setHelpOpen(false)}>
+          <div className="surface-paper w-full max-w-lg rounded-2xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--edge)] pb-2.5">
+              <div className="font-extrabold text-sm inline-flex items-center gap-2">
+                <Keyboard className="w-4 h-4 text-[var(--brand-accent)]" /> Keyboard Shortcuts
+              </div>
+              <button type="button" onClick={() => setHelpOpen(false)} className="p-1 rounded-lg hover:bg-black/5"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              {(Object.keys(SHORTCUT_LABELS) as ShortcutAction[]).map((act) => (
+                <div key={act} className="flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+                  <span>{SHORTCUT_LABELS[act]}</span>
+                  <kbd className="keycap">{shortcuts[act]}</kbd>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between items-center pt-1 text-[11px] opacity-65">
+              <span>You can customize any shortcut in Settings.</span>
+              <button type="button" onClick={() => { setHelpOpen(false); navigate('settings'); }} className="text-[var(--brand-accent)] font-bold hover:underline">
+                Customize in Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Globe, HardDrive, RotateCcw, Trash2 } from 'lucide-react';
+import { ExternalLink, Globe, HardDrive, Keyboard, RotateCcw, Trash2 } from 'lucide-react';
 import { Theme } from '../hooks/useTheme';
+import {
+  formatKeyCombo,
+  SHORTCUT_LABELS,
+  ShortcutAction,
+  ShortcutMap,
+} from '../hooks/useShortcuts';
 import {
   AccentPreset,
   DensityPreset,
@@ -18,6 +24,9 @@ interface SettingsPageProps {
   onResetSettings: () => void;
   onClearHistory: () => void;
   onClearRecentFiles: () => void;
+  shortcuts: ShortcutMap;
+  onUpdateShortcut: (action: ShortcutAction, combo: string) => void;
+  onResetShortcuts: () => void;
 }
 
 export function SettingsPage({
@@ -28,8 +37,27 @@ export function SettingsPage({
   onResetSettings,
   onClearHistory,
   onClearRecentFiles,
+  shortcuts,
+  onUpdateShortcut,
+  onResetShortcuts,
 }: SettingsPageProps) {
   const [storageInfo, setStorageInfo] = useState('Calculating...');
+  const [recordingAction, setRecordingAction] = useState<ShortcutAction | null>(null);
+
+  useEffect(() => {
+    if (!recordingAction) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const combo = formatKeyCombo(e);
+      if (combo) {
+        onUpdateShortcut(recordingAction, combo);
+        setRecordingAction(null);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [recordingAction, onUpdateShortcut]);
 
   useEffect(() => {
     if (navigator.storage?.estimate) {
@@ -232,6 +260,48 @@ export function SettingsPage({
               />
               <span>Handwritten Studio Notes</span>
             </label>
+          </div>
+        </div>
+
+        {/* Customizable Keyboard Shortcuts */}
+        <div
+          style={getAssembleStyle('settings-shortcuts', 140, 220)}
+          className={`${getAssembleClass('settings-shortcuts')} card-paper p-5 space-y-3`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-tight inline-flex items-center gap-1.5">
+                <Keyboard className="w-4 h-4 text-[var(--brand-accent)]" />
+                Keyboard Shortcuts
+              </h2>
+              <p className="text-xs opacity-65 mt-0.5">
+                Click any shortcut button, then press your preferred key combination to rebind.
+              </p>
+            </div>
+            <button onClick={onResetShortcuts} className="btn-paper inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--surface)]">
+              <RotateCcw className="w-3.5 h-3.5" /> Reset Shortcuts
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {(Object.keys(SHORTCUT_LABELS) as ShortcutAction[]).map((act) => {
+              const listening = recordingAction === act;
+              return (
+                <div key={act} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-xs">
+                  <span className="font-semibold opacity-85">{SHORTCUT_LABELS[act]}</span>
+                  <button
+                    type="button"
+                    onClick={() => setRecordingAction(listening ? null : act)}
+                    className={`px-2.5 py-1 rounded-lg font-mono font-bold border transition ${
+                      listening
+                        ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white animate-pulse'
+                        : 'border-[var(--edge-strong)] bg-[var(--surface)]'
+                    }`}
+                  >
+                    {listening ? 'Press keys...' : shortcuts[act]}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 

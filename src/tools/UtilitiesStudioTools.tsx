@@ -131,7 +131,7 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
     return () => clearInterval(id);
   }, [mode, cdRun]);
 
-  // Spin Wheel draw
+  // Spin Wheel draw (3D beveled rim, radial depth, pegs, center hub & dynamic pointer bounce)
   const wheelItems = wheelText.split('\n').map((s) => s.trim()).filter(Boolean);
   useEffect(() => {
     if (mode !== 'spin-wheel') return;
@@ -140,8 +140,27 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
     const ctx = c.getContext('2d')!;
     const cx = c.width / 2;
     const cy = c.height / 2;
-    const r = cx - 12;
+    const r = cx - 22;
     ctx.clearRect(0, 0, c.width, c.height);
+
+    // 3D drop shadow under wheel
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy + 8, r + 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fill();
+    ctx.restore();
+
+    // 3D outer bezel rim
+    const rimGrad = ctx.createLinearGradient(0, 0, c.width, c.height);
+    rimGrad.addColorStop(0, '#3f3f46');
+    rimGrad.addColorStop(0.5, '#18181b');
+    rimGrad.addColorStop(1, '#52525b');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+
     const list = wheelItems.length ? wheelItems : ['Add items'];
     const slice = (Math.PI * 2) / list.length;
     const colors = ['#f6dc84', '#a9b5ef', '#f3b1a8', '#aee3c6', '#d2c9f0', '#f4c79a'];
@@ -153,7 +172,7 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
       ctx.closePath();
       ctx.fillStyle = colors[i % colors.length];
       ctx.fill();
-      ctx.strokeStyle = '#18181b';
+      ctx.strokeStyle = 'rgba(24,24,27,0.75)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -163,17 +182,64 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
       ctx.fillStyle = '#18181b';
       ctx.font = 'bold 13px Inter, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(lbl.slice(0, 18), r - 14, 5);
+      ctx.fillText(lbl.slice(0, 16), r - 18, 5);
       ctx.restore();
     });
-    // Pointer triangle at top
+
+    // Subtle 3D radial shading over wheel
+    const shade = ctx.createRadialGradient(cx - 24, cy - 28, r * 0.1, cx, cy, r);
+    shade.addColorStop(0, 'rgba(255,255,255,0.22)');
+    shade.addColorStop(0.65, 'rgba(255,255,255,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.18)');
     ctx.beginPath();
-    ctx.moveTo(cx - 10, 4);
-    ctx.lineTo(cx + 10, 4);
-    ctx.lineTo(cx, 22);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = shade;
+    ctx.fill();
+
+    // Rim pegs
+    list.forEach((_, i) => {
+      const a = wheelAngle + i * slice;
+      const px = cx + Math.cos(a) * (r + 3);
+      const py = cy + Math.sin(a) * (r + 3);
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // 3D Center Hub Cap
+    const hubGrad = ctx.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, 22);
+    hubGrad.addColorStop(0, '#fafafa');
+    hubGrad.addColorStop(1, '#3f3f46');
+    ctx.beginPath();
+    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+    ctx.fillStyle = hubGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dynamic bouncing top pointer
+    const norm = ((-Math.PI / 2 - wheelAngle) % slice + slice) % slice;
+    const pegProx = Math.min(norm, slice - norm) / slice;
+    const tilt = pegProx < 0.15 ? (0.15 - pegProx) * 1.4 : 0;
+    ctx.save();
+    ctx.translate(cx, 6);
+    ctx.rotate(-tilt);
+    ctx.beginPath();
+    ctx.moveTo(-12, -2);
+    ctx.lineTo(12, -2);
+    ctx.lineTo(0, 24);
     ctx.closePath();
     ctx.fillStyle = '#ef4444';
     ctx.fill();
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
   }, [mode, wheelAngle, wheelText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // QR generator for Wi-Fi and vCard

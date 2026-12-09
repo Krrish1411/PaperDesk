@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
     "diff": "^9.0.0",
     "dompurify": "^3.5.1",
     "exifr": "^7.1.3",

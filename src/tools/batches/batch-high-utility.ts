@@ -95,7 +95,7 @@ export const TOOLS: ToolDefinition[] = [
     id: 'css-button-gen',
     name: 'CSS Tactile Button Studio',
     category: 'developer',
-    description: 'Design 3D-pressable solid ink CSS buttons with live preview and copyable CSS.',
+    description: 'Design tactile pressable solid ink CSS buttons with live preview and copyable CSS.',
     details: 'Matches PaperDesk tactile sketch style.',
     icon: 'Sparkles',
     tags: ['css', 'button', 'ui', 'generator'],

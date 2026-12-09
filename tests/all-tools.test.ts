@@ -42,6 +42,11 @@ import VideoEditorTool from '../src/tools/VideoEditorTool';
 import InvoiceStudioTool from '../src/tools/InvoiceStudioTool';
 import UtilitiesStudioTools from '../src/tools/UtilitiesStudioTools';
 import DesignStudioTools from '../src/tools/DesignStudioTools';
+import ScreenshotStudioTool from '../src/tools/ScreenshotStudioTool';
+import CsvStudioTool from '../src/tools/CsvStudioTool';
+import PdfStudioTool from '../src/tools/PdfStudioTool';
+import DevStudioTools from '../src/tools/DevStudioTools';
+import PdfVerifySignTool from '../src/tools/PdfVerifySignTool';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODULES: Record<string, React.ComponentType<any>> = {
@@ -80,6 +85,11 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   InvoiceStudioTool,
   UtilitiesStudioTools,
   DesignStudioTools,
+  ScreenshotStudioTool,
+  CsvStudioTool,
+  PdfStudioTool,
+  DevStudioTools,
+  PdfVerifySignTool,
 };
 
 const savedGlobals: Record<string, unknown> = {};
