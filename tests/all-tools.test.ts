@@ -40,6 +40,8 @@ import SocialDesignTools from '../src/tools/SocialDesignTools';
 import BusinessUtilityTools from '../src/tools/BusinessUtilityTools';
 import VideoEditorTool from '../src/tools/VideoEditorTool';
 import InvoiceStudioTool from '../src/tools/InvoiceStudioTool';
+import UtilitiesStudioTools from '../src/tools/UtilitiesStudioTools';
+import DesignStudioTools from '../src/tools/DesignStudioTools';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODULES: Record<string, React.ComponentType<any>> = {
@@ -76,6 +78,8 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   BusinessUtilityTools,
   VideoEditorTool,
   InvoiceStudioTool,
+  UtilitiesStudioTools,
+  DesignStudioTools,
 };
 
 const savedGlobals: Record<string, unknown> = {};

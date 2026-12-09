@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
-export type BusinessDocType = 'invoice' | 'quote' | 'credit-note';
+export type BusinessDocType = 'invoice' | 'quote' | 'credit-note' | 'receipt' | 'packing-slip';
 type TemplateStyle = 'classic' | 'modern' | 'minimal';
 type StampType = 'none' | 'PAID' | 'DRAFT' | 'OVERDUE' | 'VOID' | 'APPROVED';
 
@@ -63,15 +63,24 @@ const CURRENCIES: Record<string, string> = {
 function defaultState(docType: BusinessDocType): InvoiceState {
   const today = new Date().toISOString().slice(0, 10);
   const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-  const prefix = docType === 'quote' ? 'QUO' : docType === 'credit-note' ? 'CN' : 'INV';
+  const prefix =
+    docType === 'quote'
+      ? 'QUO'
+      : docType === 'credit-note'
+        ? 'CN'
+        : docType === 'receipt'
+          ? 'REC'
+          : docType === 'packing-slip'
+            ? 'PKG'
+            : 'INV';
   return {
     docNo: `${prefix}-2026-001`,
     date: today,
     dueDate: due,
-    paymentTerms: 'Net 14',
+    paymentTerms: docType === 'receipt' ? 'Paid in full' : 'Net 14',
     poNumber: '',
     currency: 'USD',
-    stamp: 'none',
+    stamp: docType === 'receipt' ? 'PAID' : 'none',
     paper: 'letter',
     template: 'classic',
     accent: '#FFD84D',
@@ -121,7 +130,15 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
     `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const docTitle =
-    docType === 'quote' ? 'QUOTE / ESTIMATE' : docType === 'credit-note' ? 'CREDIT NOTE' : 'INVOICE';
+    docType === 'quote'
+      ? 'QUOTE / ESTIMATE'
+      : docType === 'credit-note'
+        ? 'CREDIT NOTE'
+        : docType === 'receipt'
+          ? 'PAYMENT RECEIPT'
+          : docType === 'packing-slip'
+            ? 'PACKING SLIP'
+            : 'INVOICE';
 
   const { subtotal, discountAmt, taxAmt, total } = useMemo(() => {
     const sub = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);

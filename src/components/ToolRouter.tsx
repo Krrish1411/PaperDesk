@@ -36,6 +36,8 @@ const SocialDesignTools = lazy(() => import('../tools/SocialDesignTools'));
 const BusinessUtilityTools = lazy(() => import('../tools/BusinessUtilityTools'));
 const VideoEditorTool = lazy(() => import('../tools/VideoEditorTool'));
 const InvoiceStudioTool = lazy(() => import('../tools/InvoiceStudioTool'));
+const UtilitiesStudioTools = lazy(() => import('../tools/UtilitiesStudioTools'));
+const DesignStudioTools = lazy(() => import('../tools/DesignStudioTools'));
 
 function ToolLoader() {
   return (
@@ -164,7 +166,7 @@ export function ToolRouter({
       case 'image-collage':
         return <ImageDesignTools mode="collage" />;
       case 'favicon-gen':
-        return <ImageDesignTools mode="favicon" />;
+        return <DesignStudioTools mode="favicon-gen" />;
       case 'qr-scanner':
         return <ImageDesignTools mode="qr-scan" />;
       case 'barcode-gen':
@@ -307,7 +309,7 @@ export function ToolRouter({
       case 'file-encrypt':
         return <ImageOcrZipTools mode="encrypt" />;
       case 'pomodoro-timer':
-        return <ImageOcrZipTools mode="pomodoro" />;
+        return <UtilitiesStudioTools mode="pomodoro" />;
       case 'checksum-verify':
         return <SecurityExtendedTools mode="checksum" />;
       case 'image-stego':
@@ -428,6 +430,36 @@ export function ToolRouter({
         return <BusinessUtilityTools mode="tone-gen" />;
       case 'video-editor':
         return <VideoEditorTool initialFile={droppedFile} />;
+      case 'receipt-gen':
+        return <InvoiceStudioTool docType="receipt" />;
+      case 'packing-slip':
+        return <InvoiceStudioTool docType="packing-slip" />;
+      case 'stopwatch-timer':
+        return <UtilitiesStudioTools mode="stopwatch" />;
+      case 'countdown-timer':
+        return <UtilitiesStudioTools mode="countdown" />;
+      case 'spin-wheel':
+        return <UtilitiesStudioTools mode="spin-wheel" />;
+      case 'wifi-qr-gen':
+        return <UtilitiesStudioTools mode="wifi-qr" />;
+      case 'vcard-qr-gen':
+        return <UtilitiesStudioTools mode="vcard-qr" />;
+      case 'signature-extractor':
+        return <UtilitiesStudioTools mode="signature-extract" />;
+      case 'text-redactor':
+        return <UtilitiesStudioTools mode="text-redactor" />;
+      case 'svg-viewer-opt':
+        return <DesignStudioTools mode="svg-viewer-opt" />;
+      case 'type-scale-gen':
+        return <DesignStudioTools mode="type-scale-gen" />;
+      case 'neumorphism-gen':
+        return <DesignStudioTools mode="neumorphism-gen" />;
+      case 'noise-gen':
+        return <DesignStudioTools mode="noise-gen" />;
+      case 'audio-inspector':
+        return <DesignStudioTools mode="audio-inspector" />;
+      case 'webcam-photo':
+        return <DesignStudioTools mode="webcam-photo" />;
       case 'pwa-offline-check':
       default:
         return <SecurityExtendedTools mode="storage" />;
