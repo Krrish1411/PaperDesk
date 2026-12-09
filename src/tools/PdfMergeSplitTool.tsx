@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Download, Layers, Loader2, Scissors, Trash2, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { PdfThumb, renderPdfThumbnails } from '../components/PdfPagePreviews';
@@ -9,7 +9,13 @@ interface MergeQueueItem {
   pageCount: number;
 }
 
-export default function PdfMergeSplitTool({ initialTab = 'merge' }: { initialTab?: 'merge' | 'split' }) {
+export default function PdfMergeSplitTool({
+  initialTab = 'merge',
+  initialFile,
+}: {
+  initialTab?: 'merge' | 'split';
+  initialFile?: File | null;
+}) {
   const [tab, setTab] = useState<'merge' | 'split'>(initialTab);
   const [mergeItems, setMergeItems] = useState<MergeQueueItem[]>([]);
   const [splitFile, setSplitFile] = useState<File | null>(null);
@@ -80,6 +86,22 @@ export default function PdfMergeSplitTool({ initialTab = 'merge' }: { initialTab
       setLoadingThumbs(false);
     }
   };
+
+  useEffect(() => {
+    if (initialFile && initialFile.name.toLowerCase().endsWith('.pdf')) {
+      if (initialTab === 'split') {
+        loadSplitFile(initialFile);
+      } else {
+        setLoadingThumbs(true);
+        renderPdfThumbnails(initialFile, 1, 0.28)
+          .then(({ thumbs, totalPages }) => {
+            setMergeItems([{ file: initialFile, thumbUrl: thumbs[0]?.dataUrl ?? '', pageCount: totalPages }]);
+          })
+          .finally(() => setLoadingThumbs(false));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, initialTab]);
 
   const parseRange = (expr: string, max: number): number[] => {
     const indices = new Set<number>();

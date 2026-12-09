@@ -460,7 +460,19 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     implemented: true,
   },
 
-  // ================= IMAGE & OCR (18) =================
+  // ================= IMAGE & OCR (19) =================
+  {
+    id: 'photo-editor',
+    name: 'Photo Editor',
+    category: 'image',
+    description: 'Non-destructive studio editor: crop, rotate, exposure, color sliders, presets, text, shapes & brush.',
+    details: 'Adjust exposure, contrast, vibrance, temperature, vignette, add text/shapes, and export full-res PNG/JPEG/WebP.',
+    icon: 'Wand2',
+    tags: ['photo', 'editor', 'filter', 'crop', 'adjust', 'draw', 'text'],
+    extensions: ['.png', '.jpg', '.jpeg', '.webp'],
+    badges: ['Featured', 'Non-Destructive'],
+    implemented: true,
+  },
   {
     id: 'image-compress-resize',
     name: 'Image Resize, Compress & Convert',

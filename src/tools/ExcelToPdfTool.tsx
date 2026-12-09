@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, FileOutput, LayoutGrid, Loader2, TableProperties, Upload } from 'lucide-react';
 import {
   ExcelToPdfEngine,
@@ -8,7 +8,7 @@ import {
   convertSheetsToPdf,
 } from '../lib/excelToPdfEngine';
 
-export default function ExcelToPdfTool() {
+export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | null }) {
   const [fileName, setFileName] = useState('');
   const [sheets, setSheets] = useState<SheetData[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
@@ -34,6 +34,12 @@ export default function ExcelToPdfTool() {
     setSheets(parsed);
     setActiveSheet(0);
   };
+
+  useEffect(() => {
+    if (initialFile && /\.(xlsx|xls|csv)$/i.test(initialFile.name)) {
+      handleFile(initialFile);
+    }
+  }, [initialFile]);
 
   const handleExport = async () => {
     if (sheets.length === 0) return;

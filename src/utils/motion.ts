@@ -27,19 +27,19 @@ function syncDocumentMotionSpeed() {
 
 function readInitialMotionMode(): MotionMode {
   try {
-    if (typeof localStorage === 'undefined') return 'startup';
+    if (typeof localStorage === 'undefined') return 'every-page';
     const raw =
       localStorage.getItem('paperdesk_ui_settings_v1') ??
       localStorage.getItem('localbox_ui_settings_v1');
-    if (!raw) return 'startup';
+    if (!raw) return 'every-page';
     const parsed = JSON.parse(raw);
-    if (parsed?.motionMode === 'every-page' || parsed?.motionMode === 'minimal') {
+    if (parsed?.motionMode === 'startup' || parsed?.motionMode === 'minimal' || parsed?.motionMode === 'every-page') {
       return parsed.motionMode;
     }
   } catch {
     // ignore storage read issues
   }
-  return 'startup';
+  return 'every-page';
 }
 
 let currentMotionMode: MotionMode = readInitialMotionMode();

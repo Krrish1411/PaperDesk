@@ -31,7 +31,7 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   showRecentFiles: true,
   keepFileCopies: true,
   showRecentTools: true,
-  motionMode: 'startup',
+  motionMode: 'every-page',
 };
 
 const ACCENT_HEX: Record<AccentPreset, { primary: string; hover: string }> = {

@@ -16,6 +16,7 @@ import PdfProTools from '../src/tools/PdfProTools';
 import PdfExtendedTools from '../src/tools/PdfExtendedTools';
 import SpreadsheetExtendedTools from '../src/tools/SpreadsheetExtendedTools';
 import ImageTools from '../src/tools/ImageTools';
+import PhotoEditorTool from '../src/tools/PhotoEditorTool';
 import ImageDesignTools from '../src/tools/ImageDesignTools';
 import ImageOcrZipTools from '../src/tools/ImageOcrZipTools';
 import JsonFormatterTool from '../src/tools/JsonFormatterTool';
@@ -47,6 +48,7 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   PdfExtendedTools,
   SpreadsheetExtendedTools,
   ImageTools,
+  PhotoEditorTool,
   ImageDesignTools,
   ImageOcrZipTools,
   JsonFormatterTool,

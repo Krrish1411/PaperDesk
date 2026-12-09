@@ -14,7 +14,13 @@ import { triggerDownload } from '../lib/pdfToExcelEngine';
 
 export type ImageSecMode = 'ocr' | 'exif-strip' | 'zip' | 'encrypt' | 'pomodoro';
 
-export default function ImageOcrZipTools({ mode }: { mode: ImageSecMode }) {
+export default function ImageOcrZipTools({
+  mode,
+  initialFile,
+}: {
+  mode: ImageSecMode;
+  initialFile?: File | null;
+}) {
   const [busy, setBusy] = useState(false);
   const [ocrText, setOcrText] = useState('');
   const [zipFiles, setZipFiles] = useState<File[]>([]);
@@ -34,6 +40,16 @@ export default function ImageOcrZipTools({ mode }: { mode: ImageSecMode }) {
     }, 1000);
     return () => clearInterval(id);
   }, [running, mode]);
+
+  useEffect(() => {
+    if (!initialFile) return;
+    if (mode === 'ocr' && /\.(png|jpe?g|webp|gif|bmp)$/i.test(initialFile.name)) {
+      runImageOcr(initialFile);
+    } else if (mode === 'encrypt') {
+      setEncFile(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, mode]);
 
   const runImageOcr = async (file: File) => {
     setBusy(true);

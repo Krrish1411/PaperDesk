@@ -12,6 +12,7 @@ const PdfProTools = lazy(() => import('../tools/PdfProTools'));
 const PdfExtendedTools = lazy(() => import('../tools/PdfExtendedTools'));
 const SpreadsheetExtendedTools = lazy(() => import('../tools/SpreadsheetExtendedTools'));
 const ImageTools = lazy(() => import('../tools/ImageTools'));
+const PhotoEditorTool = lazy(() => import('../tools/PhotoEditorTool'));
 const ImageDesignTools = lazy(() => import('../tools/ImageDesignTools'));
 const ImageOcrZipTools = lazy(() => import('../tools/ImageOcrZipTools'));
 const JsonFormatterTool = lazy(() => import('../tools/JsonFormatterTool'));
@@ -63,15 +64,15 @@ export function ToolRouter({
 
       // PDF
       case 'pdf-to-excel':
-        return <PdfToExcelTool />;
+        return <PdfToExcelTool initialFile={droppedFile} />;
       case 'excel-to-pdf':
-        return <ExcelToPdfTool />;
+        return <ExcelToPdfTool initialFile={droppedFile} />;
       case 'pdf-merge':
-        return <PdfMergeSplitTool initialTab="merge" />;
+        return <PdfMergeSplitTool initialTab="merge" initialFile={droppedFile} />;
       case 'pdf-split':
-        return <PdfMergeSplitTool initialTab="split" />;
+        return <PdfMergeSplitTool initialTab="split" initialFile={droppedFile} />;
       case 'pdf-sign':
-        return <PdfSignTool />;
+        return <PdfSignTool initialFile={droppedFile} />;
       case 'pdf-rotate-reorder':
         return <PdfProTools mode="rotate" />;
       case 'pdf-to-images':
@@ -130,14 +131,16 @@ export function ToolRouter({
         return <DataDevTools mode="base64" />;
 
       // Image & OCR
+      case 'photo-editor':
+        return <PhotoEditorTool initialFile={droppedFile} />;
       case 'image-compress-resize':
-        return <ImageTools initialMode="compress" />;
+        return <ImageTools initialMode="compress" initialFile={droppedFile} />;
       case 'image-crop-rotate':
-        return <ImageTools initialMode="crop-rotate" />;
+        return <ImageTools initialMode="crop-rotate" initialFile={droppedFile} />;
       case 'image-ocr':
-        return <ImageOcrZipTools mode="ocr" />;
+        return <ImageOcrZipTools mode="ocr" initialFile={droppedFile} />;
       case 'exif-stripper':
-        return <ImageOcrZipTools mode="exif-strip" />;
+        return <ImageOcrZipTools mode="exif-strip" initialFile={droppedFile} />;
       case 'qr-generator':
         return <QrGeneratorTool />;
       case 'svg-optimizer':

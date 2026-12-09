@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Cpu, Download, FileSpreadsheet, Loader2, ScanText, Upload } from 'lucide-react';
 import {
   ExtractedPageSheet,
@@ -7,8 +7,16 @@ import {
   exportSheetsToDownload,
 } from '../lib/pdfToExcelEngine';
 
-export default function PdfToExcelTool() {
-  const [file, setFile] = useState<File | null>(null);
+export default function PdfToExcelTool({ initialFile }: { initialFile?: File | null }) {
+  const [file, setFile] = useState<File | null>(initialFile ?? null);
+
+  useEffect(() => {
+    if (initialFile && initialFile.name.toLowerCase().endsWith('.pdf')) {
+      setFile(initialFile);
+      handleExtract(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
   const [engine, setEngine] = useState<PdfToExcelEngine>('auto');
   const [ocrLang, setOcrLang] = useState('eng');
   const [highContrastOcr, setHighContrastOcr] = useState(true);

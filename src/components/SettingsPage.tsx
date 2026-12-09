@@ -223,8 +223,8 @@ export function SettingsPage({
             </p>
             <div className="flex flex-wrap gap-2">
               {([
-                { id: 'startup', label: 'First Load Only (Recommended)' },
-                { id: 'every-page', label: 'Every Page Click' },
+                { id: 'every-page', label: 'Every Page Click (Recommended)' },
+                { id: 'startup', label: 'First Load Only' },
                 { id: 'minimal', label: 'Minimal' },
               ] as { id: MotionMode; label: string }[]).map((m) => (
                 <button

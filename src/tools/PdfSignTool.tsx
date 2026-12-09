@@ -1,10 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Eraser, PenTool, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
-export default function PdfSignTool() {
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+export default function PdfSignTool({ initialFile }: { initialFile?: File | null }) {
+  const [pdfFile, setPdfFile] = useState<File | null>(initialFile ?? null);
+
+  useEffect(() => {
+    if (initialFile && initialFile.name.toLowerCase().endsWith('.pdf')) {
+      setPdfFile(initialFile);
+    }
+  }, [initialFile]);
   const [watermarkText, setWatermarkText] = useState('');
   const [targetPage, setTargetPage] = useState<'last' | 'first' | 'all'>('last');
   const [previewPageNum, setPreviewPageNum] = useState(1);

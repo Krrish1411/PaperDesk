@@ -3,7 +3,13 @@ import { Download, FileArchive, FlipHorizontal, FlipVertical, ImageDown, RotateC
 import JSZip from 'jszip';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
-export default function ImageTools({ initialMode = 'compress' }: { initialMode?: 'compress' | 'crop-rotate' }) {
+export default function ImageTools({
+  initialMode = 'compress',
+  initialFile,
+}: {
+  initialMode?: 'compress' | 'crop-rotate';
+  initialFile?: File | null;
+}) {
   const [activeTab, setActiveTab] = useState<'compress' | 'crop-rotate'>(initialMode);
   const [file, setFile] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
@@ -25,6 +31,14 @@ export default function ImageTools({ initialMode = 'compress' }: { initialMode?:
   useEffect(() => {
     setActiveTab(initialMode);
   }, [initialMode]);
+
+  useEffect(() => {
+    if (initialFile && /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(initialFile.name)) {
+      setBatchFiles([initialFile]);
+      loadImage(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const loadImage = (f: File) => {
     setFile(f);

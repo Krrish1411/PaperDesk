@@ -17,6 +17,8 @@ import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
 import { ScrollReveal } from './ScrollReveal';
 
 let hasPlayedIntroAssemble = false;
+const INTRO_LINE_1 = 'One clean browser workspace for every ';
+const INTRO_LINE_2 = 'document, sheet & utility.';
 
 interface IntroPageProps {
   liveCount: number;
@@ -76,12 +78,35 @@ export function IntroPage({
   ];
 
   const [forceAssemble] = useState(() => !hasPlayedIntroAssemble);
+  const fullLen = INTRO_LINE_1.length + INTRO_LINE_2.length;
+  const [typedCount, setTypedCount] = useState(0);
+
   useEffect(() => {
     const t = setTimeout(() => {
       hasPlayedIntroAssemble = true;
     }, 1000);
-    return () => clearTimeout(t);
-  }, []);
+    const speedMs = hasPlayedIntroAssemble ? 11 : 20;
+    const typer = setInterval(() => {
+      setTypedCount((prev) => {
+        if (prev >= fullLen) {
+          clearInterval(typer);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, speedMs);
+    return () => {
+      clearTimeout(t);
+      clearInterval(typer);
+    };
+  }, [fullLen]);
+
+  const introTypedDone = typedCount >= fullLen;
+  const introLine1 = INTRO_LINE_1.slice(0, Math.min(typedCount, INTRO_LINE_1.length));
+  const introLine2 =
+    typedCount > INTRO_LINE_1.length
+      ? INTRO_LINE_2.slice(0, typedCount - INTRO_LINE_1.length)
+      : '';
 
   return (
     <div className="space-y-12 max-w-6xl mx-auto pb-10">
@@ -132,11 +157,15 @@ export function IntroPage({
         <div className="space-y-4 max-w-3xl">
           <h1
             style={getAssembleStyle('intro-h1', 150, 160, forceAssemble)}
-            className={`${getAssembleClass('intro-h1', forceAssemble)} text-3xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-[1.08]`}
+            className={`${getAssembleClass('intro-h1', forceAssemble)} text-3xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-[1.12] min-h-[104px] sm:min-h-[118px]`}
           >
-            One clean browser workspace for every{' '}
-            <span className="editorial-highlight">document, sheet &amp; utility</span>{' '}
-            you use daily.
+            <span>{introLine1}</span>
+            {introLine2.length > 0 && (
+              <span className="editorial-highlight">{introLine2}</span>
+            )}
+            {!introTypedDone && (
+              <span className="inline-block w-[3px] h-[0.9em] bg-[var(--brand-accent)] ml-1 align-middle animate-caret" />
+            )}
           </h1>
           <p
             style={getAssembleStyle('intro-desc', 210, 160, forceAssemble)}

@@ -26,8 +26,10 @@ import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
 import { BrandLogo } from './components/BrandLogo';
+import { FileOpenWithModal } from './components/FileOpenWithModal';
 import { IntroPage } from './components/IntroPage';
 import { ToolCard } from './components/ToolCard';
+import { ToolGuideSection } from './components/ToolGuideSection';
 import { ToolRouter } from './components/ToolRouter';
 import { LandingPage } from './components/LandingPage';
 import { WorkflowsPage } from './components/WorkflowsPage';
@@ -56,6 +58,7 @@ const WIDE_TOOL_IDS = new Set([
   'excel-to-pdf',
   'csv-chart',
   'sql-on-csv',
+  'photo-editor',
   'image-compress-resize',
   'image-crop-rotate',
 ]);
@@ -69,6 +72,7 @@ export default function App() {
   const [page, setPage] = useState<PageView>('home');
   const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -138,18 +142,9 @@ export default function App() {
 
   const handleSmartDropRoute = useCallback(
     (file: File) => {
-      const name = file.name.toLowerCase();
-      if (name.endsWith('.zip')) {
-        const zipTool = ALL_TOOLS.find((t) => t.id === 'zip-archive');
-        if (zipTool) return openTool(zipTool, file);
-      }
-      if (/\.(png|jpg|jpeg|webp|gif|bmp)$/i.test(name)) {
-        const imgTool = ALL_TOOLS.find((t) => t.id === 'image-compress-resize');
-        if (imgTool) return openTool(imgTool, file);
-      }
-      openTool(officeTool, file);
+      setPendingFile(file);
     },
-    [openTool, officeTool],
+    [],
   );
 
   const handleReopenRecentFile = useCallback(
@@ -482,6 +477,8 @@ export default function App() {
                   <div className="tool-workbench surface-paper rounded-2xl p-4 sm:p-6">
                     <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
                   </div>
+
+                  <ToolGuideSection tool={activeTool} />
                 </div>
               );
             })()
@@ -817,6 +814,15 @@ export default function App() {
         tools={ALL_TOOLS}
         onClose={() => setPaletteOpen(false)}
         onSelect={(t) => openTool(t)}
+      />
+
+      <FileOpenWithModal
+        file={pendingFile}
+        onClose={() => setPendingFile(null)}
+        onSelectTool={(t, f) => {
+          setPendingFile(null);
+          openTool(t, f);
+        }}
       />
     </div>
   );
