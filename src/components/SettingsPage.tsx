@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Globe, HardDrive, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, Globe, HardDrive, RotateCcw, Trash2 } from 'lucide-react';
 import { Theme } from '../hooks/useTheme';
 import {
   AccentPreset,
@@ -7,7 +7,7 @@ import {
   RadiusPreset,
   UiSettings,
 } from '../hooks/useUiSettings';
-import { getAssembleClass, getAssembleStyle, MotionMode } from '../utils/motion';
+import { getAssembleClass, getAssembleStyle } from '../utils/motion';
 import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
 
 interface SettingsPageProps {
@@ -210,33 +210,6 @@ export function SettingsPage({
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-[var(--edge)] space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold opacity-75">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
-              <span>Page Animations</span>
-            </div>
-            <p className="text-[11px] opacity-60">
-              Animate cards and panels once on startup, or replay each time you switch pages.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {([
-                { id: 'every-page', label: 'Every Page Click (Recommended)' },
-                { id: 'startup', label: 'First Load Only' },
-                { id: 'minimal', label: 'Minimal' },
-              ] as { id: MotionMode; label: string }[]).map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => onUpdateSettings({ motionMode: m.id })}
-                  className={`btn-paper px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                    settings.motionMode === m.id ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
             </div>
           </div>
 

@@ -34,6 +34,7 @@ const ExtractorFontTools = lazy(() => import('../tools/ExtractorFontTools'));
 const ParameterizedEngines = lazy(() => import('../tools/ParameterizedEngines'));
 const SocialDesignTools = lazy(() => import('../tools/SocialDesignTools'));
 const BusinessUtilityTools = lazy(() => import('../tools/BusinessUtilityTools'));
+const VideoEditorTool = lazy(() => import('../tools/VideoEditorTool'));
 
 function ToolLoader() {
   return (
@@ -424,6 +425,8 @@ export function ToolRouter({
         return <BusinessUtilityTools mode="metronome" />;
       case 'pitch-tone-gen':
         return <BusinessUtilityTools mode="tone-gen" />;
+      case 'video-editor':
+        return <VideoEditorTool initialFile={droppedFile} />;
       case 'pwa-offline-check':
       default:
         return <SecurityExtendedTools mode="storage" />;

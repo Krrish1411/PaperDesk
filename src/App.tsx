@@ -59,6 +59,7 @@ const WIDE_TOOL_IDS = new Set([
   'csv-chart',
   'sql-on-csv',
   'photo-editor',
+  'video-editor',
   'image-compress-resize',
   'image-crop-rotate',
   'screenshot-mockup',

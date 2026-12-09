@@ -4,7 +4,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'hourly-rate-calc',
     name: 'Freelance Hourly & Day Rate Calc',
-    category: 'calculator',
+    category: 'business',
     description: 'Compute ideal hourly and day rates from target income, weeks off, and tax buffer.',
     details: 'Plan sustainable freelance or consulting pricing in seconds.',
     icon: 'Wallet',
@@ -14,7 +14,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'markup-margin-calc',
     name: 'Markup vs Gross Margin Calculator',
-    category: 'calculator',
+    category: 'business',
     description: 'Convert unit cost and selling price into profit, gross margin %, and markup %.',
     details: 'Compare markup percentage against true gross profit margin immediately.',
     icon: 'Percent',
@@ -24,7 +24,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'meeting-cost-calc',
     name: 'Meeting Cost Calculator',
-    category: 'calculator',
+    category: 'business',
     description: 'Calculate total meeting cost from attendee count, average hourly rate, and duration.',
     details: 'See total and per-minute team cost before scheduling long calls.',
     icon: 'Clock',
@@ -34,7 +34,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'download-time-calc',
     name: 'Download & Transfer Time Calc',
-    category: 'calculator',
+    category: 'utilities',
     description: 'Estimate exact download duration from file size (MB) and connection speed (Mbps).',
     details: 'Check how long large backups, videos, or builds take to transfer.',
     icon: 'HardDrive',
@@ -44,7 +44,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'electricity-cost-calc',
     name: 'Watts & Electricity Cost Calc',
-    category: 'calculator',
+    category: 'utilities',
     description: 'Estimate daily, monthly, and yearly power bills from appliance wattage and tariff.',
     details: 'Measure electricity usage for PCs, monitors, air conditioners, or servers.',
     icon: 'TrendingUp',
@@ -54,7 +54,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'speed-converter',
     name: 'Speed Converter (km/h · mph · knots)',
-    category: 'calculator',
+    category: 'utilities',
     description: 'Convert simultaneously between km/h, mph, m/s, and nautical knots.',
     details: 'Instant multi-unit speed conversion without reloading.',
     icon: 'Ruler',

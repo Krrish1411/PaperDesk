@@ -4,7 +4,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'social-char-counter',
     name: 'Social Character & Limit Counter',
-    category: 'document',
+    category: 'social',
     description: 'Check live post limits for X, Instagram, LinkedIn, YouTube Titles & SMS.',
     details: 'Paste your draft once to see character bars across major social platforms and SMS segments.',
     icon: 'AlignLeft',
@@ -14,7 +14,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'caption-formatter',
     name: 'Instagram & LinkedIn Caption Formatter',
-    category: 'document',
+    category: 'social',
     description: 'Preserve clean paragraph spacing so Instagram never collapses blank lines.',
     details: 'Inserts invisible spacer characters on blank lines so your caption keeps crisp visual breathing room.',
     icon: 'TextQuote',
@@ -24,7 +24,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'utm-builder',
     name: 'UTM Campaign Link Builder',
-    category: 'calculator',
+    category: 'social',
     description: 'Attach utm_source, utm_medium, and utm_campaign parameters to marketing URLs.',
     details: 'Build clean, properly encoded campaign tracking links in seconds.',
     icon: 'Link',
@@ -34,7 +34,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'url-cleaner',
     name: 'Tracking Link Cleaner',
-    category: 'security',
+    category: 'social',
     description: 'Strip utm_*, fbclid, gclid, igshid, and ref tracking tags from pasted URLs.',
     details: 'Clean messy shared links down to the bare destination address before posting or bookmarking.',
     icon: 'Eraser',
@@ -44,7 +44,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'box-shadow-gen',
     name: 'CSS Box Shadow Builder',
-    category: 'developer',
+    category: 'design',
     description: 'Customize X/Y offset, blur, spread, and opacity with live shadow preview & CSS.',
     details: 'Dial in smooth layered elevation shadows and copy production-ready CSS.',
     icon: 'Square',
@@ -54,7 +54,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'glassmorphism-gen',
     name: 'Glassmorphism UI Card Builder',
-    category: 'developer',
+    category: 'design',
     description: 'Preview frosted backdrop-blur glass cards and export clean CSS rules.',
     details: 'Tune backdrop blur and translucency over vibrant gradients with one-click CSS copy.',
     icon: 'Sparkles',
@@ -74,7 +74,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'mesh-gradient-gen',
     name: 'CSS Gradient Studio',
-    category: 'developer',
+    category: 'design',
     description: 'Blend 3 custom color stops at any angle and copy the linear-gradient CSS.',
     details: 'Pick brand colors, rotate the gradient angle, and copy clean CSS immediately.',
     icon: 'Palette',

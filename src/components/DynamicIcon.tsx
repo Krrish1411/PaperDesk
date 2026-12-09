@@ -9,6 +9,7 @@ import {
   Barcode,
   Binary,
   Braces,
+  Briefcase,
   Calculator,
   CalendarClock,
   CalendarDays,
@@ -88,6 +89,7 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Share2,
   Sigma,
   Sparkle,
   Sparkles,
@@ -127,6 +129,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Barcode,
   Binary,
   Braces,
+  Briefcase,
   Calculator,
   CalendarClock,
   CalendarDays,
@@ -206,6 +209,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Share2,
   Sigma,
   Sparkle,
   Sparkles,
@@ -230,6 +234,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   VolumeX,
   Wallet,
   Wand2,
+  Wrench,
 };
 
 export function DynamicIcon({

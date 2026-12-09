@@ -34,6 +34,9 @@
     --cat-cyan: #a8dde3;
     --cat-magenta: #e2b1ec;
     --cat-files: #b9e4c9;
+    --cat-teal: #99e2d8;
+    --cat-amber: #f7d288;
+    --cat-rose: #f3b5c8;
 
     --brand-accent: #3554f5;
     --brand-accent-hover: #2744dc;
@@ -66,6 +69,9 @@
     --cat-cyan: #96ced5;
     --cat-magenta: #d2a2de;
     --cat-files: #9dd4b2;
+    --cat-teal: #83cfc4;
+    --cat-amber: #e6bf72;
+    --cat-rose: #df9cb2;
 
     --brand-accent: #8ea2ff;
     --brand-accent-hover: #a5b5ff;
@@ -475,6 +481,11 @@ html[data-density="compact"] .card-paper {
   background: var(--brand-accent);
   border: 2px solid var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.tool-workbench input[type="checkbox"],
+.tool-workbench input[type="radio"] {
+  accent-color: var(--brand-accent);
 }
 
 ::-webkit-scrollbar {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Play, Square, Volume2 } from 'lucide-react';
 
 export type HighUtilMode =
@@ -54,8 +54,42 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
   // Binaural
   const [baseHz, setBaseHz] = useState(220);
   const [beatHz, setBeatHz] = useState(10);
+  const [binauralVol, setBinauralVol] = useState(0.18);
+  const [binauralWave, setBinauralWave] = useState<'sine' | 'triangle'>('sine');
   const [playingAudio, setPlayingAudio] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const oscLRef = useRef<OscillatorNode | null>(null);
+  const oscRRef = useRef<OscillatorNode | null>(null);
+  const gainRef = useRef<GainNode | null>(null);
+
+  // Live-update binaural frequencies, volume & waveform without restarting audio
+  useEffect(() => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || !playingAudio) return;
+    const now = ctx.currentTime;
+    if (oscLRef.current) {
+      oscLRef.current.frequency.setTargetAtTime(baseHz, now, 0.02);
+      oscLRef.current.type = binauralWave;
+    }
+    if (oscRRef.current) {
+      oscRRef.current.frequency.setTargetAtTime(baseHz + beatHz, now, 0.02);
+      oscRRef.current.type = binauralWave;
+    }
+    if (gainRef.current) {
+      gainRef.current.gain.setTargetAtTime(binauralVol, now, 0.02);
+    }
+  }, [baseHz, beatHz, binauralVol, binauralWave, playingAudio]);
+
+  // Clean up AudioContext on unmount / tool switch
+  useEffect(() => {
+    return () => {
+      audioCtxRef.current?.close().catch(() => {});
+      audioCtxRef.current = null;
+      oscLRef.current = null;
+      oscRRef.current = null;
+      gainRef.current = null;
+    };
+  }, []);
 
   // Duplicate finder
   const [dups, setDups] = useState<{ hash: string; files: File[] }[]>([]);
@@ -93,6 +127,9 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       if (playingAudio) {
         await audioCtxRef.current?.close();
         audioCtxRef.current = null;
+        oscLRef.current = null;
+        oscRRef.current = null;
+        gainRef.current = null;
         setPlayingAudio(false);
         return;
       }
@@ -102,7 +139,9 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       const panL = ctx.createStereoPanner();
       const panR = ctx.createStereoPanner();
       const gain = ctx.createGain();
-      gain.gain.value = 0.14;
+      gain.gain.value = binauralVol;
+      oscL.type = binauralWave;
+      oscR.type = binauralWave;
       oscL.frequency.value = baseHz;
       oscR.frequency.value = baseHz + beatHz;
       panL.pan.value = -1;
@@ -113,20 +152,93 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       oscL.start();
       oscR.start();
       audioCtxRef.current = ctx;
+      oscLRef.current = oscL;
+      oscRRef.current = oscR;
+      gainRef.current = gain;
       setPlayingAudio(true);
     };
     return (
-      <div className="space-y-4 max-w-lg text-xs">
+      <div className="space-y-4 max-w-xl text-xs">
+        <div className="grid grid-cols-3 gap-2.5 text-center">
+          <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+            <div className="text-[10px] uppercase opacity-60">Left Ear</div>
+            <div className="text-lg font-extrabold font-mono">{baseHz} Hz</div>
+          </div>
+          <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+            <div className="text-[10px] uppercase opacity-60">Binaural Beat</div>
+            <div className="text-lg font-extrabold font-mono text-[var(--brand-accent)]">{beatHz} Hz</div>
+          </div>
+          <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+            <div className="text-[10px] uppercase opacity-60">Right Ear</div>
+            <div className="text-lg font-extrabold font-mono">{baseHz + beatHz} Hz</div>
+          </div>
+        </div>
+
         <div className="flex flex-wrap gap-2">
-          {[['Theta Focus (6Hz)', 6], ['Alpha Calm (10Hz)', 10], ['Beta Alert (18Hz)', 18]].map(([lbl, hz]) => (
-            <button key={String(lbl)} onClick={() => setBeatHz(Number(hz))} className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 font-semibold">{lbl}</button>
+          {[
+            ['Delta Sleep (2Hz)', 2],
+            ['Theta Deep (6Hz)', 6],
+            ['Alpha Calm (10Hz)', 10],
+            ['Beta Focus (18Hz)', 18],
+            ['Gamma Peak (40Hz)', 40],
+          ].map(([lbl, hz]) => (
+            <button
+              key={String(lbl)}
+              type="button"
+              onClick={() => setBeatHz(Number(hz))}
+              className={`px-3 py-1.5 rounded-xl border font-semibold transition ${
+                beatHz === Number(hz)
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]'
+                  : 'border-[var(--edge)] bg-[var(--surface)]'
+              }`}
+            >
+              {lbl}
+            </button>
           ))}
         </div>
-        <label className="block">Carrier Frequency ({baseHz} Hz)<input type="range" min={110} max={440} value={baseHz} onChange={(e) => setBaseHz(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-        <label className="block">Binaural Offset ({beatHz} Hz)<input type="range" min={1} max={40} value={beatHz} onChange={(e) => setBeatHz(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-        <button onClick={toggle} className="btn-3d inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">
+
+        <div className="space-y-3 p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
+          <label className="block space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span>Carrier Frequency</span>
+              <span className="font-mono">{baseHz} Hz</span>
+            </div>
+            <input type="range" min={80} max={500} value={baseHz} onChange={(e) => setBaseHz(Number(e.target.value))} className="w-full" />
+          </label>
+          <label className="block space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span>Binaural Offset (L/R Delta)</span>
+              <span className="font-mono">{beatHz} Hz</span>
+            </div>
+            <input type="range" min={1} max={45} value={beatHz} onChange={(e) => setBeatHz(Number(e.target.value))} className="w-full" />
+          </label>
+          <label className="block space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span>Output Volume</span>
+              <span className="font-mono">{Math.round(binauralVol * 100)}%</span>
+            </div>
+            <input type="range" min={0.02} max={0.5} step={0.01} value={binauralVol} onChange={(e) => setBinauralVol(Number(e.target.value))} className="w-full" />
+          </label>
+          <div className="flex items-center gap-2 pt-1">
+            <span className="opacity-70 font-semibold">Waveform:</span>
+            {(['sine', 'triangle'] as const).map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => setBinauralWave(w)}
+                className={`px-3 py-1 rounded-lg border capitalize font-semibold ${
+                  binauralWave === w ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]' : 'border-[var(--edge)] bg-[var(--surface)]'
+                }`}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button type="button" onClick={toggle} className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold">
           {playingAudio ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          {playingAudio ? 'Stop Audio' : 'Play Stereo Binaural Beat'}
+          {playingAudio ? 'Stop Stereo Binaural Beat' : 'Play Stereo Binaural Beat'}
         </button>
       </div>
     );

@@ -4,6 +4,10 @@ export type ToolCategory =
   | 'spreadsheet'
   | 'image'
   | 'document'
+  | 'design'
+  | 'business'
+  | 'social'
+  | 'utilities'
   | 'media'
   | 'calculator'
   | 'developer'
@@ -60,6 +64,28 @@ export type EngineConfig =
     }
   | {
       kind: 'conventional-commit';
+    }
+  | {
+      kind: 'social-resize-preset';
+      width: number;
+      height: number;
+      platform: string;
+    }
+  | {
+      kind: 'calc-formula';
+      formula: string;
+      inputs: { key: string; label: string; defaultVal: number; step?: number; unit?: string }[];
+      resultLabel: string;
+      resultUnit?: string;
+      precision?: number;
+    }
+  | {
+      kind: 'text-preset';
+      preset: string;
+    }
+  | {
+      kind: 'generator-preset';
+      gen: string;
     };
 
 export interface ToolDefinition {

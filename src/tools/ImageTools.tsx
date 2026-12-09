@@ -322,7 +322,7 @@ export default function ImageTools({
                   </div>
 
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} className="accent-indigo-500" />
+                    <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} />
                     <span>Lock aspect ratio ({origDims.w}×{origDims.h})</span>
                   </label>
                 </>
@@ -358,7 +358,7 @@ export default function ImageTools({
                     setQuality(q);
                     reprocess(width, height, format, q);
                   }}
-                  className="w-full accent-indigo-500"
+                  className="w-full"
                 />
               </label>
             )}

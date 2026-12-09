@@ -38,6 +38,7 @@ import ExtractorFontTools from '../src/tools/ExtractorFontTools';
 import ParameterizedEngines from '../src/tools/ParameterizedEngines';
 import SocialDesignTools from '../src/tools/SocialDesignTools';
 import BusinessUtilityTools from '../src/tools/BusinessUtilityTools';
+import VideoEditorTool from '../src/tools/VideoEditorTool';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODULES: Record<string, React.ComponentType<any>> = {
@@ -72,6 +73,7 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   ParameterizedEngines,
   SocialDesignTools,
   BusinessUtilityTools,
+  VideoEditorTool,
 };
 
 const savedGlobals: Record<string, unknown> = {};

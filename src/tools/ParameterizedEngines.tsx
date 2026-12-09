@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, Download, Upload } from 'lucide-react';
+import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
 import { EngineConfig } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
 
 function numberToWords(num: number): string {
   const n = Math.floor(Math.abs(num));
@@ -301,7 +302,7 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
               [p4, setP4, 'Right'],
             ] as const
           ).map(([v, fn, l]) => (
-            <label key={l} className="block">{l} ({v}%)<input type="range" min={10} max={90} value={v} onChange={(e) => fn(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
+            <label key={l} className="block">{l} ({v}%)<input type="range" min={10} max={90} value={v} onChange={(e) => fn(Number(e.target.value))} className="w-full" /></label>
           ))}
           <pre className="p-3 rounded-xl border font-mono">border-radius: {br};</pre>
         </div>
@@ -318,8 +319,8 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
     const css = `font-size: clamp(${minPx}px, ${(minPx / 16).toFixed(2)}rem + 1.5vw, ${maxPx}px);`;
     return (
       <div className="space-y-4 max-w-lg text-xs">
-        <label className="block">Min px ({minPx}px)<input type="range" min={12} max={48} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-        <label className="block">Max px ({maxPx}px)<input type="range" min={20} max={96} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
+        <label className="block">Min px ({minPx}px)<input type="range" min={12} max={48} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
+        <label className="block">Max px ({maxPx}px)<input type="range" min={20} max={96} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
         <pre className="p-3 rounded-xl border font-mono">{css}</pre>
       </div>
     );
@@ -328,8 +329,8 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
   const pat = `background-image: radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px);\nbackground-size: ${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px;`;
   return (
     <div className="space-y-3 max-w-lg text-xs">
-      <label className="block">Dot Size<input type="range" min={20} max={80} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-      <label className="block">Grid Spacing<input type="range" min={16} max={80} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
+      <label className="block">Dot Size<input type="range" min={20} max={80} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
+      <label className="block">Grid Spacing<input type="range" min={16} max={80} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
       <div className="h-32 rounded-xl border border-zinc-300 bg-white" style={{ backgroundImage: `radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px)`, backgroundSize: `${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px` }} />
       <pre className="p-3 rounded-xl border font-mono">{pat}</pre>
     </div>
@@ -359,7 +360,7 @@ function CodeToImageView() {
       <textarea rows={6} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-950 text-zinc-100 p-4 font-mono" />
       <div className="flex items-center gap-3">
         <label className="inline-flex items-center gap-2"><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} /> Frame Color</label>
-        <button onClick={exportPng} className="btn-3d px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Export PNG</button>
+        <button onClick={exportPng} className="btn-primary px-4 py-2 rounded-xl font-bold">Export PNG</button>
       </div>
     </div>
   );
@@ -407,6 +408,204 @@ function ConventionalCommitView() {
   );
 }
 
+function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'social-resize-preset' }> }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [fit, setFit] = useState<'cover' | 'contain'>('cover');
+  const [bg, setBg] = useState('#18181b');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+
+  const render = (f: File, fitMode: 'cover' | 'contain', bgColor: string) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = cfg.width;
+      c.height = cfg.height;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, c.width, c.height);
+      const scale =
+        fitMode === 'cover'
+          ? Math.max(c.width / img.width, c.height / img.height)
+          : Math.min(c.width / img.width, c.height / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      c.toBlob((b) => {
+        if (!b) return;
+        setOutBlob(b);
+        setPreviewUrl(URL.createObjectURL(b));
+      }, 'image/jpeg', 0.92);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+        <span className="font-bold">{cfg.platform}</span>
+        <span className="font-mono px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--edge)]">{cfg.width} × {cfg.height} px</span>
+        <select
+          value={fit}
+          onChange={(e) => {
+            const next = e.target.value as 'cover' | 'contain';
+            setFit(next);
+            if (file) render(file, next, bg);
+          }}
+          className="px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)]"
+        >
+          <option value="cover">Fill &amp; Crop (Cover)</option>
+          <option value="contain">Fit Inside (Contain)</option>
+        </select>
+        {fit === 'contain' && (
+          <input
+            type="color"
+            value={bg}
+            onChange={(e) => {
+              setBg(e.target.value);
+              if (file) render(file, fit, e.target.value);
+            }}
+            className="w-7 h-7 rounded border border-[var(--edge)] cursor-pointer"
+          />
+        )}
+      </div>
+
+      <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer">
+        <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
+        <span className="text-sm font-semibold">{file ? file.name : `Drop photo to fit ${cfg.platform} (${cfg.width}×${cfg.height})`}</span>
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            setFile(f);
+            render(f, fit, bg);
+          }}
+        />
+      </label>
+
+      {previewUrl && outBlob && (
+        <div className="space-y-3">
+          <img src={previewUrl} alt={cfg.platform} className="max-h-96 rounded-xl border border-[var(--edge)] shadow" />
+          <button
+            type="button"
+            onClick={() => triggerDownload(outBlob, `${cfg.platform.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${cfg.width}x${cfg.height}.jpg`)}
+            className="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold"
+          >
+            <Download className="w-4 h-4" /> Download {cfg.width}×{cfg.height} JPEG ({(outBlob.size / 1024).toFixed(1)} KB)
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CalcFormulaView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'calc-formula' }> }) {
+  const [vals, setVals] = useState<Record<string, number>>(() =>
+    Object.fromEntries(cfg.inputs.map((inp) => [inp.key, inp.defaultVal])),
+  );
+  const res = runFormula(cfg.formula, vals);
+  const prec = cfg.precision ?? 2;
+
+  return (
+    <div className="max-w-lg space-y-4 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {cfg.inputs.map((inp) => (
+          <label key={inp.key} className="block p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] space-y-1">
+            <span className="opacity-70 font-semibold block">
+              {inp.label} {inp.unit ? `(${inp.unit})` : ''}
+            </span>
+            <input
+              type="number"
+              step={inp.step ?? 1}
+              value={vals[inp.key] ?? inp.defaultVal}
+              onChange={(e) => setVals((prev) => ({ ...prev, [inp.key]: Number(e.target.value) }))}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)] font-mono font-bold"
+            />
+          </label>
+        ))}
+      </div>
+      <div className="p-5 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
+        <div className="opacity-65 uppercase text-[10px] font-bold">{cfg.resultLabel}</div>
+        <div className="text-3xl font-extrabold font-mono mt-1 text-[var(--brand-accent)]">
+          {Number.isFinite(res) ? res.toFixed(prec) : '—'} {cfg.resultUnit ?? ''}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TextPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-preset' }> }) {
+  const [input, setInput] = useState('PaperDesk runs 100% locally in your browser!');
+  const [copied, setCopied] = useState(false);
+  const output = useMemo(() => runTextPreset(cfg.preset, input), [cfg.preset, input]);
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(output);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div className="space-y-2">
+        <span className="font-bold opacity-75">Input</span>
+        <textarea
+          rows={7}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono"
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="font-bold opacity-75">Output</span>
+          <button type="button" onClick={copy} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] inline-flex items-center gap-1 font-semibold">
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <textarea rows={7} readOnly value={output} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
+      </div>
+    </div>
+  );
+}
+
+function GeneratorPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'generator-preset' }> }) {
+  const [items, setItems] = useState<string[]>(() => Array.from({ length: 5 }, () => runGenerator(cfg.gen)));
+  const [copied, setCopied] = useState(false);
+
+  const regen = () => setItems(Array.from({ length: 5 }, () => runGenerator(cfg.gen)));
+  const copyAll = async () => {
+    await navigator.clipboard.writeText(items.join('\n'));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  return (
+    <div className="max-w-lg space-y-4 text-xs">
+      <div className="flex gap-2">
+        <button type="button" onClick={regen} className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" /> Generate New
+        </button>
+        <button type="button" onClick={copyAll} className="btn-paper px-4 py-2 rounded-xl bg-[var(--surface)] font-semibold inline-flex items-center gap-1.5">
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? 'Copied!' : 'Copy All'}
+        </button>
+      </div>
+      <div className="space-y-2">
+        {items.map((it, idx) => (
+          <div key={idx} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono font-semibold whitespace-pre-wrap select-all">
+            {it}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ParameterizedEngines({ config }: { config: EngineConfig }) {
   switch (config.kind) {
     case 'image-preset':
@@ -425,5 +624,13 @@ export default function ParameterizedEngines({ config }: { config: EngineConfig 
       return <BatchRenamerView />;
     case 'conventional-commit':
       return <ConventionalCommitView />;
+    case 'social-resize-preset':
+      return <SocialResizePresetView cfg={config} />;
+    case 'calc-formula':
+      return <CalcFormulaView cfg={config} />;
+    case 'text-preset':
+      return <TextPresetView cfg={config} />;
+    case 'generator-preset':
+      return <GeneratorPresetView cfg={config} />;
   }
 }
