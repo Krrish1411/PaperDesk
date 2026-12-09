@@ -1,0 +1,635 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Maximize2,
+  Menu,
+  Minimize2,
+  MonitorPlay,
+  Moon,
+  Pin,
+  Search,
+  ShieldCheck,
+  Sun,
+  UploadCloud,
+} from 'lucide-react';
+import { CATEGORIES } from './data/toolsCatalog';
+import { ALL_TOOLS } from './tools/registry';
+import { ToolCategory, ToolDefinition } from './types/tool';
+import { useTheme } from './hooks/useTheme';
+import { useToolUsage } from './hooks/useToolUsage';
+import { useUiSettings } from './hooks/useUiSettings';
+import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
+import { DynamicIcon } from './components/DynamicIcon';
+import { CommandPalette } from './components/CommandPalette';
+import { ToolCard } from './components/ToolCard';
+import { ToolRouter } from './components/ToolRouter';
+import { LandingPage } from './components/LandingPage';
+import { WorkflowsPage } from './components/WorkflowsPage';
+import { SettingsPage } from './components/SettingsPage';
+import { PrivacyPage } from './components/PrivacyPage';
+import { PageView, Sidebar } from './components/Sidebar';
+import { ScrollReveal } from './components/ScrollReveal';
+import {
+  bumpMotionEpoch,
+  getAssembleClass,
+  getAssembleStyle,
+  markStartupDone,
+} from './utils/motion';
+
+const WIDE_TOOL_IDS = new Set([
+  'office-studio',
+  'xlsx-viewer',
+  'docx-converter',
+  'pdf-sign',
+  'pdf-split',
+  'pdf-merge',
+  'pdf-rotate-reorder',
+  'pdf-crop',
+  'pdf-compare',
+  'pdf-to-excel',
+  'excel-to-pdf',
+  'csv-chart',
+  'sql-on-csv',
+  'image-compress-resize',
+  'image-crop-rotate',
+]);
+
+const CAT_CSS: Record<string, string> = {
+  office: 'var(--cat-blue)',
+  pdf: 'var(--cat-coral)',
+  spreadsheet: 'var(--cat-acid)',
+  image: 'var(--cat-yellow)',
+  document: 'var(--cat-lavender)',
+  calculator: 'var(--cat-mint)',
+  developer: 'var(--cat-cyan)',
+  security: 'var(--cat-orange)',
+  media: 'var(--cat-magenta)',
+};
+
+export default function App() {
+  const { theme, toggleTheme } = useTheme();
+  const { pinnedIds, topToolIds, recordUse, togglePin, clearHistory } = useToolUsage();
+  const { settings, updateSettings, resetSettings } = useUiSettings();
+  const { recentFiles, addRecentFile, getCachedFile, clearRecentFiles } = useRecentFiles();
+
+  const [page, setPage] = useState<PageView>('home');
+  const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
+  const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
+  const [globalDragActive, setGlobalDragActive] = useState(false);
+  const [navEpoch, setNavEpoch] = useState(0);
+  const [toolWideOverride, setToolWideOverride] = useState<boolean | null>(null);
+
+  const liveTools = useMemo(() => ALL_TOOLS.filter((t) => t.implemented), []);
+  const officeTool = useMemo(() => ALL_TOOLS.find((t) => t.id === 'office-studio')!, []);
+
+  // Sync deep-linked hash (#tool=<id> or #page=<view>) and Browser Back/Forward without page reloads
+  useEffect(() => {
+    const applyHash = () => {
+      const h = window.location.hash;
+      if (h.startsWith('#tool=')) {
+        const id = decodeURIComponent(h.slice(6));
+        const match = liveTools.find((t) => t.id === id);
+        if (match) {
+          setActiveTool(match);
+          setToolWideOverride(null);
+          return;
+        }
+      } else if (h.startsWith('#page=')) {
+        const pv = h.slice(6) as PageView;
+        if (['home', 'tools', 'workflows', 'settings', 'privacy'].includes(pv)) {
+          setActiveTool(null);
+          setPage(pv);
+          return;
+        }
+      }
+      if (!h) {
+        setActiveTool(null);
+        setPage('home');
+      }
+    };
+    if (window.location.hash) applyHash();
+    window.addEventListener('popstate', applyHash);
+    return () => window.removeEventListener('popstate', applyHash);
+  }, [liveTools]);
+
+  useEffect(() => {
+    const t = setTimeout(() => markStartupDone(), 1600);
+    return () => clearTimeout(t);
+  }, []);
+
+  const openTool = useCallback(
+    (tool: ToolDefinition, file?: File) => {
+      markStartupDone();
+      recordUse(tool.id);
+      if (file) {
+        addRecentFile(file, tool.id, settings.showRecentFiles, settings.keepFileCopies);
+      }
+      setDroppedFile(file ?? null);
+      setActiveTool(tool);
+      setToolWideOverride(null);
+      const nextHash = `#tool=${encodeURIComponent(tool.id)}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [recordUse, addRecentFile, settings.showRecentFiles, settings.keepFileCopies],
+  );
+
+  const handleSmartDropRoute = useCallback(
+    (file: File) => {
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.zip')) {
+        const zipTool = ALL_TOOLS.find((t) => t.id === 'zip-archive');
+        if (zipTool) return openTool(zipTool, file);
+      }
+      if (/\.(png|jpg|jpeg|webp|gif|bmp)$/i.test(name)) {
+        const imgTool = ALL_TOOLS.find((t) => t.id === 'image-compress-resize');
+        if (imgTool) return openTool(imgTool, file);
+      }
+      openTool(officeTool, file);
+    },
+    [openTool, officeTool],
+  );
+
+  const handleReopenRecentFile = useCallback(
+    (entry: RecentFileEntry) => {
+      const tool = ALL_TOOLS.find((t) => t.id === entry.toolId) ?? officeTool;
+      const cached = getCachedFile(entry.id);
+      openTool(tool, cached ?? undefined);
+    },
+    [getCachedFile, officeTool, openTool],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement)?.isContentEditable) {
+        return;
+      }
+      const pastedFile = e.clipboardData?.files?.[0];
+      if (pastedFile) {
+        e.preventDefault();
+        handleSmartDropRoute(pastedFile);
+        return;
+      }
+      const text = e.clipboardData?.getData('text')?.trim();
+      if (!text) return;
+      if (/^eyJ[A-Za-z0-9_-]+\.eyJ/.test(text)) {
+        const jwt = ALL_TOOLS.find((t) => t.id === 'jwt-decoder');
+        if (jwt) openTool(jwt);
+      } else if (text.startsWith('{') || text.startsWith('[')) {
+        const jf = ALL_TOOLS.find((t) => t.id === 'json-formatter');
+        if (jf) openTool(jf);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [handleSmartDropRoute, openTool]);
+
+  useEffect(() => {
+    let dragCounter = 0;
+    const onDragEnter = (e: DragEvent) => {
+      if (e.dataTransfer?.types?.includes('Files')) {
+        dragCounter++;
+        setGlobalDragActive(true);
+      }
+    };
+    const onDragLeave = () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) setGlobalDragActive(false);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
+    };
+    const onDrop = (e: DragEvent) => {
+      dragCounter = 0;
+      setGlobalDragActive(false);
+      if (activeTool) return;
+      const f = e.dataTransfer?.files?.[0];
+      if (f) {
+        e.preventDefault();
+        handleSmartDropRoute(f);
+      }
+    };
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [activeTool, handleSmartDropRoute]);
+
+  const topTools = useMemo(() => {
+    return topToolIds
+      .map((id) => liveTools.find((t) => t.id === id))
+      .filter((t): t is ToolDefinition => Boolean(t));
+  }, [topToolIds, liveTools]);
+
+  const pinnedTools = useMemo(() => {
+    return pinnedIds
+      .map((id) => liveTools.find((t) => t.id === id))
+      .filter((t): t is ToolDefinition => Boolean(t));
+  }, [pinnedIds, liveTools]);
+
+  const organizedSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return CATEGORIES.map((cat) => {
+      if (selectedCategory !== 'all' && cat.id !== selectedCategory) return null;
+      const items = liveTools.filter((t) => {
+        if (t.category !== cat.id) return false;
+        if (!q) return true;
+        const hay = [t.name, t.description, t.details, ...t.tags, ...(t.extensions ?? [])]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      });
+      if (items.length === 0) return null;
+      return { cat, items };
+    }).filter((x): x is { cat: (typeof CATEGORIES)[number]; items: ToolDefinition[] } => Boolean(x));
+  }, [liveTools, searchQuery, selectedCategory]);
+
+  const navigate = (target: PageView) => {
+    markStartupDone();
+    if (settings.motionMode === 'every-page') {
+      setNavEpoch(bumpMotionEpoch());
+    }
+    setActiveTool(null);
+    setPage(target);
+    const nextHash = target === 'home' ? '#page=home' : `#page=${target}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const exitActiveTool = () => {
+    setActiveTool(null);
+    const fallbackHash = `#page=${page}`;
+    if (window.location.hash !== fallbackHash) {
+      window.history.pushState(null, '', fallbackHash);
+    }
+  };
+
+  const selectCategoryFilter = (cat: ToolCategory | 'all') => {
+    markStartupDone();
+    if (settings.motionMode === 'every-page') {
+      setNavEpoch(bumpMotionEpoch());
+    }
+    setSelectedCategory(cat);
+  };
+
+  const activeCatColor = activeTool ? (CAT_CSS[activeTool.category] ?? 'var(--cat-blue)') : 'var(--cat-blue)';
+
+  return (
+    <div className="min-h-screen paper-bg flex flex-col">
+      {globalDragActive && !activeTool && (
+        <div
+          style={{ backgroundColor: 'color-mix(in srgb, var(--cat-yellow) 92%, var(--paper))' }}
+          className="fixed inset-4 z-50 rounded-3xl border-2 border-dashed border-[var(--ink)] text-zinc-900 flex flex-col items-center justify-center pointer-events-none animate-modal-pop"
+        >
+          <UploadCloud className="w-14 h-14 mb-3" />
+          <div className="text-2xl font-extrabold tracking-tight">Drop File to Open Locally</div>
+          <div className="font-hand text-2xl mt-1">Zero uploads — processed inside browser RAM!</div>
+        </div>
+      )}
+
+      {/* Full-Width Attached Header */}
+      <header className="sticky top-0 z-40 border-b border-[var(--edge)] bg-[var(--paper)]/95 backdrop-blur-md">
+        <div className="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden btn-paper p-2 rounded-xl bg-[var(--surface)]"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => navigate('home')}
+              style={getAssembleStyle('hdr-brand', 10, 120)}
+              className={`${getAssembleClass('hdr-brand')} flex items-center gap-2.5 font-extrabold tracking-[-0.03em] text-base hover:opacity-80 transition`}
+            >
+              <span
+                style={{ backgroundColor: 'var(--cat-yellow)' }}
+                className="w-8 h-8 rounded-xl cat-tile text-zinc-900 flex items-center justify-center text-xs font-extrabold"
+              >
+                PD
+              </span>
+              <span>PaperDesk</span>
+            </button>
+
+            <button
+              onClick={() => navigate('privacy')}
+              style={{ ...getAssembleStyle('hdr-privacy', 80, 140), backgroundColor: 'color-mix(in srgb, var(--cat-mint) 42%, var(--surface))' }}
+              className={`${getAssembleClass('hdr-privacy')} hidden md:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg border border-[var(--edge)] text-zinc-900 font-semibold hover:opacity-85 transition`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Zero Server Uploads
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPaletteOpen(true)}
+              style={getAssembleStyle('hdr-search', 120, 150)}
+              className={`${getAssembleClass('hdr-search')} surface-paper flex items-center gap-2 sm:gap-3 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs opacity-80 hover:opacity-100 transition min-w-[140px] sm:min-w-[250px] justify-between`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden xs:inline">Search {liveTools.length} tools...</span>
+                <span className="xs:hidden">Search...</span>
+              </span>
+              <kbd className="keycap hidden sm:inline-flex">Ctrl+K</kbd>
+            </button>
+
+            <button
+              onClick={() => openTool(officeTool)}
+              style={getAssembleStyle('hdr-office', 160, 150)}
+              className={`${getAssembleClass('hdr-office')} btn-primary hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold`}
+            >
+              <MonitorPlay className="w-3.5 h-3.5" />
+              <span>Office Studio</span>
+              <span className="px-1.5 py-0.5 rounded bg-amber-300 text-zinc-900 text-[9px] font-extrabold uppercase tracking-wider leading-none">
+                Alpha
+              </span>
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Switch to Light Paper' : 'Switch to Dark Charcoal'}
+              style={getAssembleStyle('hdr-theme', 200, 140)}
+              className={`${getAssembleClass('hdr-theme')} btn-paper p-2 rounded-xl bg-[var(--surface)]`}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-300" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Flush Attached Sidebar + Fluid Content Area */}
+      <div className="w-full flex-1 flex">
+        <Sidebar
+          page={page}
+          activeTool={activeTool}
+          selectedCategory={selectedCategory}
+          liveTools={liveTools}
+          collapsed={settings.sidebarCollapsed}
+          mobileOpen={mobileMenuOpen}
+          onToggleCollapse={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          onOpenSearch={() => setPaletteOpen(true)}
+          onNavigate={navigate}
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            navigate('tools');
+          }}
+        />
+
+        <main className="flex-1 min-w-0 px-4 sm:px-7 lg:px-10 py-7">
+          {activeTool ? (
+            (() => {
+              const defaultWide = WIDE_TOOL_IDS.has(activeTool.id);
+              const isWide = toolWideOverride !== null ? toolWideOverride : defaultWide;
+              const containerCls =
+                toolWideOverride === true
+                  ? 'w-full'
+                  : isWide
+                    ? 'max-w-7xl mx-auto w-full'
+                    : 'max-w-5xl mx-auto w-full';
+              return (
+                <div key={activeTool.id} className={`animate-page-in space-y-5 ${containerCls}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={exitActiveTool}
+                        className="btn-paper inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        Back
+                      </button>
+                      <div className="flex items-center gap-3">
+                        <div
+                          style={{ backgroundColor: `color-mix(in srgb, ${activeCatColor} 58%, var(--surface))` }}
+                          className="w-10 h-10 rounded-xl cat-tile text-zinc-900 flex items-center justify-center shrink-0"
+                        >
+                          <DynamicIcon name={activeTool.icon} className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-lg font-extrabold tracking-tight leading-tight">{activeTool.name}</h1>
+                            {activeTool.id === 'office-studio' && (
+                              <span className="px-2 py-0.5 rounded-md bg-amber-300/85 text-zinc-900 border border-black/15 text-[10px] font-bold uppercase tracking-wider">
+                                Alpha Development
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs opacity-65">{activeTool.details}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setToolWideOverride(!isWide)}
+                        title={isWide ? 'Switch to Centered Comfort Width' : 'Expand Workspace Width'}
+                        className="btn-paper hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
+                      >
+                        {isWide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                        {isWide ? 'Centered' : 'Wide'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePin(activeTool.id)}
+                        className={`btn-paper inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                          pinnedIds.includes(activeTool.id)
+                            ? 'bg-[var(--cat-yellow)] text-zinc-900'
+                            : 'bg-[var(--surface)]'
+                        }`}
+                      >
+                        <Pin className="w-3.5 h-3.5" />
+                        {pinnedIds.includes(activeTool.id) ? 'Pinned' : 'Pin'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="tool-workbench surface-paper rounded-2xl p-4 sm:p-6">
+                    <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
+                  </div>
+                </div>
+              );
+            })()
+          ) : page === 'home' ? (
+            <div key={settings.motionMode === 'every-page' ? `page-home-${navEpoch}` : 'page-home'} className="animate-page-in">
+              <LandingPage
+                topTools={topTools}
+                pinnedTools={pinnedTools}
+                recentFiles={recentFiles}
+                showRecentFiles={settings.showRecentFiles}
+                showRecentTools={settings.showRecentTools}
+                liveCount={liveTools.length}
+                onOpenTool={(t, f) => openTool(t, f)}
+                onReopenRecentFile={handleReopenRecentFile}
+                onDropRouteFile={handleSmartDropRoute}
+                onGoToDirectory={() => {
+                  setSelectedCategory('all');
+                  navigate('tools');
+                }}
+                onGoToWorkflows={() => navigate('workflows')}
+              />
+            </div>
+          ) : page === 'workflows' ? (
+            <div key={settings.motionMode === 'every-page' ? `page-workflows-${navEpoch}` : 'page-workflows'} className="animate-page-in">
+              <WorkflowsPage onOpenTool={(t) => openTool(t)} />
+            </div>
+          ) : page === 'settings' ? (
+            <div key={settings.motionMode === 'every-page' ? `page-settings-${navEpoch}` : 'page-settings'} className="animate-page-in">
+              <SettingsPage
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                settings={settings}
+                onUpdateSettings={updateSettings}
+                onResetSettings={resetSettings}
+                onClearHistory={clearHistory}
+                onClearRecentFiles={clearRecentFiles}
+              />
+            </div>
+          ) : page === 'privacy' ? (
+            <div key={settings.motionMode === 'every-page' ? `page-privacy-${navEpoch}` : 'page-privacy'} className="animate-page-in">
+              <PrivacyPage />
+            </div>
+          ) : (
+            /* ================= EDITORIAL TOOL DIRECTORY ================= */
+            <div key={settings.motionMode === 'every-page' ? `page-tools-${navEpoch}` : 'page-tools'} className="space-y-10 animate-page-in">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider opacity-50">Browse</p>
+                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.045em] leading-[0.95] mt-1">
+                    {liveTools.length} tools
+                  </h1>
+                </div>
+
+                <div className="relative w-full md:w-80">
+                  <Search className="w-4 h-4 opacity-45 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter tools or extensions..."
+                    className="surface-paper w-full pl-10 pr-3 py-2.5 rounded-xl text-xs outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <button
+                  onClick={() => selectCategoryFilter('all')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 ${
+                    selectedCategory === 'all'
+                      ? 'btn-primary'
+                      : 'btn-paper bg-[var(--surface)]'
+                  }`}
+                >
+                  All Sections ({liveTools.length})
+                </button>
+                {CATEGORIES.map((cat) => {
+                  const active = selectedCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => selectCategoryFilter(cat.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 ${
+                        active ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
+                      }`}
+                    >
+                      <DynamicIcon name={cat.icon} className="w-3.5 h-3.5" />
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-12">
+                {organizedSections.map(({ cat, items }) => {
+                  const catColor = CAT_CSS[cat.id] ?? 'var(--cat-blue)';
+                  return (
+                    <ScrollReveal key={cat.id} direction="up">
+                      <section className="space-y-5">
+                        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--edge)] pb-4">
+                          <div className="flex items-center gap-3.5">
+                            <div
+                              style={{ backgroundColor: `color-mix(in srgb, ${catColor} 58%, var(--surface))` }}
+                              className="w-11 h-11 rounded-xl cat-tile text-zinc-900 flex items-center justify-center shrink-0"
+                            >
+                              <DynamicIcon name={cat.icon} className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.04em] leading-none">
+                                {cat.label}
+                              </h2>
+                              <p className="text-xs opacity-65 mt-1">{cat.description}</p>
+                            </div>
+                          </div>
+                          <span className="text-xs font-mono opacity-55">{items.length} tools</span>
+                        </header>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                          {items.map((tool) => (
+                            <ToolCard
+                              key={tool.id}
+                              tool={tool}
+                              isPinned={pinnedIds.includes(tool.id)}
+                              onOpen={(t) => openTool(t)}
+                              onTogglePin={togglePin}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    </ScrollReveal>
+                  );
+                })}
+
+                {organizedSections.length === 0 && (
+                  <div className="surface-paper rounded-2xl p-10 text-center text-xs opacity-60">
+                    No tools found for &ldquo;{searchQuery}&rdquo;.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        tools={ALL_TOOLS}
+        onClose={() => setPaletteOpen(false)}
+        onSelect={(t) => openTool(t)}
+      />
+    </div>
+  );
+}

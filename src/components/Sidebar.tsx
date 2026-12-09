@@ -1,0 +1,261 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  GitBranch,
+  Home,
+  LayoutGrid,
+  Search,
+  Settings,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { CATEGORIES } from '../data/toolsCatalog';
+import { ToolCategory, ToolDefinition } from '../types/tool';
+import { getAssembleClass, getAssembleStyle } from '../utils/motion';
+import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
+import { DynamicIcon } from './DynamicIcon';
+
+export type PageView = 'home' | 'tools' | 'workflows' | 'settings' | 'privacy';
+
+interface SidebarProps {
+  page: PageView;
+  activeTool: ToolDefinition | null;
+  selectedCategory: ToolCategory | 'all';
+  liveTools: ToolDefinition[];
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onToggleCollapse: () => void;
+  onCloseMobile: () => void;
+  onOpenSearch: () => void;
+  onNavigate: (page: PageView) => void;
+  onSelectCategory: (cat: ToolCategory) => void;
+}
+
+const CAT_DOT: Record<string, string> = {
+  office: 'var(--cat-blue)',
+  pdf: 'var(--cat-coral)',
+  spreadsheet: 'var(--cat-acid)',
+  image: 'var(--cat-yellow)',
+  document: 'var(--cat-lavender)',
+  calculator: 'var(--cat-mint)',
+  developer: 'var(--cat-cyan)',
+  security: 'var(--cat-orange)',
+  media: 'var(--cat-magenta)',
+};
+
+export function Sidebar({
+  page,
+  activeTool,
+  selectedCategory,
+  liveTools,
+  collapsed,
+  mobileOpen,
+  onToggleCollapse,
+  onCloseMobile,
+  onOpenSearch,
+  onNavigate,
+  onSelectCategory,
+}: SidebarProps) {
+  const topNav: { id: PageView; label: string; icon: typeof Home }[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'tools', label: 'All Tools', icon: LayoutGrid },
+    { id: 'workflows', label: 'Workflows', icon: GitBranch },
+  ];
+
+  const bottomNav: { id: PageView; label: string; icon: typeof Settings }[] = [
+    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
+  ];
+
+  const content = (isDrawer: boolean) => {
+    const mini = !isDrawer && collapsed;
+    return (
+      <div className="h-full flex flex-col justify-between p-3 gap-3 overflow-y-auto">
+        <div className="space-y-3">
+          <div className={`flex items-center ${mini ? 'justify-center' : 'justify-between'} px-1.5 pt-1`}>
+            {!mini && (
+              <span className="text-[11px] font-bold uppercase tracking-wider opacity-50">
+                Navigation
+              </span>
+            )}
+            {isDrawer ? (
+              <button
+                onClick={onCloseMobile}
+                className="p-1.5 rounded-lg border border-[var(--edge)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={onToggleCollapse}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="p-1.5 rounded-lg border border-[var(--edge)] hover:bg-black/5 dark:hover:bg-white/5 transition"
+              >
+                {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              </button>
+            )}
+          </div>
+
+          <button
+            onClick={() => {
+              onOpenSearch();
+              if (isDrawer) onCloseMobile();
+            }}
+            title="Search Tools (Ctrl+K)"
+            style={getAssembleStyle('sidebar-search', 60, 220)}
+            className={`${getAssembleClass('sidebar-search')} w-full flex items-center ${mini ? 'justify-center px-2' : 'justify-between px-3'} py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] text-xs transition`}
+          >
+            <span className="inline-flex items-center gap-2 opacity-75">
+              <Search className="w-3.5 h-3.5" />
+              {!mini && <span>Find a tool...</span>}
+            </span>
+            {!mini && <kbd className="keycap">Ctrl+K</kbd>}
+          </button>
+
+          <nav className="space-y-1">
+            {topNav.map((item) => {
+              const Icon = item.icon;
+              const active = !activeTool && page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    onNavigate(item.id);
+                    if (isDrawer) onCloseMobile();
+                  }}
+                  title={mini ? item.label : undefined}
+                  style={getAssembleStyle(`nav-${item.id}`, 80, 260)}
+                  className={`${getAssembleClass(`nav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl text-xs font-semibold transition ${
+                    active
+                      ? 'bg-[var(--surface)] border border-[var(--edge-strong)] shadow-xs text-[var(--brand-accent)]'
+                      : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {!mini && <span className="truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </nav>
+
+          {!mini && (
+            <div className="space-y-1.5 pt-2.5 border-t border-[var(--edge)]">
+              <div className="px-3 text-[11px] font-bold uppercase tracking-wider opacity-50">
+                Tools
+              </div>
+              <div className="space-y-0.5">
+                {CATEGORIES.map((cat) => {
+                  const count = liveTools.filter((t) => t.category === cat.id).length;
+                  const active = !activeTool && page === 'tools' && selectedCategory === cat.id;
+                  const dot = CAT_DOT[cat.id] ?? 'var(--cat-blue)';
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => {
+                        onSelectCategory(cat.id);
+                        if (isDrawer) onCloseMobile();
+                      }}
+                      style={getAssembleStyle(`sidecat-${cat.id}`, 140, 420)}
+                      className={`${getAssembleClass(`sidecat-${cat.id}`)} w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs transition ${
+                        active
+                          ? 'bg-[var(--surface)] border border-[var(--edge-strong)] shadow-xs font-semibold'
+                          : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 truncate">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
+                          style={{ backgroundColor: dot }}
+                        />
+                        <DynamicIcon name={cat.icon} className="w-3.5 h-3.5 opacity-70 shrink-0" />
+                        <span className="truncate">{cat.label}</span>
+                      </span>
+                      <span className="text-[10px] font-mono opacity-50">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="pt-2 border-t border-[var(--edge)] space-y-1">
+          {bottomNav.map((item) => {
+            const Icon = item.icon;
+            const active = !activeTool && page === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onNavigate(item.id);
+                  if (isDrawer) onCloseMobile();
+                }}
+                title={mini ? item.label : undefined}
+                style={getAssembleStyle(`botnav-${item.id}`, 240, 320)}
+                className={`${getAssembleClass(`botnav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl text-xs font-semibold transition ${
+                  active
+                    ? 'bg-[var(--surface)] border border-[var(--edge-strong)] text-[var(--brand-accent)]'
+                    : 'opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!mini && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+
+          <div
+            style={getAssembleStyle('sidebar-bmc', 280, 220)}
+            className={`${getAssembleClass('sidebar-bmc')} pt-2`}
+          >
+            <BuyMeCoffeeButton compact={mini} className="w-full" />
+          </div>
+
+          {!mini && (
+            <div
+              style={getAssembleStyle('sidebar-credit', 310, 200)}
+              className={`${getAssembleClass('sidebar-credit')} pt-2 px-2 text-[11px] font-semibold opacity-65 text-center`}
+            >
+              Crafted By{' '}
+              <a
+                href="https://krrish1411.github.io/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-dotted hover:opacity-100"
+              >
+                Krish Patel
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Properly Attached Docked Left Sidebar (Flush with Top Header & Left Edge) */}
+      <aside
+        className={`hidden lg:block shrink-0 border-r border-[var(--edge)] bg-[var(--paper-2)] transition-[width] duration-200 ${
+          collapsed ? 'w-[68px]' : 'w-64'
+        }`}
+      >
+        <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-hidden">
+          {content(false)}
+        </div>
+      </aside>
+
+      {/* Mobile / Tablet Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex bg-black/45 backdrop-blur-xs" onClick={onCloseMobile}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-from-left w-72 max-w-[85vw] h-full bg-[var(--paper-2)] border-r border-[var(--edge)] shadow-2xl"
+          >
+            {content(true)}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

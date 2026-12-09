@@ -1,0 +1,16 @@
+{
+  "name": "PaperDesk — Offline Browser Studio & Toolkit",
+  "short_name": "PaperDesk",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#ffe766",
+  "description": "Private in-browser Office Studio (Alpha), Dual-Engine PDF ↔ Excel + OCR, and 191 client-side tools with zero server uploads.",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

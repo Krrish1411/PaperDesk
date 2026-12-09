@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import { Download, ImageDown, Upload } from 'lucide-react';
+import { triggerDownload } from '../lib/pdfToExcelEngine';
+
+export default function ImageTools() {
+  const [file, setFile] = useState<File | null>(null);
+  const [origDims, setOrigDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
+  const [lockAspect, setLockAspect] = useState(true);
+  const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>('image/webp');
+  const [quality, setQuality] = useState(82);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [outSize, setOutSize] = useState<number | null>(null);
+  const [outBlob, setOutBlob] = useState<Blob | null>(null);
+
+  const loadImage = (f: File) => {
+    setFile(f);
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      setOrigDims({ w: img.width, h: img.height });
+      setWidth(img.width);
+      setHeight(img.height);
+      processImage(img, img.width, img.height, format, quality);
+    };
+    img.src = url;
+  };
+
+  const processImage = (
+    img: HTMLImageElement,
+    w: number,
+    h: number,
+    fmt: typeof format,
+    q: number,
+  ) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, w);
+    canvas.height = Math.max(1, h);
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        setOutBlob(blob);
+        setOutSize(blob.size);
+        setPreviewUrl(URL.createObjectURL(blob));
+      },
+      fmt,
+      q / 100,
+    );
+  };
+
+  const reprocess = (w = width, h = height, fmt = format, q = quality) => {
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => processImage(img, w, h, fmt, q);
+    img.src = URL.createObjectURL(file);
+  };
+
+  const handleWidthChange = (nextW: number) => {
+    setWidth(nextW);
+    if (lockAspect && origDims.w > 0) {
+      const nextH = Math.round((nextW / origDims.w) * origDims.h);
+      setHeight(nextH);
+      reprocess(nextW, nextH);
+    } else {
+      reprocess(nextW, height);
+    }
+  };
+
+  const fmtSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`);
+
+  return (
+    <div className="space-y-5">
+      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-7 cursor-pointer transition">
+        <Upload className="w-6 h-6 text-amber-400 mb-1.5" />
+        <span className="text-sm font-medium">{file ? file.name : 'Drop any PNG, JPG, or WebP image'}</span>
+        <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && loadImage(e.target.files[0])} />
+      </label>
+
+      {file && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className="text-zinc-500 block mb-1">Width (px)</span>
+                <input
+                  type="number"
+                  value={width}
+                  onChange={(e) => handleWidthChange(Number(e.target.value))}
+                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                />
+              </label>
+              <label>
+                <span className="text-zinc-500 block mb-1">Height (px)</span>
+                <input
+                  type="number"
+                  value={height}
+                  onChange={(e) => {
+                    const nh = Number(e.target.value);
+                    setHeight(nh);
+                    reprocess(width, nh);
+                  }}
+                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                />
+              </label>
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} className="accent-indigo-500" />
+              <span>Lock aspect ratio ({origDims.w}×{origDims.h})</span>
+            </label>
+
+            <label className="block">
+              <span className="text-zinc-500 block mb-1">Output Format</span>
+              <select
+                value={format}
+                onChange={(e) => {
+                  const f = e.target.value as typeof format;
+                  setFormat(f);
+                  reprocess(width, height, f, quality);
+                }}
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+              >
+                <option value="image/webp">WebP (Smallest)</option>
+                <option value="image/jpeg">JPEG</option>
+                <option value="image/png">PNG (Lossless)</option>
+              </select>
+            </label>
+
+            {format !== 'image/png' && (
+              <label className="block">
+                <span className="text-zinc-500">Quality ({quality}%)</span>
+                <input
+                  type="range"
+                  min={15}
+                  max={100}
+                  value={quality}
+                  onChange={(e) => {
+                    const q = Number(e.target.value);
+                    setQuality(q);
+                    reprocess(width, height, format, q);
+                  }}
+                  className="w-full accent-indigo-500"
+                />
+              </label>
+            )}
+
+            {outSize !== null && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+                <span>
+                  {fmtSize(file.size)} → <strong>{fmtSize(outSize)}</strong>
+                </span>
+                <span className="font-semibold text-emerald-500">
+                  {Math.round((1 - outSize / file.size) * 100)}% saved
+                </span>
+              </div>
+            )}
+
+            <button
+              disabled={!outBlob}
+              onClick={() => {
+                if (!outBlob) return;
+                const ext = format.split('/')[1];
+                triggerDownload(outBlob, file.name.replace(/\.\w+$/, '') + `.${ext}`);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition"
+            >
+              <Download className="w-4 h-4" />
+              Download Converted Image
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/40 min-h-[220px]">
+            {previewUrl ? (
+              <img src={previewUrl} alt="Preview" className="max-h-64 rounded object-contain" />
+            ) : (
+              <ImageDown className="w-8 h-8 text-zinc-400" />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

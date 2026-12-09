@@ -1,0 +1,459 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-hand: 'Caveat', cursive;
+
+    --paper: #f7f5f0;
+    --paper-2: #f2efe8;
+    --surface: #fdfcf9;
+    --surface-2: #efebe3;
+    --ink: #2a2723;
+    --ink-2: #4d4943;
+    --ink-3: #6e6a62;
+    --edge: rgba(42, 39, 35, 0.12);
+    --edge-strong: rgba(42, 39, 35, 0.24);
+
+    --sh-sm: 0 1px 2px rgba(42, 39, 35, 0.06);
+    --sh: 0 1px 2px rgba(42, 39, 35, 0.05), 0 4px 14px rgba(42, 39, 35, 0.06);
+    --sh-lg: 0 3px 8px rgba(42, 39, 35, 0.08), 0 14px 30px rgba(42, 39, 35, 0.11);
+
+    --cat-blue: #a9b5ef;
+    --cat-coral: #f3b1a8;
+    --cat-acid: #d6ecaa;
+    --cat-yellow: #f6dc84;
+    --cat-lavender: #d2c9f0;
+    --cat-pink: #f2c0d6;
+    --cat-mint: #aee3c6;
+    --cat-orange: #f4c79a;
+    --cat-cyan: #a8dde3;
+    --cat-magenta: #e2b1ec;
+
+    --brand-accent: #3554f5;
+    --brand-accent-hover: #2744dc;
+    --card-radius: 14px;
+  }
+
+  .dark {
+    --paper: #161513;
+    --paper-2: #121110;
+    --surface: #1e1d1b;
+    --surface-2: #272523;
+    --ink: #e6e2da;
+    --ink-2: #c2bdb3;
+    --ink-3: #9a958b;
+    --edge: rgba(255, 255, 255, 0.09);
+    --edge-strong: rgba(255, 255, 255, 0.19);
+
+    --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --sh: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.34);
+    --sh-lg: 0 4px 10px rgba(0, 0, 0, 0.4), 0 16px 34px rgba(0, 0, 0, 0.48);
+
+    --cat-blue: #7f8fd0;
+    --cat-coral: #d08f86;
+    --cat-acid: #a9c27f;
+    --cat-yellow: #d9c06a;
+    --cat-lavender: #a99fcb;
+    --cat-pink: #c99ab0;
+    --cat-mint: #86bfa1;
+    --cat-orange: #cfa074;
+    --cat-cyan: #83b9bf;
+    --cat-magenta: #b98ec4;
+
+    --brand-accent: #8ea2ff;
+    --brand-accent-hover: #a5b5ff;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  .font-hand {
+    font-family: var(--font-hand);
+  }
+}
+
+.paper-bg {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+html[data-dot-grid="on"] .paper-bg {
+  background-image: radial-gradient(var(--edge) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-handwritten="off"] .font-hand {
+  display: none;
+}
+
+html[data-density="compact"] .card-paper {
+  padding: 0.9rem;
+}
+
+/* Editorial Paper Card */
+.card-paper {
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--card-radius);
+  box-shadow: var(--sh);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 200ms ease,
+              background-color 200ms ease;
+}
+
+.card-paper:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-lg);
+  border-color: var(--edge-strong);
+}
+
+.card-paper:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: var(--sh-sm);
+}
+
+.surface-paper {
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--sh);
+}
+
+.cat-tile {
+  border: 1px solid var(--edge);
+  box-shadow: var(--sh-sm);
+}
+
+/* Refined Interactive Buttons */
+.btn-paper {
+  border: 1px solid var(--edge-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 150ms ease,
+              background-color 150ms ease,
+              border-color 150ms ease,
+              opacity 150ms ease;
+}
+
+.btn-paper:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-paper:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.98);
+  box-shadow: var(--sh-sm);
+}
+
+.btn-primary {
+  background-color: var(--brand-accent);
+  color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 6px rgba(53, 84, 245, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 150ms ease,
+              filter 150ms ease;
+}
+
+.dark .btn-primary {
+  color: #111111;
+  font-weight: 700;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px rgba(53, 84, 245, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.98);
+}
+
+/* Keyboard Shortcut Keycap */
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  background-color: var(--paper);
+  color: var(--ink-2);
+  border: 1px solid var(--edge-strong);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 var(--edge-strong);
+}
+
+/* Warm Yellow Dropzone */
+.dropzone-warm {
+  background-color: color-mix(in srgb, var(--cat-yellow) 18%, var(--surface));
+  border: 1.5px dashed var(--edge-strong);
+  box-shadow: var(--sh);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms ease,
+              border-color 200ms ease;
+}
+
+.dropzone-warm:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-lg);
+  border-color: var(--brand-accent);
+}
+
+/* Clean Non-Colliding Yellow Highlight */
+.editorial-highlight {
+  display: inline-block;
+  background-color: color-mix(in srgb, var(--cat-yellow) 58%, transparent);
+  padding: 3px 10px;
+  border-radius: 8px;
+  line-height: 1.08;
+}
+
+/* ================= MOTION & SCROLL ANIMATIONS ================= */
+@keyframes pageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes assembleIn {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 18px), 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes assembleFlipIn {
+  from {
+    opacity: 0;
+    transform: perspective(720px) rotateX(var(--rx, 10deg)) rotateY(var(--ry, -8deg))
+      translate3d(var(--dx, 0px), var(--dy, 16px), 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(720px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes assemblePopSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 12px), 0) scale(0.84) rotate(var(--rot, -2deg));
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.02) rotate(0.3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes assembleUnfold {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 14px), 0) scaleY(0.86) skewX(var(--skew, 1.5deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1) skewX(0deg);
+  }
+}
+
+:root {
+  --motion-scale: 1;
+}
+
+:root[data-motion-speed="2x"] {
+  --motion-scale: 0.5;
+}
+
+.assemble-item {
+  animation-duration: var(--dur, calc(520ms * var(--motion-scale)));
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-delay: var(--delay, 0ms);
+  animation-fill-mode: both;
+}
+
+.assemble-v0 {
+  animation-name: assembleIn;
+}
+
+.assemble-v1 {
+  animation-name: assembleFlipIn;
+}
+
+.assemble-v2 {
+  animation-name: assemblePopSpring;
+}
+
+.assemble-v3 {
+  animation-name: assembleUnfold;
+}
+
+.animate-page-in {
+  animation: pageSlideIn calc(320ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-from-right {
+  animation: slideFromRight calc(460ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-from-left {
+  animation: slideFromLeft calc(460ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp calc(320ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-pop {
+  animation: modalPop calc(180ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-caret {
+  animation: caretBlink 850ms infinite;
+}
+
+/* Scroll-triggered Reveal (Comes in & goes smoothly on scroll) */
+.scroll-reveal {
+  transition: opacity calc(480ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1),
+              transform calc(480ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal[data-state="hidden"][data-dir="up"] {
+  opacity: 0;
+  transform: translateY(22px);
+}
+.scroll-reveal[data-state="hidden"][data-dir="left"] {
+  opacity: 0;
+  transform: translateX(-28px);
+}
+.scroll-reveal[data-state="hidden"][data-dir="right"] {
+  opacity: 0;
+  transform: translateX(28px);
+}
+.scroll-reveal[data-state="visible"] {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .animate-page-in,
+  .animate-from-right,
+  .animate-from-left,
+  .animate-fade-up,
+  .assemble-item {
+    transition: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Cohesive centered workbench polish inside tools */
+.tool-workbench input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+.tool-workbench textarea,
+.tool-workbench select {
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tool-workbench input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
+.tool-workbench textarea:focus,
+.tool-workbench select:focus {
+  outline: none;
+  border-color: var(--brand-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-accent) 20%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--edge-strong);
+  border-radius: 999px;
+}

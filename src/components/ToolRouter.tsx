@@ -1,0 +1,378 @@
+import { Suspense, lazy } from 'react';
+import { Loader2 } from 'lucide-react';
+import { ToolDefinition } from '../types/tool';
+import { ToolErrorBoundary } from './ToolErrorBoundary';
+
+const OfficeStudio = lazy(() => import('../tools/OfficeStudio'));
+const PdfToExcelTool = lazy(() => import('../tools/PdfToExcelTool'));
+const ExcelToPdfTool = lazy(() => import('../tools/ExcelToPdfTool'));
+const PdfMergeSplitTool = lazy(() => import('../tools/PdfMergeSplitTool'));
+const PdfSignTool = lazy(() => import('../tools/PdfSignTool'));
+const PdfProTools = lazy(() => import('../tools/PdfProTools'));
+const PdfExtendedTools = lazy(() => import('../tools/PdfExtendedTools'));
+const SpreadsheetExtendedTools = lazy(() => import('../tools/SpreadsheetExtendedTools'));
+const ImageTools = lazy(() => import('../tools/ImageTools'));
+const ImageDesignTools = lazy(() => import('../tools/ImageDesignTools'));
+const ImageOcrZipTools = lazy(() => import('../tools/ImageOcrZipTools'));
+const JsonFormatterTool = lazy(() => import('../tools/JsonFormatterTool'));
+const QrGeneratorTool = lazy(() => import('../tools/QrGeneratorTool'));
+const QuickCalcTool = lazy(() => import('../tools/QuickCalcTool'));
+const CalculatorsSuite = lazy(() => import('../tools/CalculatorsSuite'));
+const HashUuidTool = lazy(() => import('../tools/HashUuidTool'));
+const DataDevTools = lazy(() => import('../tools/DataDevTools'));
+const DevExtendedTools = lazy(() => import('../tools/DevExtendedTools'));
+const DocTextTools = lazy(() => import('../tools/DocTextTools'));
+const DocExtendedTools = lazy(() => import('../tools/DocExtendedTools'));
+const SecurityExtendedTools = lazy(() => import('../tools/SecurityExtendedTools'));
+const MediaStudioTools = lazy(() => import('../tools/MediaStudioTools'));
+const ProExpansionTools = lazy(() => import('../tools/ProExpansionTools'));
+const HighUtilityTools = lazy(() => import('../tools/HighUtilityTools'));
+const ExtractorFontTools = lazy(() => import('../tools/ExtractorFontTools'));
+const ParameterizedEngines = lazy(() => import('../tools/ParameterizedEngines'));
+
+function ToolLoader() {
+  return (
+    <div className="py-20 flex flex-col items-center justify-center text-xs text-zinc-500 gap-2.5">
+      <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
+      <span>Initializing local engine...</span>
+    </div>
+  );
+}
+
+export function ToolRouter({
+  tool,
+  droppedFile,
+  onBack,
+}: {
+  tool: ToolDefinition;
+  droppedFile?: File | null;
+  onBack?: () => void;
+}) {
+  const renderEngine = () => {
+    if (tool.engine) {
+      return <ParameterizedEngines config={tool.engine} />;
+    }
+    switch (tool.id) {
+      // Office
+      case 'office-studio':
+      case 'xlsx-viewer':
+      case 'docx-converter':
+        return <OfficeStudio initialFile={droppedFile} />;
+
+      // PDF
+      case 'pdf-to-excel':
+        return <PdfToExcelTool />;
+      case 'excel-to-pdf':
+        return <ExcelToPdfTool />;
+      case 'pdf-merge':
+        return <PdfMergeSplitTool initialTab="merge" />;
+      case 'pdf-split':
+        return <PdfMergeSplitTool initialTab="split" />;
+      case 'pdf-sign':
+        return <PdfSignTool />;
+      case 'pdf-rotate-reorder':
+        return <PdfProTools mode="rotate" />;
+      case 'pdf-to-images':
+        return <PdfProTools mode="pdf-to-img" />;
+      case 'images-to-pdf':
+        return <PdfProTools mode="img-to-pdf" />;
+      case 'pdf-to-text':
+        return <PdfProTools mode="pdf-to-text" />;
+      case 'pdf-metadata':
+        return <PdfProTools mode="metadata" />;
+      case 'pdf-compress':
+        return <PdfExtendedTools mode="compress" />;
+      case 'pdf-page-numbers':
+        return <PdfExtendedTools mode="page-numbers" />;
+      case 'pdf-protect':
+        return <PdfExtendedTools mode="protect" />;
+      case 'pdf-unlock':
+        return <PdfExtendedTools mode="unlock" />;
+      case 'pdf-crop':
+        return <PdfExtendedTools mode="crop" />;
+      case 'pdf-flatten':
+        return <PdfExtendedTools mode="flatten" />;
+      case 'pdf-redact':
+        return <PdfExtendedTools mode="redact" />;
+      case 'pdf-nup':
+        return <PdfExtendedTools mode="nup" />;
+      case 'pdf-compare':
+        return <PdfExtendedTools mode="compare" />;
+
+      // Spreadsheet & Data
+      case 'csv-xlsx-convert':
+        return <SpreadsheetExtendedTools mode="csv-xlsx" />;
+      case 'json-yaml-xml':
+        return <SpreadsheetExtendedTools mode="json-yaml-xml" />;
+      case 'csv-cleaner':
+        return <SpreadsheetExtendedTools mode="csv-cleaner" />;
+      case 'csv-merge-split':
+        return <SpreadsheetExtendedTools mode="csv-merge-split" />;
+      case 'csv-chart':
+        return <SpreadsheetExtendedTools mode="csv-chart" />;
+      case 'sql-on-csv':
+        return <SpreadsheetExtendedTools mode="sql-csv" />;
+      case 'markdown-table':
+        return <SpreadsheetExtendedTools mode="md-table" />;
+      case 'html-table-csv':
+        return <SpreadsheetExtendedTools mode="html-table" />;
+      case 'json-diff':
+        return <SpreadsheetExtendedTools mode="json-diff" />;
+      case 'mock-data':
+        return <SpreadsheetExtendedTools mode="mock-data" />;
+      case 'json-formatter':
+        return <JsonFormatterTool />;
+      case 'csv-json-convert':
+        return <DataDevTools mode="csv-json" />;
+      case 'base64-file':
+        return <DataDevTools mode="base64" />;
+
+      // Image & OCR
+      case 'image-compress-resize':
+      case 'image-crop-rotate':
+        return <ImageTools />;
+      case 'image-ocr':
+        return <ImageOcrZipTools mode="ocr" />;
+      case 'exif-stripper':
+        return <ImageOcrZipTools mode="exif-strip" />;
+      case 'qr-generator':
+        return <QrGeneratorTool />;
+      case 'svg-optimizer':
+        return <ImageDesignTools mode="svg-opt" />;
+      case 'bg-remover':
+        return <ImageDesignTools mode="bg-remove" />;
+      case 'image-watermark':
+        return <ImageDesignTools mode="watermark" />;
+      case 'color-palette':
+        return <ImageDesignTools mode="palette" />;
+      case 'image-censor':
+        return <ImageDesignTools mode="censor" />;
+      case 'screenshot-mockup':
+        return <ImageDesignTools mode="mockup" />;
+      case 'image-grid-split':
+        return <ImageDesignTools mode="grid-split" />;
+      case 'image-collage':
+        return <ImageDesignTools mode="collage" />;
+      case 'favicon-gen':
+        return <ImageDesignTools mode="favicon" />;
+      case 'qr-scanner':
+        return <ImageDesignTools mode="qr-scan" />;
+      case 'barcode-gen':
+        return <ImageDesignTools mode="barcode" />;
+      case 'heic-to-jpg':
+        return <ImageDesignTools mode="heic-convert" />;
+      case 'meme-maker':
+        return <ImageDesignTools mode="meme" />;
+
+      // Docs & Text
+      case 'word-counter':
+      case 'case-converter':
+      case 'line-tools':
+        return <DocTextTools mode="text-studio" />;
+      case 'text-diff':
+        return <DocTextTools mode="diff" />;
+      case 'markdown-editor':
+        return <DocTextTools mode="markdown" />;
+      case 'invoice-gen':
+        return <DocTextTools mode="invoice" />;
+      case 'regex-replace':
+        return <DocExtendedTools mode="regex-replace" />;
+      case 'lorem-ipsum':
+        return <DocExtendedTools mode="lorem" />;
+      case 'richtext-markdown':
+        return <DocExtendedTools mode="richtext-md" />;
+      case 'speech-to-text':
+        return <DocExtendedTools mode="stt" />;
+      case 'text-to-speech':
+        return <DocExtendedTools mode="tts" />;
+      case 'resume-builder':
+        return <DocExtendedTools mode="resume" />;
+      case 'scratchpad':
+        return <DocExtendedTools mode="scratchpad" />;
+      case 'typing-test':
+        return <DocExtendedTools mode="typing" />;
+
+      // Media
+      case 'video-trim':
+        return <MediaStudioTools mode="video-trim" />;
+      case 'video-compress':
+        return <MediaStudioTools mode="video-compress" />;
+      case 'video-convert':
+        return <MediaStudioTools mode="video-convert" />;
+      case 'video-to-gif':
+        return <MediaStudioTools mode="video-gif" />;
+      case 'extract-audio':
+        return <MediaStudioTools mode="extract-audio" />;
+      case 'video-mute':
+        return <MediaStudioTools mode="video-mute" />;
+      case 'audio-trim':
+        return <MediaStudioTools mode="audio-trim" />;
+      case 'audio-convert':
+        return <MediaStudioTools mode="audio-convert" />;
+      case 'audio-merge':
+        return <MediaStudioTools mode="audio-merge" />;
+      case 'screen-recorder':
+        return <MediaStudioTools mode="screen-rec" />;
+      case 'voice-recorder':
+        return <MediaStudioTools mode="voice-rec" />;
+      case 'subtitle-editor':
+        return <MediaStudioTools mode="subtitles" />;
+
+      // Calculators
+      case 'finance-unit-calc':
+      case 'percentage-calc':
+      case 'loan-emi':
+      case 'compound-sip':
+      case 'unit-converter':
+        return <QuickCalcTool />;
+      case 'scientific-calc':
+        return <CalculatorsSuite mode="scientific" />;
+      case 'gst-vat-calc':
+        return <CalculatorsSuite mode="gst" />;
+      case 'salary-calc':
+        return <CalculatorsSuite mode="salary" />;
+      case 'tip-splitter':
+        return <CalculatorsSuite mode="tip" />;
+      case 'date-age-calc':
+        return <CalculatorsSuite mode="date-age" />;
+      case 'timezone-planner':
+        return <CalculatorsSuite mode="timezone" />;
+      case 'bmi-bmr-calc':
+        return <CalculatorsSuite mode="bmi" />;
+      case 'data-size-calc':
+        return <CalculatorsSuite mode="data-size" />;
+      case 'fuel-cost-calc':
+        return <CalculatorsSuite mode="fuel" />;
+      case 'aspect-ppi-calc':
+        return <CalculatorsSuite mode="aspect-ppi" />;
+
+      // Developer
+      case 'regex-tester':
+        return <DataDevTools mode="regex" />;
+      case 'jwt-decoder':
+        return <DataDevTools mode="jwt" />;
+      case 'url-encoder':
+        return <DataDevTools mode="url" />;
+      case 'unix-timestamp':
+        return <DataDevTools mode="timestamp" />;
+      case 'chmod-calc':
+        return <DataDevTools mode="chmod" />;
+      case 'number-base':
+        return <DataDevTools mode="base" />;
+      case 'hash-uuid-suite':
+      case 'password-strength':
+        return <HashUuidTool />;
+      case 'code-minify':
+        return <DevExtendedTools mode="code-minify" />;
+      case 'cron-parser':
+        return <DevExtendedTools mode="cron" />;
+      case 'color-contrast':
+        return <DevExtendedTools mode="color-contrast" />;
+      case 'css-playground':
+        return <DevExtendedTools mode="css-playground" />;
+      case 'html-entities':
+        return <DevExtendedTools mode="html-entities" />;
+      case 'cidr-calc':
+        return <DevExtendedTools mode="cidr" />;
+      case 'browser-info':
+        return <DevExtendedTools mode="browser-info" />;
+      case 'svg-to-jsx':
+        return <DevExtendedTools mode="svg-to-jsx" />;
+
+      // Archive & Privacy
+      case 'zip-archive':
+        return <ImageOcrZipTools mode="zip" />;
+      case 'file-encrypt':
+        return <ImageOcrZipTools mode="encrypt" />;
+      case 'pomodoro-timer':
+        return <ImageOcrZipTools mode="pomodoro" />;
+      case 'checksum-verify':
+        return <SecurityExtendedTools mode="checksum" />;
+      case 'image-stego':
+        return <SecurityExtendedTools mode="stego" />;
+      case 'random-wheel':
+        return <SecurityExtendedTools mode="random" />;
+      case 'latex-editor':
+        return <ProExpansionTools mode="latex" />;
+      case 'sql-formatter':
+        return <ProExpansionTools mode="sql-fmt" />;
+      case 'curl-converter':
+        return <ProExpansionTools mode="curl-conv" />;
+      case 'http-status-ref':
+        return <ProExpansionTools mode="http-status" />;
+      case 'descriptive-stats':
+        return <ProExpansionTools mode="stats" />;
+      case 'ascii-unicode-table':
+        return <ProExpansionTools mode="ascii" />;
+      case 'totp-authenticator':
+        return <ProExpansionTools mode="totp" />;
+      case 'keypair-gen':
+        return <ProExpansionTools mode="keypair" />;
+      case 'pii-redactor':
+        return <ProExpansionTools mode="pii-redact" />;
+      case 'hex-viewer':
+        return <ProExpansionTools mode="hex-view" />;
+      case 'magic-bytes':
+        return <ProExpansionTools mode="magic-bytes" />;
+      case 'margin-roi-calc':
+        return <ProExpansionTools mode="roi-margin" />;
+      case 'quote-po-maker':
+        return <ProExpansionTools mode="quote-po" />;
+      case 'color-blindness':
+        return <ProExpansionTools mode="color-blind" />;
+      case 'social-resizer':
+        return <ProExpansionTools mode="social-resize" />;
+      case 'thread-splitter':
+        return <ProExpansionTools mode="thread-split" />;
+      case 'morse-nato':
+        return <ProExpansionTools mode="morse-nato" />;
+      case 'slugify-reverse':
+        return <ProExpansionTools mode="slugify" />;
+      case 'binaural-beats':
+        return <HighUtilityTools mode="binaural" />;
+      case 'duplicate-finder':
+        return <HighUtilityTools mode="dup-finder" />;
+      case 'contact-sheet':
+        return <HighUtilityTools mode="contact-sheet" />;
+      case 'audio-waveform':
+        return <HighUtilityTools mode="waveform" />;
+      case 'csv-missing':
+        return <HighUtilityTools mode="csv-missing" />;
+      case 'csv-delimiter':
+        return <HighUtilityTools mode="csv-delim" />;
+      case 'base32-encoder':
+        return <HighUtilityTools mode="base32" />;
+      case 'graphql-formatter':
+        return <HighUtilityTools mode="graphql" />;
+      case 'json-schema-validator':
+        return <HighUtilityTools mode="json-schema" />;
+      case 'css-button-gen':
+        return <HighUtilityTools mode="css-btn" />;
+      case 'credit-note':
+        return <HighUtilityTools mode="credit-note" />;
+      case 'md-to-pdf':
+        return <HighUtilityTools mode="md-pdf" />;
+      case 'extract-emails':
+        return <ExtractorFontTools mode="extract-emails" />;
+      case 'extract-urls':
+        return <ExtractorFontTools mode="extract-urls" />;
+      case 'extract-hashtags':
+        return <ExtractorFontTools mode="extract-hashtags" />;
+      case 'gif-frames':
+        return <ExtractorFontTools mode="gif-frames" />;
+      case 'font-pairing':
+        return <ExtractorFontTools mode="font-pairing" />;
+      case 'expense-report':
+        return <ExtractorFontTools mode="expense-report" />;
+      case 'pwa-offline-check':
+      default:
+        return <SecurityExtendedTools mode="storage" />;
+    }
+  };
+
+  return (
+    <ToolErrorBoundary toolKey={tool.id} toolName={tool.name} onBack={onBack}>
+      <Suspense fallback={<ToolLoader />}>{renderEngine()}</Suspense>
+    </ToolErrorBoundary>
+  );
+}
