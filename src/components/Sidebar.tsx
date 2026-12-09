@@ -166,13 +166,17 @@ export function Sidebar({
                     >
                       <span className="inline-flex items-center gap-2.5 truncate">
                         <span
-                          className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                          className="w-6 h-6 rounded-lg shrink-0 border border-black/15 text-zinc-900 flex items-center justify-center shadow-2xs"
                           style={{ backgroundColor: dot }}
-                        />
-                        <DynamicIcon name={cat.icon} className="w-4 h-4 opacity-75 shrink-0" />
+                        >
+                          <DynamicIcon name={cat.icon} className="w-3.5 h-3.5" />
+                        </span>
                         <span className="truncate">{cat.label}</span>
                       </span>
-                      <span className="text-[11px] font-mono opacity-55 px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5">{count}</span>
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-mono opacity-55">
+                        <span>{count}</span>
+                        <ChevronRight className="w-3 h-3 opacity-65" />
+                      </span>
                     </button>
                   );
                 })}
