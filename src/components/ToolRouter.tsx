@@ -35,6 +35,7 @@ const ParameterizedEngines = lazy(() => import('../tools/ParameterizedEngines'))
 const SocialDesignTools = lazy(() => import('../tools/SocialDesignTools'));
 const BusinessUtilityTools = lazy(() => import('../tools/BusinessUtilityTools'));
 const VideoEditorTool = lazy(() => import('../tools/VideoEditorTool'));
+const InvoiceStudioTool = lazy(() => import('../tools/InvoiceStudioTool'));
 
 function ToolLoader() {
   return (
@@ -185,7 +186,7 @@ export function ToolRouter({
       case 'markdown-editor':
         return <DocTextTools mode="markdown" />;
       case 'invoice-gen':
-        return <DocTextTools mode="invoice" />;
+        return <InvoiceStudioTool docType="invoice" />;
       case 'regex-replace':
         return <DocExtendedTools mode="regex-replace" />;
       case 'lorem-ipsum':
@@ -338,7 +339,7 @@ export function ToolRouter({
       case 'margin-roi-calc':
         return <ProExpansionTools mode="roi-margin" />;
       case 'quote-po-maker':
-        return <ProExpansionTools mode="quote-po" />;
+        return <InvoiceStudioTool docType="quote" />;
       case 'color-blindness':
         return <ProExpansionTools mode="color-blind" />;
       case 'social-resizer':
@@ -370,7 +371,7 @@ export function ToolRouter({
       case 'css-button-gen':
         return <HighUtilityTools mode="css-btn" />;
       case 'credit-note':
-        return <HighUtilityTools mode="credit-note" />;
+        return <InvoiceStudioTool docType="credit-note" />;
       case 'md-to-pdf':
         return <HighUtilityTools mode="md-pdf" />;
       case 'extract-emails':

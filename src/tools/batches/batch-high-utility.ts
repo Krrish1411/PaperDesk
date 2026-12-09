@@ -103,9 +103,9 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     id: 'credit-note',
-    name: 'Credit Note & Refund PDF Maker',
-    category: 'document',
-    description: 'Generate clean business Credit Note PDFs locally via jsPDF.',
+    name: 'Credit Note Generator',
+    category: 'business',
+    description: '3-column credit note studio with line items, stamps, live preview & PDF export.',
     details: 'Zero external billing templates needed.',
     icon: 'ReceiptText',
     tags: ['credit', 'note', 'refund', 'invoice', 'pdf'],
