@@ -1,9 +1,15 @@
-import { useState } from 'react';
-import { Download, Loader2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Download, Loader2, Trash2, Upload } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { protectPdfFileWithQpdf, unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
 import { compressPdfBytes, flattenPdfBytes } from '../lib/pdfOperations';
+import {
+  applyPdfRedactions,
+  PdfRedactionScan,
+  RedactionBox,
+  scanPdfRedactions,
+} from '../lib/pdfRedactEngine';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
 export type PdfExtMode =
@@ -25,6 +31,11 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
   const [cropMargin, setCropMargin] = useState(24);
   const [nupCount, setNupCount] = useState<2 | 4>(2);
   const [redactText, setRedactText] = useState('CONFIDENTIAL');
+  const [redactScan, setRedactScan] = useState<PdfRedactionScan | null>(null);
+  const [manualBoxesByPage, setManualBoxesByPage] = useState<Record<number, RedactionBox[]>>({});
+  const [redactPreviewPage, setRedactPreviewPage] = useState(1);
+  const [redactBoxW, setRedactBoxW] = useState(22);
+  const [redactBoxH, setRedactBoxH] = useState(4.5);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [msgError, setMsgError] = useState(false);
@@ -157,45 +168,102 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
     }
   };
 
+  // Auto-scan PDF redactions for preview whenever file or search term changes
+  useEffect(() => {
+    if (mode !== 'redact' || !file) {
+      setRedactScan(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const pdfjs = await getPdfJs();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const scan = await scanPdfRedactions(bytes, redactText, pdfjs as unknown as Parameters<typeof scanPdfRedactions>[2]);
+        if (!cancelled) {
+          setRedactScan(scan);
+          setRedactPreviewPage((prev) => Math.max(1, Math.min(scan.totalPages, prev)));
+        }
+      } catch {
+        if (!cancelled) setRedactScan(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, file, redactText]);
+
+  const totalManualBoxes = Object.values(manualBoxesByPage).reduce((sum, list) => sum + list.length, 0);
+  const totalRedactTargets = (redactScan?.totalMatches ?? 0) + totalManualBoxes;
+
   const runRedact = async () => {
-    if (!file || !redactText.trim()) return;
+    if (!file || !redactScan) return;
+    if (totalRedactTargets === 0) {
+      setMsgError(true);
+      setMsg('0 matches found and no manual redaction boxes placed. Nothing was redacted or exported.');
+      return;
+    }
     setBusy(true);
+    setMsg('');
+    setMsgError(false);
     try {
       const pdfjs = await getPdfJs();
-      const { PDFDocument } = await import('pdf-lib');
-      const src = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-      const out = await PDFDocument.create();
-      const needle = redactText.trim().toLowerCase();
-      let hits = 0;
+      const rawBytes = new Uint8Array(await file.arrayBuffer());
+      const srcDoc = await pdfjs.getDocument({ data: new Uint8Array(rawBytes) }).promise;
 
-      for (let p = 1; p <= src.numPages; p++) {
-        const page = await src.getPage(p);
-        const vp = page.getViewport({ scale: 1.6 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width;
-        canvas.height = vp.height;
-        const ctx = canvas.getContext('2d')!;
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-        const textContent = await page.getTextContent();
-        ctx.fillStyle = '#000000';
-        for (const item of textContent.items) {
-          if ('str' in item && item.str.toLowerCase().includes(needle)) {
-            hits++;
-            const [x, y] = vp.convertToViewportPoint(item.transform[4], item.transform[5]);
-            const w = (item.width || 60) * 1.6;
-            const h = 16 * 1.6;
-            ctx.fillRect(x - 2, y - h + 4, w + 4, h + 4);
-          }
+      const pageBoxesMap = new Map<number, RedactionBox[]>();
+      for (const pageScan of redactScan.pages) {
+        const manual = manualBoxesByPage[pageScan.pageIndex] ?? [];
+        const all = [...pageScan.boxes, ...manual];
+        if (all.length > 0) {
+          pageBoxesMap.set(pageScan.pageIndex, all);
         }
-        const png = await fetch(canvas.toDataURL('image/png')).then((r) => r.arrayBuffer());
-        const img = await out.embedPng(png);
-        const np = out.addPage([vp.width, vp.height]);
-        np.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
       }
-      const saved = await out.save();
-      triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), 'redacted.pdf');
-      setMsg(`Permanently rasterized & blacked out ${hits} match(es).`);
+
+      const outBytes = await applyPdfRedactions(rawBytes, {
+        redactedPageIndices: Array.from(pageBoxesMap.keys()),
+        renderRedactedPagePng: async (pageIndex) => {
+          const page = await srcDoc.getPage(pageIndex + 1);
+          const baseVp = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: 2 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          const ctx = canvas.getContext('2d')!;
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+          ctx.fillStyle = '#000000';
+          for (const box of pageBoxesMap.get(pageIndex) ?? []) {
+            const x = (box.xPct / 100) * canvas.width;
+            const y = (box.yPct / 100) * canvas.height;
+            const w = (box.wPct / 100) * canvas.width;
+            const h = (box.hPct / 100) * canvas.height;
+            ctx.fillRect(x, y, w, h);
+          }
+          const pngAb = await new Promise<ArrayBuffer>((res, rej) =>
+            canvas.toBlob(
+              (b) => (b ? b.arrayBuffer().then(res) : rej(new Error('Canvas export failed'))),
+              'image/png',
+            ),
+          );
+          return {
+            pngBytes: new Uint8Array(pngAb),
+            width: baseVp.width,
+            height: baseVp.height,
+          };
+        },
+      });
+
+      triggerDownload(
+        new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }),
+        file.name.replace(/\.pdf$/i, '') + '_redacted.pdf',
+      );
+      setMsg(
+        `Permanently redacted ${totalRedactTargets} region(s) across ${pageBoxesMap.size} page(s). Text layer removed on redacted pages.`,
+      );
+    } catch (e) {
+      setMsgError(true);
+      setMsg(e instanceof Error ? e.message : 'PDF redaction failed.');
     } finally {
       setBusy(false);
     }
@@ -284,7 +352,7 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
       <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
         <Upload className="w-6 h-6 text-rose-400 mb-1.5" />
         <span className="text-sm font-medium">{file ? file.name : 'Select Primary PDF'}</span>
-        <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files?.[0] && setFile(e.target.files[0])} />
+        <input type="file" accept=".pdf" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { setFile(e.target.files[0]); setManualBoxesByPage({}); setMsg(''); setMsgError(false); } }} />
       </label>
 
       {mode === 'compare' && (
@@ -331,9 +399,72 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
       )}
 
       {mode === 'redact' && (
-        <div className="flex flex-wrap gap-2 max-w-md">
-          <input value={redactText} onChange={(e) => setRedactText(e.target.value)} placeholder="Phrase to permanently black out" className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-          <button disabled={busy || !file} onClick={runRedact} className="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium disabled:opacity-40">Redact &amp; Flatten</button>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={redactText}
+              onChange={(e) => setRedactText(e.target.value)}
+              placeholder="Phrase to find and permanently black out"
+              className="flex-1 min-w-[220px] max-w-md rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm"
+            />
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+              <span>Manual box W:{redactBoxW}%</span>
+              <input type="range" min={5} max={75} value={redactBoxW} onChange={(e) => setRedactBoxW(Number(e.target.value))} className="w-20" />
+            </label>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+              <span>H:{redactBoxH}%</span>
+              <input type="range" min={2} max={20} step={0.5} value={redactBoxH} onChange={(e) => setRedactBoxH(Number(e.target.value))} className="w-16" />
+            </label>
+            {totalManualBoxes > 0 && (
+              <button
+                type="button"
+                onClick={() => setManualBoxesByPage({})}
+                className="btn-paper px-3 py-2 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1 font-semibold"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Clear Manual ({totalManualBoxes})
+              </button>
+            )}
+            <button
+              disabled={busy || !file || !redactScan || totalRedactTargets === 0}
+              onClick={runRedact}
+              className="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-1.5"
+            >
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Apply Redactions &amp; Export ({totalRedactTargets})
+            </button>
+          </div>
+
+          {file && redactScan && (
+            <div className="space-y-2">
+              {redactScan.scannedPages.length > 0 && (
+                <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Scanned page(s) detected with no selectable text layer (Page {redactScan.scannedPages.join(', ')}). Text search cannot match inside scanned images — click on the preview below to place manual redaction boxes or run OCR first.
+                  </span>
+                </div>
+              )}
+
+              {redactText.trim() && redactScan.totalMatches === 0 && (
+                <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    0 matches found for &ldquo;{redactText.trim()}&rdquo;.{' '}
+                    {totalManualBoxes > 0
+                      ? `${totalManualBoxes} manual box(es) will be applied.`
+                      : 'Adjust search text or click on the page preview to draw manual redaction boxes.'}
+                  </span>
+                </div>
+              )}
+
+              {redactScan.totalMatches > 0 && (
+                <div className="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                  Preview: {redactScan.totalMatches} text match(es) found
+                  {totalManualBoxes > 0 ? ` + ${totalManualBoxes} manual box(es)` : ''}. Review boxes below before exporting.
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -361,29 +492,96 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
       )}
 
       {file && mode !== 'compare' && (
-        <div className="pt-2 flex flex-col items-start gap-1.5">
-          <div className="text-[11px] font-bold text-zinc-500">Live Page 1 Preview</div>
-          <PdfSinglePagePreview
-            file={file}
-            pageNumber={1}
-            scale={0.62}
-            overlay={
-              mode === 'crop' ? (
-                <div
-                  className="absolute border-2 border-dashed border-rose-500 bg-rose-500/10 pointer-events-none"
-                  style={{
-                    inset: `${Math.min(40, Math.round(cropMargin / 4))}px`,
-                  }}
-                />
-              ) : mode === 'page-numbers' ? (
-                <div className="absolute bottom-2 inset-x-0 text-center pointer-events-none">
-                  <span className="px-2 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-mono">
-                    Page 1 of N
-                  </span>
-                </div>
-              ) : undefined
-            }
-          />
+        <div className="pt-2 flex flex-col items-start gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[11px] font-bold text-zinc-500">
+              {mode === 'redact'
+                ? `Redaction Preview — Page ${redactPreviewPage} of ${redactScan?.totalPages ?? 1} (click preview to add manual box)`
+                : 'Live Page 1 Preview'}
+            </span>
+            {mode === 'redact' && redactScan && redactScan.totalPages > 1 && (
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={redactPreviewPage <= 1}
+                  onClick={() => setRedactPreviewPage((p) => Math.max(1, p - 1))}
+                  className="btn-paper px-2 py-0.5 rounded bg-[var(--surface)] disabled:opacity-35"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={redactPreviewPage >= redactScan.totalPages}
+                  onClick={() => setRedactPreviewPage((p) => Math.min(redactScan.totalPages, p + 1))}
+                  className="btn-paper px-2 py-0.5 rounded bg-[var(--surface)] disabled:opacity-35"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+          <div
+            className={mode === 'redact' ? 'relative cursor-crosshair select-none' : ''}
+            onClick={(e) => {
+              if (mode !== 'redact') return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+              const pageIdx = redactPreviewPage - 1;
+              const xPct = Math.max(0, Math.min(100 - redactBoxW, ((e.clientX - rect.left) / rect.width) * 100 - redactBoxW / 2));
+              const yPct = Math.max(0, Math.min(100 - redactBoxH, ((e.clientY - rect.top) / rect.height) * 100 - redactBoxH / 2));
+              setManualBoxesByPage((prev) => ({
+                ...prev,
+                [pageIdx]: [
+                  ...(prev[pageIdx] ?? []),
+                  { xPct, yPct, wPct: redactBoxW, hPct: redactBoxH, source: 'manual' },
+                ],
+              }));
+            }}
+          >
+            <PdfSinglePagePreview
+              file={file}
+              pageNumber={mode === 'redact' ? redactPreviewPage : 1}
+              scale={mode === 'redact' ? 0.9 : 0.62}
+              overlay={
+                mode === 'crop' ? (
+                  <div
+                    className="absolute border-2 border-dashed border-rose-500 bg-rose-500/10 pointer-events-none"
+                    style={{
+                      inset: `${Math.min(40, Math.round(cropMargin / 4))}px`,
+                    }}
+                  />
+                ) : mode === 'page-numbers' ? (
+                  <div className="absolute bottom-2 inset-x-0 text-center pointer-events-none">
+                    <span className="px-2 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-mono">
+                      Page 1 of N
+                    </span>
+                  </div>
+                ) : mode === 'redact' ? (
+                  <div className="absolute inset-0 pointer-events-none">
+                    {[
+                      ...(redactScan?.pages[redactPreviewPage - 1]?.boxes ?? []),
+                      ...(manualBoxesByPage[redactPreviewPage - 1] ?? []),
+                    ].map((b, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          left: `${b.xPct}%`,
+                          top: `${b.yPct}%`,
+                          width: `${b.wPct}%`,
+                          height: `${b.hPct}%`,
+                        }}
+                        className={`absolute border ${
+                          b.source === 'manual'
+                            ? 'bg-zinc-950/85 border-amber-400'
+                            : 'bg-rose-600/45 border-rose-600'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
         </div>
       )}
 

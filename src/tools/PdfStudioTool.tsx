@@ -141,7 +141,8 @@ export default function PdfStudioTool({ initialFile }: { initialFile?: File | nu
     setBusy(true);
     try {
       const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
-      const src = await PDFDocument.load(await file.arrayBuffer());
+      const rawPdfBytes = await file.arrayBuffer();
+      const src = await PDFDocument.load(rawPdfBytes);
       const out = await PDFDocument.create();
       const font = await out.embedFont(StandardFonts.HelveticaBold);
 
@@ -164,14 +165,64 @@ export default function PdfStudioTool({ initialFile }: { initialFile?: File | nu
           .replace(/\u2026/g, '...')
           .replace(/[^\x20-\xFF]/g, '?');
 
-      const copied = await out.copyPages(src, pages.map((p) => p.origIndex));
-      copied.forEach((p, idx) => {
-        const node = pages[idx];
+      const hasRedactions = annotations.some((a) => a.kind === 'redact');
+      const pdfjsDoc = hasRedactions
+        ? await (await getPdfJs()).getDocument({ data: new Uint8Array(rawPdfBytes) }).promise
+        : null;
+
+      for (const node of pages) {
+        const pageAnnots = annotations.filter((a) => a.pageId === node.origIndex);
+        const pageHasRedact = pageAnnots.some((a) => a.kind === 'redact');
+
+        if (pageHasRedact && pdfjsDoc) {
+          // Rasterize redacted page so underlying redacted text layer cannot be extracted
+          const pjPage = await pdfjsDoc.getPage(node.origIndex + 1);
+          const baseVp = pjPage.getViewport({ scale: 1, rotation: node.rotation });
+          const vp = pjPage.getViewport({ scale: 2, rotation: node.rotation });
+          const c = document.createElement('canvas');
+          c.width = vp.width;
+          c.height = vp.height;
+          const ctx = c.getContext('2d')!;
+          await pjPage.render({ canvasContext: ctx, viewport: vp }).promise;
+
+          for (const a of pageAnnots) {
+            const ax = (a.xPct / 100) * c.width;
+            const ay = (a.yPct / 100) * c.height;
+            if (a.kind === 'text') {
+              ctx.fillStyle = a.color;
+              ctx.font = `bold ${a.size * 2}px Helvetica, sans-serif`;
+              ctx.fillText(a.text, ax, ay + a.size * 2);
+            } else {
+              const rw = (a.wPct / 100) * c.width;
+              const rh = (a.hPct / 100) * c.height;
+              ctx.fillStyle = a.kind === 'redact' ? '#000000' : 'rgba(253, 224, 71, 0.45)';
+              ctx.fillRect(ax, ay, rw, rh);
+            }
+          }
+          if (watermark.trim()) {
+            ctx.save();
+            ctx.translate(c.width * 0.5, c.height * 0.5);
+            ctx.rotate((-35 * Math.PI) / 180);
+            ctx.fillStyle = 'rgba(128,128,140,0.22)';
+            ctx.font = 'bold 84px Helvetica, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(watermark, 0, 0);
+            ctx.restore();
+          }
+          const pngAb = await new Promise<ArrayBuffer>((res, rej) =>
+            c.toBlob((b) => (b ? b.arrayBuffer().then(res) : rej(new Error('Rasterize failed'))), 'image/png'),
+          );
+          const img = await out.embedPng(pngAb);
+          const outPage = out.addPage([baseVp.width, baseVp.height]);
+          outPage.drawImage(img, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          continue;
+        }
+
+        const [p] = await out.copyPages(src, [node.origIndex]);
         const baseRot = p.getRotation().angle;
         p.setRotation(degrees((baseRot + node.rotation) % 360));
         const { width, height } = p.getSize();
 
-        const pageAnnots = annotations.filter((a) => a.pageId === node.origIndex);
         for (const a of pageAnnots) {
           const x = (a.xPct / 100) * width;
           const yFromTop = (a.yPct / 100) * height;
@@ -191,8 +242,8 @@ export default function PdfStudioTool({ initialFile }: { initialFile?: File | nu
               y: height - yFromTop - rh,
               width: rw,
               height: rh,
-              color: a.kind === 'redact' ? rgb(0.06, 0.06, 0.08) : rgb(0.99, 0.88, 0.28),
-              opacity: a.kind === 'redact' ? 1 : 0.45,
+              color: rgb(0.99, 0.88, 0.28),
+              opacity: 0.45,
             });
           }
         }
@@ -209,7 +260,7 @@ export default function PdfStudioTool({ initialFile }: { initialFile?: File | nu
           });
         }
         out.addPage(p);
-      });
+      }
 
       const saved = await out.save();
       triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), file.name.replace(/\.pdf$/i, '') + '-edited.pdf');
