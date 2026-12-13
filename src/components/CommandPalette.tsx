@@ -3,6 +3,7 @@ import { ArrowRight, Search, ShieldCheck, X } from 'lucide-react';
 import { getCategoryColor } from '../data/categoryColors';
 import { ToolDefinition } from '../types/tool';
 import { DynamicIcon } from './DynamicIcon';
+import { scoreSearchAlias } from '../lib/searchAliases';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -28,13 +29,19 @@ export function CommandPalette({ open, tools, onClose, onSelect }: CommandPalett
     const q = query.trim().toLowerCase();
     if (!q) return tools.slice(0, 14);
     return tools
-      .filter((t) => {
+      .map((t) => {
         const hay = [t.name, t.description, t.details, t.category, ...t.tags, ...(t.extensions ?? [])]
           .join(' ')
           .toLowerCase();
-        return hay.includes(q);
+        const aliasScore = scoreSearchAlias(t.id, q);
+        const textScore = hay.includes(q) ? 50 : 0;
+        const nameScore = t.name.toLowerCase().includes(q) ? 40 : 0;
+        return { tool: t, score: aliasScore + textScore + nameScore };
       })
-      .slice(0, 20);
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20)
+      .map((item) => item.tool);
   }, [query, tools]);
 
   useEffect(() => {

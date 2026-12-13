@@ -39,7 +39,7 @@ const EXPLICIT_CONTRACTS: Record<string, ToolContract> = {
   'audio-convert': { accepts: ['audio'], produces: ['audio'] },
   'audio-merge': { accepts: ['audio'], produces: ['audio'] },
   'invoice-gen': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
-  'quote-gen': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
+  'quote-po-maker': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
   'receipt-gen': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
 };
 
