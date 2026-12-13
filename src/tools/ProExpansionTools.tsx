@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { sanitizeMathHtml } from '../lib/sanitize';
 
 export type ProToolMode =
   | 'latex'
@@ -122,7 +123,7 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     import('katex').then(({ default: katex }) => {
       import('katex/dist/katex.min.css');
       try {
-        setTexHtml(katex.renderToString(tex, { displayMode: true, throwOnError: false }));
+        setTexHtml(sanitizeMathHtml(katex.renderToString(tex, { displayMode: true, throwOnError: false })));
       } catch {
         setTexHtml('Invalid LaTeX');
       }

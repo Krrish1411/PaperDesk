@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { escapeHtmlText, sanitizeHtml } from '../lib/sanitize';
 import { ExcelSheetEngine, SheetTab } from './office/ExcelSheetEngine';
 
 type StudioMode = 'empty' | 'sheet' | 'doc' | 'pdf';
@@ -133,16 +134,23 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
         const buf = await file.arrayBuffer();
         const mammoth = await import('mammoth');
         const result = await mammoth.convertToHtml({ arrayBuffer: buf });
-        setDocHtml(result.value || '<p>(Empty Document)</p>');
+        setDocHtml(sanitizeHtml(result.value || '<p>(Empty Document)</p>'));
         setMode('doc');
         setStatusMsg('Opened Word Document (.docx)');
+      } else if (lower.endsWith('.md')) {
+        const text = await file.text();
+        const { marked } = await import('marked');
+        const rawHtml = marked.parse(text, { async: false }) as string;
+        setDocHtml(sanitizeHtml(rawHtml || '<p>(Empty Document)</p>'));
+        setMode('doc');
+        setStatusMsg(`Opened ${file.name}`);
       } else {
         const text = await file.text();
         const escaped = text
           .split('\n')
-          .map((line) => `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;') || '<br/>'}</p>`)
+          .map((line) => `<p>${escapeHtmlText(line) || '<br/>'}</p>`)
           .join('');
-        setDocHtml(escaped);
+        setDocHtml(sanitizeHtml(escaped));
         setMode('doc');
         setStatusMsg(`Opened ${file.name}`);
       }
@@ -227,8 +235,8 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
     if (mode === 'sheet') {
       await exportSheet('xlsx');
     } else if (mode === 'doc') {
-      const html = docEditorRef.current?.innerHTML ?? docHtml;
-      const full = `<!doctype html><html><head><meta charset="utf-8"><title>${fileName}</title><style>body{font-family:Inter,system-ui,sans-serif;max-width:800px;margin:40px auto;line-height:1.6;padding:0 24px;color:#111;}</style></head><body>${html}</body></html>`;
+      const html = sanitizeHtml(docEditorRef.current?.innerHTML ?? docHtml);
+      const full = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtmlText(fileName)}</title><style>body{font-family:Inter,system-ui,sans-serif;max-width:800px;margin:40px auto;line-height:1.6;padding:0 24px;color:#111;}</style></head><body>${html}</body></html>`;
       triggerDownload(new Blob([full], { type: 'text/html' }), fileName.replace(/\.\w+$/, '') + '.html');
       setStatusMsg('Exported Document (.html)');
     } else if (mode === 'pdf' && pdfBytesRef.current) {
@@ -493,7 +501,7 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
               contentEditable
               suppressContentEditableWarning
               onInput={updateDocStats}
-              dangerouslySetInnerHTML={{ __html: docHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(docHtml) }}
               style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
               className="w-full max-w-[790px] min-h-[680px] bg-white text-zinc-900 rounded-lg shadow-xl border border-zinc-200 p-10 sm:p-14 outline-none leading-relaxed text-[15px]"
             />

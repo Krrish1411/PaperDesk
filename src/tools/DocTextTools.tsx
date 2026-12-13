@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, Check, Copy, Download } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { sanitizeHtml } from '../lib/sanitize';
 
 export type DocTextMode = 'text-studio' | 'diff' | 'markdown' | 'invoice';
 
@@ -29,9 +30,9 @@ export default function DocTextTools({
 
   useEffect(() => {
     if (mode !== 'markdown') return;
-    Promise.all([import('marked'), import('dompurify')]).then(([{ marked }, { default: DOMPurify }]) => {
+    import('marked').then(({ marked }) => {
       const raw = marked.parse(md, { async: false }) as string;
-      setMdHtml(DOMPurify.sanitize(raw));
+      setMdHtml(sanitizeHtml(raw));
     });
   }, [md, mode]);
 

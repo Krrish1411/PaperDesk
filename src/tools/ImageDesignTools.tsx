@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { sanitizeSvg } from '../lib/sanitize';
 
 export type ImageDesignMode =
   | 'svg-opt'
@@ -141,7 +142,7 @@ export default function ImageDesignTools({ mode }: { mode: ImageDesignMode }) {
   };
 
   if (mode === 'svg-opt') {
-    const cleanSvg = svgCode.replace(/<!--[\s\S]*?-->/g, '').replace(/\s{2,}/g, ' ').trim();
+    const cleanSvg = sanitizeSvg(svgCode).replace(/<!--[\s\S]*?-->/g, '').replace(/\s{2,}/g, ' ').trim();
     const rasterize = () => {
       const img = new Image();
       img.onload = () => {

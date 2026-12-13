@@ -297,7 +297,11 @@ export default function SocialDesignTools({ mode }: { mode: SocialDesignMode }) 
             <Download className="w-3.5 h-3.5" /> Download .svg
           </button>
         </div>
-        <div className="rounded-2xl border border-[var(--edge)] bg-[var(--paper)] overflow-hidden" dangerouslySetInnerHTML={{ __html: svgCode }} />
+        <div className="rounded-2xl border border-[var(--edge)] bg-[var(--paper)] overflow-hidden">
+          <svg viewBox="0 0 1200 180" xmlns="http://www.w3.org/2000/svg" className="w-full block">
+            <path d={`M0,90 C300,${90 - waveAmp} 900,${90 + waveAmp} 1200,90 L1200,180 L0,180 Z`} fill={waveColor} />
+          </svg>
+        </div>
       </div>
     );
   }

@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { sanitizeSvg } from '../lib/sanitize';
 
 export type DesignStudioMode =
   | 'svg-viewer-opt'
@@ -107,15 +108,15 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
   }, [mode, favText, favBg, favFg, favRadius]);
 
   if (mode === 'svg-viewer-opt') {
-    const optimized = svgSrc
+    const safeSvg = sanitizeSvg(svgSrc);
+    const optimized = safeSvg
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/>\s+</g, '><')
       .replace(/\s{2,}/g, ' ')
       .trim();
+    const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(safeSvg)}`;
 
     const exportPng = () => {
-      const blob = new Blob([svgSrc], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
       const img = new Image();
       img.onload = () => {
         const w = (img.naturalWidth || 256) * pngScale;
@@ -125,9 +126,8 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
         c.height = h;
         c.getContext('2d')!.drawImage(img, 0, 0, w, h);
         c.toBlob((b) => b && triggerDownload(b, `export-${pngScale}x.png`), 'image/png');
-        URL.revokeObjectURL(url);
       };
-      img.src = url;
+      img.src = svgDataUrl;
     };
 
     const pctSaved = svgSrc.length ? Math.max(0, Math.round(((svgSrc.length - optimized.length) / svgSrc.length) * 100)) : 0;
@@ -158,7 +158,7 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
           </div>
         </div>
         <div className="rounded-2xl border border-[var(--edge)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] bg-white p-8 flex items-center justify-center min-h-[320px]">
-          <div className="max-w-full max-h-80 [&>svg]:max-w-full [&>svg]:max-h-72" dangerouslySetInnerHTML={{ __html: svgSrc }} />
+          <img src={svgDataUrl} alt="Sanitized SVG preview" className="max-w-full max-h-72 object-contain" />
         </div>
       </div>
     );
