@@ -72,7 +72,7 @@ interface ProcessedResult {
   height?: number;
 }
 
-export default function MediaStudioTools({ mode }: { mode: MediaMode }) {
+export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMode; initialFile?: File | null }) {
   const [recording, setRecording] = useState(false);
   const [recordedUrl, setRecordedUrl] = useState('');
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
@@ -159,6 +159,14 @@ export default function MediaStudioTools({ mode }: { mode: MediaMode }) {
     setMsg('');
     setErrorMsg('Cancelled.');
   };
+
+  useEffect(() => {
+    if (initialFile) {
+      if (mode === 'audio-merge') setMediaFiles((prev) => (prev.length === 0 ? [initialFile] : prev));
+      else void handleFileSelect(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, mode]);
 
   const handleFileSelect = async (file: File) => {
     setMediaFile(file);

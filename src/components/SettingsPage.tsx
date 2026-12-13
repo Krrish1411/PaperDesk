@@ -16,6 +16,7 @@ import {
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
 import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
 import { OfflineEnginesCard } from './OfflineEnginesCard';
+import { MyDetailsCard } from './MyDetailsCard';
 
 interface SettingsPageProps {
   theme: Theme;
@@ -330,6 +331,20 @@ export function SettingsPage({
               <RotateCcw className="w-3.5 h-3.5" /> Reset All Preferences
             </button>
           </div>
+        </div>
+
+        {/* My Details & Backup */}
+        <div
+          style={getAssembleStyle('settings-my-details', 170, 220)}
+          className={`${getAssembleClass('settings-my-details')} card-paper p-5 space-y-3`}
+        >
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-tight">My Details &amp; Backup</h2>
+            <p className="text-xs opacity-65 mt-0.5">
+              Save your business details, GSTIN, UPI/bank info, and clients once for Invoice, Quote, Receipt, Credit Note, and Packing Slip tools. Export or restore all local data as one JSON file.
+            </p>
+          </div>
+          <MyDetailsCard />
         </div>
 
         {/* Offline engines */}

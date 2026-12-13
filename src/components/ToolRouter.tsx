@@ -95,23 +95,23 @@ export function ToolRouter({
       case 'pdf-metadata':
         return <PdfProTools mode="metadata" />;
       case 'pdf-compress':
-        return <PdfExtendedTools mode="compress" />;
+        return <PdfExtendedTools mode="compress" initialFile={droppedFile} />;
       case 'pdf-page-numbers':
-        return <PdfExtendedTools mode="page-numbers" />;
+        return <PdfExtendedTools mode="page-numbers" initialFile={droppedFile} />;
       case 'pdf-protect':
-        return <PdfExtendedTools mode="protect" />;
+        return <PdfExtendedTools mode="protect" initialFile={droppedFile} />;
       case 'pdf-unlock':
-        return <PdfExtendedTools mode="unlock" />;
+        return <PdfExtendedTools mode="unlock" initialFile={droppedFile} />;
       case 'pdf-crop':
-        return <PdfExtendedTools mode="crop" />;
+        return <PdfExtendedTools mode="crop" initialFile={droppedFile} />;
       case 'pdf-flatten':
-        return <PdfExtendedTools mode="flatten" />;
+        return <PdfExtendedTools mode="flatten" initialFile={droppedFile} />;
       case 'pdf-redact':
-        return <PdfExtendedTools mode="redact" />;
+        return <PdfExtendedTools mode="redact" initialFile={droppedFile} />;
       case 'pdf-nup':
-        return <PdfExtendedTools mode="nup" />;
+        return <PdfExtendedTools mode="nup" initialFile={droppedFile} />;
       case 'pdf-compare':
-        return <PdfExtendedTools mode="compare" />;
+        return <PdfExtendedTools mode="compare" initialFile={droppedFile} />;
 
       // Spreadsheet & Data
       case 'csv-xlsx-convert':
@@ -157,7 +157,7 @@ export function ToolRouter({
       case 'svg-optimizer':
         return <ImageDesignTools mode="svg-opt" />;
       case 'bg-remover':
-        return <ImageDesignTools mode="bg-remove" />;
+        return <ImageDesignTools mode="bg-remove" initialFile={droppedFile} />;
       case 'image-watermark':
         return <ImageDesignTools mode="watermark" />;
       case 'color-palette':
@@ -177,7 +177,7 @@ export function ToolRouter({
       case 'barcode-gen':
         return <ImageDesignTools mode="barcode" />;
       case 'heic-to-jpg':
-        return <ImageDesignTools mode="heic-convert" />;
+        return <ImageDesignTools mode="heic-convert" initialFile={droppedFile} />;
       case 'meme-maker':
         return <ImageDesignTools mode="meme" />;
 
@@ -213,23 +213,23 @@ export function ToolRouter({
 
       // Media
       case 'video-trim':
-        return <MediaStudioTools mode="video-trim" />;
+        return <MediaStudioTools mode="video-trim" initialFile={droppedFile} />;
       case 'video-compress':
-        return <MediaStudioTools mode="video-compress" />;
+        return <MediaStudioTools mode="video-compress" initialFile={droppedFile} />;
       case 'video-convert':
-        return <MediaStudioTools mode="video-convert" />;
+        return <MediaStudioTools mode="video-convert" initialFile={droppedFile} />;
       case 'video-to-gif':
-        return <MediaStudioTools mode="video-gif" />;
+        return <MediaStudioTools mode="video-gif" initialFile={droppedFile} />;
       case 'extract-audio':
-        return <MediaStudioTools mode="extract-audio" />;
+        return <MediaStudioTools mode="extract-audio" initialFile={droppedFile} />;
       case 'video-mute':
-        return <MediaStudioTools mode="video-mute" />;
+        return <MediaStudioTools mode="video-mute" initialFile={droppedFile} />;
       case 'audio-trim':
-        return <MediaStudioTools mode="audio-trim" />;
+        return <MediaStudioTools mode="audio-trim" initialFile={droppedFile} />;
       case 'audio-convert':
-        return <MediaStudioTools mode="audio-convert" />;
+        return <MediaStudioTools mode="audio-convert" initialFile={droppedFile} />;
       case 'audio-merge':
-        return <MediaStudioTools mode="audio-merge" />;
+        return <MediaStudioTools mode="audio-merge" initialFile={droppedFile} />;
       case 'screen-recorder':
         return <MediaStudioTools mode="screen-rec" />;
       case 'voice-recorder':
@@ -310,9 +310,9 @@ export function ToolRouter({
 
       // Archive & Privacy
       case 'zip-archive':
-        return <ImageOcrZipTools mode="zip" />;
+        return <ImageOcrZipTools mode="zip" initialFile={droppedFile} />;
       case 'file-encrypt':
-        return <ImageOcrZipTools mode="encrypt" />;
+        return <ImageOcrZipTools mode="encrypt" initialFile={droppedFile} />;
       case 'pomodoro-timer':
         return <UtilitiesStudioTools mode="pomodoro" />;
       case 'checksum-verify':

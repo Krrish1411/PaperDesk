@@ -23,8 +23,12 @@ export type PdfExtMode =
   | 'nup'
   | 'compare';
 
-export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
+export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMode; initialFile?: File | null }) {
   const [file, setFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (initialFile) setFile(initialFile);
+  }, [initialFile]);
   const [fileB, setFileB] = useState<File | null>(null);
   const [quality, setQuality] = useState(65);
   const [password, setPassword] = useState('');

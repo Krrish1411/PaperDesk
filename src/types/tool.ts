@@ -88,6 +88,20 @@ export type EngineConfig =
       gen: string;
     };
 
+export type ToolDataKind =
+  | 'pdf'
+  | 'image'
+  | 'spreadsheet'
+  | 'document'
+  | 'video'
+  | 'audio'
+  | 'text'
+  | 'json'
+  | 'code'
+  | 'archive'
+  | 'any-file'
+  | 'none';
+
 export interface ToolDefinition {
   id: string;
   name: string;
@@ -101,6 +115,10 @@ export interface ToolDefinition {
   implemented?: boolean;
   /** Optional declarative parameterized engine config */
   engine?: EngineConfig;
+  /** Explicit input data contract (falls back to inferred contract via getToolContract) */
+  accepts?: ToolDataKind[];
+  /** Explicit output data contract (falls back to inferred contract via getToolContract) */
+  produces?: ToolDataKind[];
 }
 
 export interface CategoryMeta {

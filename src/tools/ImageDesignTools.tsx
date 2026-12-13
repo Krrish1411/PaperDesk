@@ -33,7 +33,7 @@ function applyBgKey(canvas: HTMLCanvasElement, tolerance: number): string {
   return canvas.toDataURL('image/png');
 }
 
-export default function ImageDesignTools({ mode }: { mode: ImageDesignMode }) {
+export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDesignMode; initialFile?: File | null }) {
   const [svgCode, setSvgCode] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="#6366f1"/></svg>');
   const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgFiles, setImgFiles] = useState<File[]>([]);
@@ -99,6 +99,19 @@ export default function ImageDesignTools({ mode }: { mode: ImageDesignMode }) {
     if (mode !== 'heic-convert' || !sourceCanvasRef.current) return;
     setPreviewUrl(exportCanvasToPreview(sourceCanvasRef.current, outFormat, jpgQuality));
   }, [outFormat, jpgQuality, mode]);
+
+  // Accept dropped/pasted/tray initialFile
+  useEffect(() => {
+    if (!initialFile) return;
+    if (mode === 'grid-split' || mode === 'favicon') {
+      setImgFile(initialFile);
+    } else if (mode === 'collage') {
+      setImgFiles((prev) => (prev.length === 0 ? [initialFile] : prev));
+    } else {
+      void handleImagePick(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, mode]);
 
   const handleImagePick = async (f: File) => {
     setImgFile(f);

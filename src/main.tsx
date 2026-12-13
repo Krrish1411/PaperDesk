@@ -14,6 +14,7 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import './index.css';
 import App from './App';
+import { FileTrayProvider } from './context/FileTrayContext';
 
 // Recover cleanly when a deploy updates hashed chunk URLs
 window.addEventListener('vite:preloadError', (event) => {
@@ -23,7 +24,9 @@ window.addEventListener('vite:preloadError', (event) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <FileTrayProvider>
+      <App />
+    </FileTrayProvider>
   </StrictMode>,
 );
 

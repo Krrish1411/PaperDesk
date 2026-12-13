@@ -13,6 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { loadMyDetails } from '../lib/myDetailsStore';
+import {
+  addDocumentRecord,
+  exportRegisterToExcelBytes,
+  loadDocumentRegister,
+} from '../lib/documentRegister';
 
 export type BusinessDocType = 'invoice' | 'quote' | 'credit-note' | 'receipt' | 'packing-slip';
 type TemplateStyle = 'classic' | 'modern' | 'minimal';
@@ -61,6 +67,7 @@ const CURRENCIES: Record<string, string> = {
 };
 
 function defaultState(docType: BusinessDocType): InvoiceState {
+  const my = loadMyDetails();
   const today = new Date().toISOString().slice(0, 10);
   const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
   const prefix =
@@ -73,32 +80,44 @@ function defaultState(docType: BusinessDocType): InvoiceState {
           : docType === 'packing-slip'
             ? 'PKG'
             : 'INV';
+  const currencyCode =
+    my.defaultCurrency === '$'
+      ? 'USD'
+      : my.defaultCurrency === '€'
+        ? 'EUR'
+        : my.defaultCurrency === '£'
+          ? 'GBP'
+          : my.defaultCurrency === 'AED '
+            ? 'AED'
+            : 'INR';
+  const fromAddrParts = [my.address, my.gstin ? `GSTIN: ${my.gstin}` : '', my.email || my.phone]
+    .filter(Boolean)
+    .join('\n');
   return {
     docNo: `${prefix}-2026-001`,
     date: today,
     dueDate: due,
     paymentTerms: docType === 'receipt' ? 'Paid in full' : 'Net 14',
     poNumber: '',
-    currency: 'USD',
+    currency: currencyCode,
     stamp: docType === 'receipt' ? 'PAID' : 'none',
-    paper: 'letter',
+    paper: 'a4',
     template: 'classic',
     accent: '#FFD84D',
-    logoDataUrl: '',
+    logoDataUrl: my.logoDataUrl || '',
     qtyLabel: 'Qty',
-    taxRate: 8.5,
+    taxRate: typeof my.defaultGstPct === 'number' ? my.defaultGstPct : 18,
     discountRate: 0,
-    fromName: 'Your Studio LLC',
-    fromAddress: '123 Market Street\nSan Francisco, CA 94103\nhello@yourstudio.com',
-    toName: 'Client Company Inc.',
-    toAddress: '500 Oak Avenue\nAustin, TX 78701',
-    paymentDetails: 'Bank transfer: Example Bank\nIBAN XX00 0000 0000 0000 · SWIFT EXAMXX00',
+    fromName: my.businessName || 'Your Business Name',
+    fromAddress: fromAddrParts || 'Office Address, City, State, PIN\nGSTIN: 24ABCDE1234F1Z5',
+    toName: my.clients[0]?.name || 'Client Company Pvt. Ltd.',
+    toAddress: my.clients[0]?.gstin ? `GSTIN: ${my.clients[0].gstin}` : 'Client Address, City, State, PIN',
+    paymentDetails: my.bankUpiText || 'UPI: yourname@bank\nBank transfer: Account / IFSC details',
     notes: 'Thank you for your business!',
     terms: 'Payment due within 14 days of the invoice date.',
     items: [
-      { id: '1', description: 'Website design', qty: 1, price: 2400 },
-      { id: '2', description: 'Logo & brand assets', qty: 1, price: 900 },
-      { id: '3', description: 'Hosting (12 months)', qty: 12, price: 15 },
+      { id: '1', description: 'Consulting & Services', qty: 1, price: 25000 },
+      { id: '2', description: 'Design & Documentation', qty: 1, price: 10000 },
     ],
   };
 }
@@ -192,8 +211,37 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
 
   const handleSaveSnapshot = () => {
     localStorage.setItem(storageKey, JSON.stringify(state));
-    setSavedNotice('Saved locally');
+    addDocumentRecord({
+      id: `${docType}-${state.docNo}`,
+      type: docType,
+      number: state.docNo,
+      date: state.date,
+      clientName: state.toName,
+      clientGstin: state.toAddress,
+      currency: CURRENCIES[state.currency] || state.currency,
+      gstPct: state.taxRate,
+      subtotal,
+      gstAmount: taxAmt,
+      total,
+      notes: state.notes,
+      items: state.items.map((i) => ({ description: i.description, qty: i.qty, rate: i.price })),
+    });
+    setSavedNotice('Saved to register');
     setTimeout(() => setSavedNotice(''), 1800);
+  };
+
+  const handleExportRegister = () => {
+    const records = loadDocumentRegister();
+    if (records.length === 0) {
+      setSavedNotice('Register is empty — click Save first');
+      setTimeout(() => setSavedNotice(''), 2200);
+      return;
+    }
+    const bytes = exportRegisterToExcelBytes(records);
+    triggerDownload(
+      new Blob([new Uint8Array(bytes)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      'paperdesk-document-register.xlsx'
+    );
   };
 
   const exportPdf = async () => {
@@ -358,6 +406,9 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
           </button>
           <button type="button" onClick={handleSaveSnapshot} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1.5 font-semibold">
             <Save className="w-3.5 h-3.5" /> Save
+          </button>
+          <button type="button" onClick={handleExportRegister} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1.5 font-semibold">
+            <Download className="w-3.5 h-3.5" /> Register (.xlsx)
           </button>
           <button type="button" onClick={() => window.print()} className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1.5 font-semibold">
             <Printer className="w-3.5 h-3.5" /> Print

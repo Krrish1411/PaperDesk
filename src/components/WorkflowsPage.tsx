@@ -23,7 +23,7 @@ interface WorkflowItem {
 
 const CUSTOM_KEY = 'paperdesk_custom_workflows_v1';
 
-const WORKFLOWS: WorkflowItem[] = [
+export const WORKFLOWS: WorkflowItem[] = [
   {
     title: 'Scanned Bank / Invoice → Clean Excel → Vector PDF',
     subtitle: 'Extract tables from scanned PDFs with OCR, clean/formula-check in Excel, and publish a crisp report.',
@@ -101,7 +101,7 @@ const WORKFLOWS: WorkflowItem[] = [
     steps: [
       { label: '1. Lightweight Video Editor', toolId: 'video-editor' },
       { label: '2. Audio Inspector', toolId: 'audio-inspector' },
-      { label: '3. Video to GIF', toolId: 'video-gif' },
+      { label: '3. Video to GIF', toolId: 'video-to-gif' },
     ],
   },
 ];
