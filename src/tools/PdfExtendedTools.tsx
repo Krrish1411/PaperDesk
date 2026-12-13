@@ -3,7 +3,7 @@ import { Download, Loader2, Upload } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { protectPdfFileWithQpdf, unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
-import { flattenPdfBytes } from '../lib/pdfOperations';
+import { compressPdfBytes, flattenPdfBytes } from '../lib/pdfOperations';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
 export type PdfExtMode =
@@ -30,30 +30,33 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
   const [msgError, setMsgError] = useState(false);
   const [comparePreviews, setComparePreviews] = useState<{ a: string; b: string; diff: string } | null>(null);
 
+  const fmtKb = (b: number) => `${(b / 1024).toFixed(1)} KB`;
+
   const runCompress = async () => {
     if (!file) return;
     setBusy(true);
+    setMsg('');
+    setMsgError(false);
     try {
-      const pdfjs = await getPdfJs();
-      const { PDFDocument } = await import('pdf-lib');
-      const src = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-      const out = await PDFDocument.create();
-      for (let p = 1; p <= src.numPages; p++) {
-        const page = await src.getPage(p);
-        const vp = page.getViewport({ scale: 1.35 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width;
-        canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
-        const jpgBytes = await fetch(canvas.toDataURL('image/jpeg', quality / 100)).then((r) => r.arrayBuffer());
-        const img = await out.embedJpg(jpgBytes);
-        const pdfPage = out.addPage([vp.width, vp.height]);
-        pdfPage.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      const res = await compressPdfBytes(new Uint8Array(await file.arrayBuffer()), { quality });
+      if (res.keptOriginal) {
+        setMsgError(true);
+        setMsg(
+          `Already optimized — output was not smaller than original (${fmtKb(res.originalSize)}). Kept original file with selectable text preserved.`,
+        );
+        return;
       }
-      const saved = await out.save();
-      const blob = new Blob([new Uint8Array(saved)], { type: 'application/pdf' });
+      const blob = new Blob([new Uint8Array(res.bytes)], { type: 'application/pdf' });
       triggerDownload(blob, file.name.replace(/\.pdf$/i, '') + '_compressed.pdf');
-      setMsg(`Compressed ${(file.size / 1024).toFixed(0)} KB → ${(blob.size / 1024).toFixed(0)} KB`);
+      const pct = Math.max(1, Math.round((1 - res.compressedSize / res.originalSize) * 100));
+      setMsg(
+        `Compressed ${fmtKb(res.originalSize)} → ${fmtKb(res.compressedSize)} (${pct}% smaller, text layer preserved${
+          res.imagesRecompressed ? `, ${res.imagesRecompressed} image(s) recompressed` : ''
+        }).`,
+      );
+    } catch (e) {
+      setMsgError(true);
+      setMsg(e instanceof Error ? e.message : 'PDF compression failed.');
     } finally {
       setBusy(false);
     }
