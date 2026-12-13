@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dices, Download, Trash2, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { OfflineEnginesCard } from '../components/OfflineEnginesCard';
 
 export type SecurityExtMode = 'checksum' | 'stego' | 'random' | 'storage';
 
@@ -147,12 +148,13 @@ export default function SecurityExtendedTools({ mode }: { mode: SecurityExtMode 
       <div className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
         <div>
           <div className="font-semibold">Offline Service Worker</div>
-          <div className="text-zinc-500">Caches PaperDesk static assets after load for offline use</div>
+          <div className="text-zinc-500">Precaches the app shell automatically; download heavy engines below for offline OCR &amp; video</div>
         </div>
         <span className={`px-2 py-0.5 rounded font-semibold ${swReady ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-500/15 text-zinc-500'}`}>
           {swReady ? 'Supported' : 'Unavailable'}
         </span>
       </div>
+      <OfflineEnginesCard />
       <div className="space-y-2">
         {storageKeys.length === 0 ? (
           <div className="text-zinc-500">No PaperDesk keys stored.</div>

@@ -15,6 +15,7 @@ import {
 } from '../hooks/useUiSettings';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
 import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
+import { OfflineEnginesCard } from './OfflineEnginesCard';
 
 interface SettingsPageProps {
   theme: Theme;
@@ -329,6 +330,20 @@ export function SettingsPage({
               <RotateCcw className="w-3.5 h-3.5" /> Reset All Preferences
             </button>
           </div>
+        </div>
+
+        {/* Offline engines */}
+        <div
+          style={getAssembleStyle('settings-offline', 175, 220)}
+          className={`${getAssembleClass('settings-offline')} card-paper p-5 space-y-3`}
+        >
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-tight">Offline engines</h2>
+            <p className="text-xs opacity-65 mt-0.5">
+              Core app tools are precached automatically. Download heavy OCR and Video engines once to use them completely offline.
+            </p>
+          </div>
+          <OfflineEnginesCard />
         </div>
 
         {/* Contact & Support */}

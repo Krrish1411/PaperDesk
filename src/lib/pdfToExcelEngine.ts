@@ -110,8 +110,8 @@ export async function extractPdfToSheets(
 
   const getOcrWorker = async () => {
     if (!tesseractWorker) {
-      const { createWorker } = await import('tesseract.js');
-      tesseractWorker = await createWorker(options.ocrLang || 'eng');
+      const { createLocalOcrWorker } = await import('./tesseractLocal');
+      tesseractWorker = await createLocalOcrWorker(options.ocrLang || 'eng');
     }
     return tesseractWorker;
   };

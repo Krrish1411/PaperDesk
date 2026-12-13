@@ -1,38 +1,79 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'node:fs';
 import path from 'node:path';
 
-function copyFfmpegCorePlugin(): Plugin {
-  const srcDir = path.resolve(__dirname, 'node_modules/@ffmpeg/core/dist/esm');
-  const files = ['ffmpeg-core.js', 'ffmpeg-core.wasm'];
+const TESSERACT_LANGS = ['eng', 'hin', 'spa', 'fra', 'deu'];
+
+interface StaticAssetEntry {
+  urlPath: string;
+  srcPath: string;
+  contentType: string;
+}
+
+function getLocalEngineAssets(): StaticAssetEntry[] {
+  const root = __dirname;
+  const entries: StaticAssetEntry[] = [
+    {
+      urlPath: 'ffmpeg/ffmpeg-core.js',
+      srcPath: path.resolve(root, 'node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.js'),
+      contentType: 'application/javascript',
+    },
+    {
+      urlPath: 'ffmpeg/ffmpeg-core.wasm',
+      srcPath: path.resolve(root, 'node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm'),
+      contentType: 'application/wasm',
+    },
+    {
+      urlPath: 'tesseract/worker.min.js',
+      srcPath: path.resolve(root, 'node_modules/tesseract.js/dist/worker.min.js'),
+      contentType: 'application/javascript',
+    },
+    {
+      urlPath: 'tesseract/tesseract-core-lstm.wasm.js',
+      srcPath: path.resolve(root, 'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js'),
+      contentType: 'application/javascript',
+    },
+    {
+      urlPath: 'tesseract/tesseract-core-simd-lstm.wasm.js',
+      srcPath: path.resolve(root, 'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js'),
+      contentType: 'application/javascript',
+    },
+  ];
+
+  for (const lang of TESSERACT_LANGS) {
+    entries.push({
+      urlPath: `tesseract/lang/${lang}.traineddata.gz`,
+      srcPath: path.resolve(root, `node_modules/@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`),
+      contentType: 'application/gzip',
+    });
+  }
+  return entries;
+}
+
+function copyLocalEnginesPlugin(): Plugin {
+  const assets = getLocalEngineAssets();
 
   return {
-    name: 'copy-ffmpeg-core',
+    name: 'copy-local-engines',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = req.url?.split('?')[0] ?? '';
-        const match = files.find((f) => url.endsWith(`/ffmpeg/${f}`));
-        if (!match) return next();
-        const filePath = path.join(srcDir, match);
-        if (!fs.existsSync(filePath)) return next();
-        res.setHeader(
-          'Content-Type',
-          match.endsWith('.wasm') ? 'application/wasm' : 'application/javascript'
-        );
-        fs.createReadStream(filePath).pipe(res);
+        const match = assets.find((a) => url.endsWith(`/${a.urlPath}`));
+        if (!match || !fs.existsSync(match.srcPath)) return next();
+        res.setHeader('Content-Type', match.contentType);
+        fs.createReadStream(match.srcPath).pipe(res);
       });
     },
     writeBundle(options) {
       const outDir = options.dir || path.resolve(__dirname, 'dist');
-      const targetDir = path.join(outDir, 'ffmpeg');
-      fs.mkdirSync(targetDir, { recursive: true });
-      for (const f of files) {
-        const src = path.join(srcDir, f);
-        if (fs.existsSync(src)) {
-          fs.copyFileSync(src, path.join(targetDir, f));
-        }
+      for (const a of assets) {
+        if (!fs.existsSync(a.srcPath)) continue;
+        const dest = path.join(outDir, a.urlPath);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(a.srcPath, dest);
       }
     },
   };
@@ -40,7 +81,38 @@ function copyFfmpegCorePlugin(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), copyFfmpegCorePlugin()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    copyLocalEnginesPlugin(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: null,
+      manifest: false,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff}'],
+        globIgnores: ['ffmpeg/**', 'tesseract/**', 'qpdf/**'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: /\/(ffmpeg|tesseract|qpdf)\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'paperdesk-heavy-engines-v1',
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   optimizeDeps: {
     // Pre-bundle all lazy tool dependencies upfront so opening a tool in dev never
     // discovers unoptimized packages and forces a full-page browser reload.

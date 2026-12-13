@@ -55,8 +55,8 @@ export default function ImageOcrZipTools({
     setBusy(true);
     setOcrText('');
     try {
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng');
+      const { createLocalOcrWorker } = await import('../lib/tesseractLocal');
+      const worker = await createLocalOcrWorker('eng');
       const { data } = await worker.recognize(file);
       await worker.terminate();
       setOcrText(data.text.trim() || '(No text detected)');
