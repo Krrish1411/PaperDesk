@@ -520,7 +520,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
     v.pause();
     v.currentTime = start;
     v.playbackRate = activeClip.speed;
-    v.muted = true;
+    v.muted = activeClip.muted;
 
     await new Promise<void>((res) => {
       const onSeeked = () => { v.removeEventListener('seeked', onSeeked); res(); };
@@ -528,6 +528,12 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
     });
 
     const stream = c.captureStream(exportFps);
+    // Preserve clip audio track during export when the clip is not muted
+    if (!activeClip.muted) {
+      const videoWithCapture = v as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream };
+      const mediaStream = videoWithCapture.captureStream?.() ?? videoWithCapture.mozCaptureStream?.();
+      mediaStream?.getAudioTracks().forEach((track) => stream.addTrack(track));
+    }
     const mime = MediaRecorder.isTypeSupported(`video/webm;codecs=${exportCodec}`)
       ? `video/webm;codecs=${exportCodec}`
       : 'video/webm';
