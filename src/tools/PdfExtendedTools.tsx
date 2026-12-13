@@ -3,6 +3,7 @@ import { Download, Loader2, Upload } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { protectPdfFileWithQpdf, unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
+import { flattenPdfBytes } from '../lib/pdfOperations';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
 export type PdfExtMode =
@@ -134,15 +135,20 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
   const runFlatten = async () => {
     if (!file) return;
     setBusy(true);
+    setMsg('');
+    setMsgError(false);
     try {
-      const { PDFDocument } = await import('pdf-lib');
-      const doc = await PDFDocument.load(await file.arrayBuffer());
-      doc.getForm().flatten();
-      const saved = await doc.save();
-      triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), 'flattened.pdf');
-      setMsg('Flattened all form fields.');
-    } catch {
-      setMsg('No interactive AcroForm fields found (or already flat).');
+      const res = await flattenPdfBytes(new Uint8Array(await file.arrayBuffer()));
+      if (res.fieldCount === 0 || !res.bytes) {
+        setMsgError(true);
+        setMsg('No form fields found in this PDF.');
+        return;
+      }
+      triggerDownload(new Blob([new Uint8Array(res.bytes)], { type: 'application/pdf' }), 'flattened.pdf');
+      setMsg(`Flattened ${res.fieldCount} form field(s).`);
+    } catch (e) {
+      setMsgError(true);
+      setMsg(e instanceof Error ? e.message : 'Unable to flatten PDF.');
     } finally {
       setBusy(false);
     }
