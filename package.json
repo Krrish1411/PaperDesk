@@ -19,8 +19,8 @@
     "gifenc": "^1.0.3",
     "js-yaml": "^5.5.1",
     "jsbarcode": "^3.12.3",
-    "jspdf": "^2.5.2",
-    "jspdf-autotable": "^3.8.4",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "katex": "^0.19.1",
@@ -37,7 +37,7 @@
     "tesseract.js": "^6.0.0",
     "turndown": "^7.2.5",
     "upng-js": "^2.1.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",
