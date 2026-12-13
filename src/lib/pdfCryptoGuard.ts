@@ -45,6 +45,80 @@ export async function unlockPdfFileWithQpdf(file: File, password: string): Promi
   );
 }
 
+export interface PdfSigInspection {
+  fileName: string;
+  fileSize: number;
+  pageCount: number;
+  sha256: string;
+  hasAcroSig: boolean;
+  byteRangeCoversFile: boolean | null;
+  subFilter: string;
+  signerName: string;
+  reason: string;
+  location: string;
+  signDate: string;
+  paperDeskSeal: string;
+  certStrings: string[];
+  statusLabel: string;
+}
+
+function extractPdfTag(raw: string, tag: string): string {
+  const m = raw.match(new RegExp(`/${tag}\\s*\\(([^)]{1,140})\\)`));
+  return m ? m[1].replace(/\\([()\\])/g, '$1') : '';
+}
+
+export async function inspectPdfSignatureBytes(
+  bytes: Uint8Array,
+  fileName: string,
+): Promise<PdfSigInspection> {
+  const safeBytes = new Uint8Array(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', safeBytes);
+  const sha256 = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  const raw = new TextDecoder('latin1').decode(bytes);
+  const hasAcroSig =
+    /\/Type\s*\/Sig\b/.test(raw) || /\/SubFilter\s*\/(adbe\.pkcs7|ETSI\.CAdES)/.test(raw);
+  const subMatch = raw.match(/\/SubFilter\s*\/([A-Za-z0-9._-]+)/);
+  const brMatch = raw.match(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/);
+  let byteRangeCoversFile: boolean | null = null;
+  if (brMatch) {
+    const endOffset = Number(brMatch[3]) + Number(brMatch[4]);
+    byteRangeCoversFile = Math.abs(endOffset - bytes.length) <= 4;
+  }
+
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const subject = doc.getSubject() ?? '';
+  const keywords = doc.getKeywords() ?? '';
+  const sealMatch = `${subject} ${keywords}`.match(/PaperDesk-SHA256:([a-f0-9]{16,64})/i);
+  const paperDeskSeal = sealMatch ? sealMatch[1] : '';
+
+  const statusLabel = hasAcroSig
+    ? 'Signature present, not verified'
+    : paperDeskSeal
+      ? 'Visual stamp metadata only (not cryptographically signed)'
+      : 'No digital signature found';
+
+  return {
+    fileName,
+    fileSize: bytes.length,
+    pageCount: doc.getPageCount(),
+    sha256,
+    hasAcroSig,
+    byteRangeCoversFile,
+    subFilter: subMatch ? subMatch[1] : '',
+    signerName: extractPdfTag(raw, 'Name') || doc.getAuthor() || '',
+    reason: extractPdfTag(raw, 'Reason'),
+    location: extractPdfTag(raw, 'Location'),
+    signDate: extractPdfTag(raw, 'M'),
+    paperDeskSeal,
+    certStrings: extractPkcs7Strings(raw),
+    statusLabel,
+  };
+}
+
 export function extractPkcs7Strings(rawPdfLatin1: string): string[] {
   const m = rawPdfLatin1.match(/\/Contents\s*<([0-9a-fA-F\s]+)>/);
   if (!m) return [];

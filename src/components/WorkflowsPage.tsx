@@ -65,13 +65,13 @@ const WORKFLOWS: WorkflowItem[] = [
     ],
   },
   {
-    title: 'Verified & Signed Contract PDF',
-    subtitle: 'Merge PDFs, annotate or redact pages in PDF Studio, and stamp an Adobe-style verified signature seal.',
+    title: 'Signed & Annotated Contract PDF',
+    subtitle: 'Merge PDFs, annotate or redact pages in PDF Studio, and inspect signatures or add a visual signature stamp.',
     tileBg: 'bg-violet-200 text-zinc-900',
     steps: [
       { label: '1. Merge PDFs', toolId: 'pdf-merge' },
       { label: '2. Edit & Redact in PDF Studio', toolId: 'pdf-studio' },
-      { label: '3. Sign & Verify PDF', toolId: 'pdf-verify-sign' },
+      { label: '3. Inspect Signature / Visual Sign', toolId: 'pdf-verify-sign' },
     ],
   },
   {
