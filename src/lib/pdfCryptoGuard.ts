@@ -1,3 +1,51 @@
+function resolveQpdfWasmLocation(): string {
+  const isNodeEnv =
+    typeof process !== 'undefined' &&
+    Boolean(process.versions?.node) &&
+    !import.meta.url.startsWith('http');
+  if (isNodeEnv) {
+    return 'node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm';
+  }
+  if (import.meta.url.includes('/assets/')) {
+    return new URL(/* @vite-ignore */ '../qpdf/qpdf.wasm', import.meta.url).href;
+  }
+  return new URL('/qpdf/qpdf.wasm', window.location.origin).href;
+}
+
+async function createQpdfInstance() {
+  const { default: createQpdf } = await import('@neslinesli93/qpdf-wasm');
+  return createQpdf({ locateFile: resolveQpdfWasmLocation });
+}
+
+type QpdfFs = {
+  writeFile: (path: string, data: Uint8Array) => void;
+  readFile: (path: string) => Uint8Array;
+  unlink: (path: string) => void;
+};
+
+export async function runQpdfBytes(
+  inputBytes: Uint8Array,
+  buildArgs: (inPath: string, outPath: string) => string[],
+  errorMessage: string,
+): Promise<Uint8Array> {
+  const qpdf = await createQpdfInstance();
+  const fs = qpdf.FS as unknown as QpdfFs;
+  const inPath = '/input.pdf';
+  const outPath = '/output.pdf';
+  fs.writeFile(inPath, inputBytes);
+  try {
+    const code = qpdf.callMain(buildArgs(inPath, outPath));
+    // qpdf returns 0 on success and 3 on success with non-fatal warnings
+    if (code !== 0 && code !== 3) {
+      throw new Error(errorMessage);
+    }
+    return new Uint8Array(fs.readFile(outPath));
+  } finally {
+    try { fs.unlink(inPath); } catch { /* ignore */ }
+    try { fs.unlink(outPath); } catch { /* ignore */ }
+  }
+}
+
 export async function checkPdfEncrypted(file: File): Promise<boolean> {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -7,7 +55,6 @@ export async function checkPdfEncrypted(file: File): Promise<boolean> {
   } catch (e) {
     const msg = e instanceof Error ? e.message.toLowerCase() : '';
     if (msg.includes('encrypt') || msg.includes('password')) return true;
-    // Also check raw /Encrypt dictionary in trailer
     try {
       const head = new TextDecoder('latin1').decode(new Uint8Array(await file.arrayBuffer()));
       return /\/Encrypt\s+\d+\s+\d+\s+R\b/.test(head);
@@ -17,27 +64,61 @@ export async function checkPdfEncrypted(file: File): Promise<boolean> {
   }
 }
 
+export async function protectPdfBytesWithQpdf(
+  rawBytes: Uint8Array,
+  userPassword: string,
+  ownerPassword?: string,
+): Promise<Uint8Array> {
+  if (!userPassword) {
+    throw new Error('Please enter a password to encrypt this PDF.');
+  }
+  const owner = ownerPassword || userPassword;
+  return runQpdfBytes(
+    rawBytes,
+    (inPath, outPath) => [
+      '--encrypt',
+      `--user-password=${userPassword}`,
+      `--owner-password=${owner}`,
+      '--bits=256',
+      '--',
+      inPath,
+      outPath,
+    ],
+    'Failed to encrypt PDF with AES-256.',
+  );
+}
+
+export async function protectPdfFileWithQpdf(
+  file: File,
+  userPassword: string,
+  ownerPassword?: string,
+): Promise<File> {
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  const outBytes = await protectPdfBytesWithQpdf(rawBytes, userPassword, ownerPassword);
+  return new File(
+    [new Uint8Array(outBytes)],
+    file.name.replace(/\.pdf$/i, '') + '_protected.pdf',
+    { type: 'application/pdf' },
+  );
+}
+
+export async function unlockPdfBytesWithQpdf(
+  rawBytes: Uint8Array,
+  password: string,
+): Promise<Uint8Array> {
+  return runQpdfBytes(
+    rawBytes,
+    (inPath, outPath) =>
+      password
+        ? [`--password=${password}`, '--decrypt', inPath, outPath]
+        : ['--decrypt', inPath, outPath],
+    'Incorrect password or unsupported PDF encryption.',
+  );
+}
+
 export async function unlockPdfFileWithQpdf(file: File, password: string): Promise<File> {
   const rawBytes = new Uint8Array(await file.arrayBuffer());
-  const { default: createQpdf } = await import('@neslinesli93/qpdf-wasm');
-  const qpdf = await createQpdf({ locateFile: () => './qpdf/qpdf.wasm' });
-  const fs = qpdf.FS as typeof qpdf.FS & {
-    writeFile: (path: string, data: Uint8Array) => void;
-    unlink: (path: string) => void;
-  };
-  fs.writeFile('/input.pdf', rawBytes);
-  const args = password
-    ? [`--password=${password}`, '--decrypt', '/input.pdf', '/output.pdf']
-    : ['--decrypt', '/input.pdf', '/output.pdf'];
-  const code = qpdf.callMain(args);
-  if (code !== 0) {
-    try { fs.unlink('/input.pdf'); } catch { /* ignore */ }
-    throw new Error('Incorrect password or unsupported PDF encryption.');
-  }
-  const outBytes = fs.readFile('/output.pdf');
-  try { fs.unlink('/input.pdf'); } catch { /* ignore */ }
-  try { fs.unlink('/output.pdf'); } catch { /* ignore */ }
-
+  const outBytes = await unlockPdfBytesWithQpdf(rawBytes, password);
   return new File(
     [new Uint8Array(outBytes)],
     file.name.replace(/\.pdf$/i, '') + '-unlocked.pdf',

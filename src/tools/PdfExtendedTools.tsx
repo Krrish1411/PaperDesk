@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Loader2, Upload } from 'lucide-react';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
-import { unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
+import { protectPdfFileWithQpdf, unlockPdfFileWithQpdf } from '../lib/pdfCryptoGuard';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 
 export type PdfExtMode =
@@ -26,6 +26,7 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
   const [redactText, setRedactText] = useState('CONFIDENTIAL');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [msgError, setMsgError] = useState(false);
   const [comparePreviews, setComparePreviews] = useState<{ a: string; b: string; diff: string } | null>(null);
 
   const runCompress = async () => {
@@ -78,28 +79,18 @@ export default function PdfExtendedTools({ mode }: { mode: PdfExtMode }) {
     }
   };
 
-  const runProtectVault = async () => {
+  const runProtectPdf = async () => {
     if (!file || !password) return;
     setBusy(true);
+    setMsg('');
+    setMsgError(false);
     try {
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-      const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await file.arrayBuffer()));
-      const b64 = (arr: Uint8Array) => btoa(String.fromCharCode(...arr));
-      const html = `<!doctype html><html><body style="font-family:system-ui;max-width:460px;margin:80px auto;text-align:center;">
-<h2>Protected PDF Vault</h2><p>${file.name}</p>
-<input id="p" type="password" placeholder="Enter password" style="padding:10px;width:100%;margin-bottom:10px;"/>
-<button onclick="openPdf()" style="padding:10px 20px;background:#4f46e5;color:#fff;border:0;border-radius:8px;cursor:pointer;">Unlock PDF</button>
-<p id="err" style="color:red"></p>
-<script>
-const S="${b64(salt)}",I="${b64(iv)}",D="${b64(cipher)}";
-const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function openPdf(){try{const pw=document.getElementById('p').value;const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:dec(S),iterations:120000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:dec(I)},k,dec(D));const url=URL.createObjectURL(new Blob([plain],{type:'application/pdf'}));location.href=url;}catch{document.getElementById('err').textContent='Incorrect password';}}
-</script></body></html>`;
-      triggerDownload(new Blob([html], { type: 'text/html' }), file.name.replace(/\.pdf$/i, '') + '_protected.html');
-      setMsg('Exported AES-256 self-decrypting PDF Vault (.html).');
+      const protectedPdf = await protectPdfFileWithQpdf(file, password);
+      triggerDownload(protectedPdf, protectedPdf.name);
+      setMsg(`Protected PDF exported (${(protectedPdf.size / 1024).toFixed(0)} KB, AES-256).`);
+    } catch (e) {
+      setMsgError(true);
+      setMsg(e instanceof Error ? e.message : 'Failed to encrypt PDF.');
     } finally {
       setBusy(false);
     }
@@ -109,11 +100,13 @@ async function openPdf(){try{const pw=document.getElementById('p').value;const k
     if (!file) return;
     setBusy(true);
     setMsg('');
+    setMsgError(false);
     try {
       const unlocked = await unlockPdfFileWithQpdf(file, password);
       triggerDownload(unlocked, unlocked.name);
       setMsg('Unlocked! Original vector text, fonts, and layout 100% preserved.');
     } catch (e) {
+      setMsgError(true);
       setMsg(e instanceof Error ? e.message : 'Incorrect password or unsupported encryption.');
     } finally {
       setBusy(false);
@@ -310,8 +303,8 @@ async function openPdf(){try{const pw=document.getElementById('p').value;const k
       {(mode === 'protect' || mode === 'unlock') && (
         <div className="flex flex-wrap gap-2 max-w-md">
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="PDF Password" className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-          <button disabled={busy || !file} onClick={mode === 'protect' ? runProtectVault : runUnlock} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">
-            {mode === 'protect' ? 'Create AES Vault' : 'Unlock PDF'}
+          <button disabled={busy || !file || (mode === 'protect' && !password)} onClick={mode === 'protect' ? runProtectPdf : runUnlock} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">
+            {mode === 'protect' ? 'Protect PDF (AES-256)' : 'Unlock PDF'}
           </button>
         </div>
       )}
@@ -385,7 +378,7 @@ async function openPdf(){try{const pw=document.getElementById('p').value;const k
         </div>
       )}
 
-      {msg && <p className="text-emerald-500 font-medium">{msg}</p>}
+      {msg && <p className={msgError ? 'text-rose-500 font-medium' : 'text-emerald-500 font-medium'}>{msg}</p>}
     </div>
   );
 }
