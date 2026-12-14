@@ -90,21 +90,32 @@ export default defineConfig({
       injectRegister: null,
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,ttf}'],
-        globIgnores: ['ffmpeg/**', 'tesseract/**', 'qpdf/**'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: [
+          'ffmpeg/**',
+          'tesseract/**',
+          'qpdf/**',
+          'fonts/**',
+          '**/wasm-bundle-*.js',
+          '**/engine-*.js',
+          '**/katex-*.js',
+          '**/html2canvas*.js',
+          '**/jsQR-*.js',
+          '**/esm-*.js',
+        ],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
           {
-            urlPattern: /\/(ffmpeg|tesseract|qpdf)\//,
+            urlPattern: /\/(ffmpeg|tesseract|qpdf|fonts)\/|\/assets\/(wasm-bundle|engine-|katex|html2canvas|jsQR|esm-)/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'paperdesk-heavy-engines-v1',
               expiration: {
-                maxEntries: 30,
+                maxEntries: 60,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
             },

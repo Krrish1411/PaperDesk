@@ -6,7 +6,7 @@
 export const HEAVY_ENGINE_CACHE_NAME = 'paperdesk-heavy-engines-v1';
 
 export interface OfflineEngineGroup {
-  id: 'ocr' | 'video';
+  id: 'ocr' | 'video' | 'pdf-fonts';
   label: string;
   description: string;
   estimatedMb: number;
@@ -38,6 +38,17 @@ export function getOfflineEngineGroups(baseUrl = './'): OfflineEngineGroup[] {
       description: 'Local single-threaded video & audio encoder for compression, trim, and conversion.',
       estimatedMb: 31,
       urls: [`${base}ffmpeg/ffmpeg-core.js`, `${base}ffmpeg/ffmpeg-core.wasm`],
+    },
+    {
+      id: 'pdf-fonts',
+      label: 'PDF Crypto & Unicode Fonts (qpdf + NotoSans)',
+      description: 'AES-256 PDF lock/unlock WASM and self-hosted ₹ Unicode fonts for offline PDF exports.',
+      estimatedMb: 3,
+      urls: [
+        `${base}qpdf/qpdf.wasm`,
+        `${base}fonts/NotoSans-Regular.ttf`,
+        `${base}fonts/NotoSans-Bold.ttf`,
+      ],
     },
   ];
 }
