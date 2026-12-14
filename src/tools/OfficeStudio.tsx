@@ -25,8 +25,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import type * as XLSX from 'xlsx';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { applyEditsToWorkbookBytes, loadWorkbookWithPreservation } from '../lib/excelPreserveEngine';
 import { escapeHtmlText, sanitizeHtml } from '../lib/sanitize';
 import { ExcelSheetEngine, SheetTab } from './office/ExcelSheetEngine';
 
@@ -44,6 +46,9 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
   // --- SHEET STATE ---
   const [sheets, setSheets] = useState<SheetTab[]>([]);
   const [activeSheetIdx, setActiveSheetIdx] = useState(0);
+  const [sheetWarning, setSheetWarning] = useState<string | null>(null);
+  const workbookRef = useRef<XLSX.WorkBook | null>(null);
+  const initialSheetsRef = useRef<SheetTab[]>([]);
 
   // --- DOC STATE ---
   const docEditorRef = useRef<HTMLDivElement>(null);
@@ -114,18 +119,13 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
         setStatusMsg(`Opened PDF (${doc.numPages} pages)`);
       } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
         const buf = await file.arrayBuffer();
-        const XLSX = await import('xlsx');
-        const wb = XLSX.read(buf, { type: 'array' });
-        const parsedSheets: SheetTab[] = wb.SheetNames.map((name) => {
-          const ws = wb.Sheets[name];
-          const aoa = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: '' });
-          const minRows = Math.max(80, aoa.length + 25);
-          const minCols = Math.max(16, ...aoa.map((r) => r.length), 12);
-          const grid = Array.from({ length: minRows }, (_, r) =>
-            Array.from({ length: minCols }, (_, c) => String(aoa[r]?.[c] ?? '')),
-          );
-          return { name, rows: grid };
-        });
+        const { workbook, sheets: parsedSheets, warning } = loadWorkbookWithPreservation(new Uint8Array(buf));
+        workbookRef.current = workbook;
+        initialSheetsRef.current = parsedSheets.map((s) => ({
+          name: s.name,
+          rows: s.rows.map((r) => [...r]),
+        }));
+        setSheetWarning(warning);
         setSheets(parsedSheets);
         setActiveSheetIdx(0);
         setMode('sheet');
@@ -193,6 +193,9 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
         return '';
       }),
     );
+    workbookRef.current = null;
+    initialSheetsRef.current = [];
+    setSheetWarning(null);
     setSheets([{ name: 'Budget', rows: grid }]);
     setActiveSheetIdx(0);
     setFileName('Workbook.xlsx');
@@ -212,20 +215,23 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
   const exportSheet = useCallback(
     async (format: 'xlsx' | 'csv') => {
       if (sheets.length === 0) return;
-      const XLSX = await import('xlsx');
-      const wb = XLSX.utils.book_new();
-      sheets.forEach((s) => {
-        const ws = XLSX.utils.aoa_to_sheet(s.rows);
-        XLSX.utils.book_append_sheet(wb, ws, s.name);
-      });
       const base = fileName.replace(/\.(xlsx|xls|csv)$/i, '') || 'Workbook';
       if (format === 'csv') {
+        const XLSX = await import('xlsx');
+        const bytes = applyEditsToWorkbookBytes(workbookRef.current, initialSheetsRef.current, sheets);
+        const wb = XLSX.read(bytes, { type: 'array' });
         const csv = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
         triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `${base}.csv`);
         setStatusMsg(`Exported ${base}.csv`);
       } else {
-        XLSX.writeFile(wb, `${base}.xlsx`);
-        setStatusMsg(`Saved ${base}.xlsx`);
+        const bytes = applyEditsToWorkbookBytes(workbookRef.current, initialSheetsRef.current, sheets);
+        triggerDownload(
+          new Blob([new Uint8Array(bytes)], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          }),
+          `${base}.xlsx`,
+        );
+        setStatusMsg(`Saved ${base}.xlsx (formulas & types preserved)`);
       }
     },
     [sheets, fileName],
@@ -335,6 +341,14 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
       />
 
       {/* Primary Studio Bar */}
+      {mode === 'sheet' && sheetWarning && (
+        <div className="px-3.5 py-1.5 text-[11px] bg-amber-50 dark:bg-amber-950/30 border-b border-amber-300/60 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+          <span>{sheetWarning}</span>
+          <button type="button" onClick={() => setSheetWarning(null)} className="text-[10px] underline shrink-0">
+            Dismiss
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span
