@@ -41,7 +41,6 @@ const SOCIAL_PRESETS: SocialPresetSpec[] = [
 
 type UnitPair = [string, string, string, string, number, ('c-to-f' | 'f-to-c' | 'k-to-c')?];
 const UNIT_PAIRS: UnitPair[] = [
-  ['conv-km-mi', 'Kilometers to Miles', 'km', 'mi', 0.621371],
   ['conv-mi-km', 'Miles to Kilometers', 'mi', 'km', 1.60934],
   ['conv-m-ft', 'Meters to Feet', 'm', 'ft', 3.28084],
   ['conv-ft-m', 'Feet to Meters', 'ft', 'm', 0.3048],
@@ -53,7 +52,6 @@ const UNIT_PAIRS: UnitPair[] = [
   ['conv-m-yd', 'Meters to Yards', 'm', 'yd', 1.09361],
   ['conv-nmi-km', 'Nautical Miles to Kilometers', 'nmi', 'km', 1.852],
   ['conv-km-nmi', 'Kilometers to Nautical Miles', 'km', 'nmi', 0.539957],
-  ['conv-kg-lb', 'Kilograms to Pounds', 'kg', 'lbs', 2.20462],
   ['conv-lb-kg', 'Pounds to Kilograms', 'lbs', 'kg', 0.453592],
   ['conv-g-oz', 'Grams to Ounces', 'g', 'oz', 0.035274],
   ['conv-oz-g', 'Ounces to Grams', 'oz', 'g', 28.3495],
@@ -61,8 +59,6 @@ const UNIT_PAIRS: UnitPair[] = [
   ['conv-g-mg', 'Grams to Milligrams', 'g', 'mg', 1000],
   ['conv-ton-kg', 'Metric Tons to Kilograms', 't', 'kg', 1000],
   ['conv-stone-kg', 'Stones to Kilograms', 'st', 'kg', 6.35029],
-  ['conv-c-f', 'Celsius to Fahrenheit', '°C', '°F', 1, 'c-to-f'],
-  ['conv-f-c', 'Fahrenheit to Celsius', '°F', '°C', 1, 'f-to-c'],
   ['conv-k-c', 'Kelvin to Celsius', 'K', '°C', 1, 'k-to-c'],
   ['conv-kmh-mph', 'km/h to mph', 'km/h', 'mph', 0.621371],
   ['conv-mph-kmh', 'mph to km/h', 'mph', 'km/h', 1.60934],
@@ -70,13 +66,11 @@ const UNIT_PAIRS: UnitPair[] = [
   ['conv-kmh-ms', 'km/h to m/s', 'km/h', 'm/s', 0.277778],
   ['conv-knot-kmh', 'Knots to km/h', 'kn', 'km/h', 1.852],
   ['conv-mach-kmh', 'Mach to km/h', 'Mach', 'km/h', 1234.8],
-  ['conv-sqm-sqft', 'Square Meters to Sq Feet', 'm²', 'ft²', 10.7639],
   ['conv-sqft-sqm', 'Sq Feet to Square Meters', 'ft²', 'm²', 0.092903],
   ['conv-sqkm-sqmi', 'Sq Kilometers to Sq Miles', 'km²', 'mi²', 0.386102],
   ['conv-acre-ha', 'Acres to Hectares', 'acre', 'ha', 0.404686],
   ['conv-ha-acre', 'Hectares to Acres', 'ha', 'acre', 2.47105],
   ['conv-sqyd-sqm', 'Sq Yards to Sq Meters', 'yd²', 'm²', 0.836127],
-  ['conv-l-gal', 'Liters to US Gallons', 'L', 'gal', 0.264172],
   ['conv-gal-l', 'US Gallons to Liters', 'gal', 'L', 3.78541],
   ['conv-ml-floz', 'Milliliters to Fluid Ounces', 'mL', 'fl oz', 0.033814],
   ['conv-floz-ml', 'Fluid Ounces to Milliliters', 'fl oz', 'mL', 29.5735],
@@ -238,13 +232,7 @@ const GEN_SPECS: GenSpec[] = [
 
 type ImagePresetSpec = [string, string, ToolCategory, string, Extract<ToolDefinition['engine'], { kind: 'image-preset' }>];
 const IMG_SPECS: ImagePresetSpec[] = [
-  ['img-circle-avatar', 'Circle Avatar Cropper', 'social', 'Crop any square or portrait image into a transparent circle PNG.', { kind: 'image-preset', toMime: 'image/png', circleMask: true }],
-  ['img-grayscale', 'Grayscale Photo Filter', 'image', 'Convert color photos into crisp monochrome black-and-white.', { kind: 'image-preset', toMime: 'image/jpeg', quality: 92, filter: 'grayscale(1)' }],
-  ['img-sepia', 'Sepia Vintage Filter', 'image', 'Apply a warm vintage sepia tone to any photo.', { kind: 'image-preset', toMime: 'image/jpeg', quality: 92, filter: 'sepia(1)' }],
-  ['img-invert', 'Invert Image Colors', 'image', 'Create a negative/inverted color version of any image.', { kind: 'image-preset', toMime: 'image/png', filter: 'invert(1)' }],
-  ['img-flip-h', 'Flip Image Horizontal', 'image', 'Mirror an image left-to-right instantly.', { kind: 'image-preset', toMime: 'image/png', flip: 'horizontal' }],
   ['img-flip-v', 'Flip Image Vertical', 'image', 'Flip an image upside down vertically.', { kind: 'image-preset', toMime: 'image/png', flip: 'vertical' }],
-  ['img-rot-90', 'Rotate Image 90° CW', 'image', 'Rotate any photo 90 degrees clockwise losslessly.', { kind: 'image-preset', toMime: 'image/png', rotateDeg: 90 }],
   ['img-rot-180', 'Rotate Image 180°', 'image', 'Rotate any photo 180 degrees.', { kind: 'image-preset', toMime: 'image/png', rotateDeg: 180 }],
   ['img-rot-270', 'Rotate Image 270° CCW', 'image', 'Rotate any photo 90 degrees counter-clockwise.', { kind: 'image-preset', toMime: 'image/png', rotateDeg: 270 }],
   ['img-webp-hq', 'High-Quality WebP (95%)', 'image', 'Convert PNG/JPG to crisp 95% quality WebP.', { kind: 'image-preset', toMime: 'image/webp', quality: 95 }],

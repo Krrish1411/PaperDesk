@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES } from './data/toolsCatalog';
 import { getCategoryColor } from './data/categoryColors';
-import { ALL_TOOLS } from './tools/registry';
+import { ALL_TOOLS, resolveToolId } from './tools/registry';
 import { ToolCategory, ToolDefinition } from './types/tool';
 import { useTheme } from './hooks/useTheme';
 import { useToolUsage } from './hooks/useToolUsage';
@@ -143,9 +143,13 @@ export default function App() {
     const applyHash = () => {
       const h = window.location.hash;
       if (h.startsWith('#tool=')) {
-        const id = decodeURIComponent(h.slice(6));
-        const match = liveTools.find((t) => t.id === id);
+        const rawId = decodeURIComponent(h.slice(6));
+        const resolvedId = resolveToolId(rawId);
+        const match = liveTools.find((t) => t.id === resolvedId);
         if (match) {
+          if (resolvedId !== rawId) {
+            window.history.replaceState(null, '', `#tool=${encodeURIComponent(resolvedId)}`);
+          }
           setActiveTool(match);
           setToolWideOverride(null);
           return;

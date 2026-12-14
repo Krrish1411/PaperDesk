@@ -26,8 +26,27 @@ for (const mod of Object.values(discoveredBatches)) {
   }
 }
 
+export const TOOL_ID_REDIRECTS: Record<string, string> = {
+  'conv-c-f': 'celsius-to-fahrenheit',
+  'conv-f-c': 'fahrenheit-to-celsius',
+  'conv-km-mi': 'km-to-miles',
+  'conv-kg-lb': 'kg-to-lbs',
+  'conv-l-gal': 'liters-to-gallons',
+  'conv-sqm-sqft': 'sqm-to-sqft',
+  'img-grayscale': 'image-grayscale',
+  'img-sepia': 'image-sepia',
+  'img-invert': 'image-invert',
+  'img-flip-h': 'image-flip-h',
+  'img-rot-90': 'image-rotate-90',
+  'img-circle-avatar': 'circle-crop',
+};
+
+export function resolveToolId(id: string): string {
+  return TOOL_ID_REDIRECTS[id] ?? id;
+}
+
 export const ALL_TOOLS: ToolDefinition[] = Array.from(toolMap.values());
 
 export function getToolById(id: string): ToolDefinition | undefined {
-  return toolMap.get(id);
+  return toolMap.get(resolveToolId(id));
 }
