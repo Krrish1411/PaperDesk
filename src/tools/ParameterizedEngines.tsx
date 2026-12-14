@@ -586,16 +586,38 @@ function CalcFormulaView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'calc-for
   const [vals, setVals] = useState<Record<string, number>>(() =>
     Object.fromEntries(cfg.inputs.map((inp) => [inp.key, inp.defaultVal])),
   );
+  const hasCurrencyUnit =
+    (cfg.resultUnit && cfg.resultUnit.includes('₹')) ||
+    cfg.inputs.some((inp) => inp.unit && inp.unit.includes('₹'));
+  const [currency, setCurrency] = useState<'₹' | '$' | '€' | '£'>('₹');
+  const formatUnit = (u?: string) => (u ? u.replace(/₹/g, currency) : '');
+
   const res = runFormula(cfg.formula, vals);
   const prec = cfg.precision ?? 2;
 
   return (
     <div className="max-w-lg space-y-4 text-xs">
+      {hasCurrencyUnit && (
+        <div className="flex items-center gap-2">
+          <span className="font-semibold opacity-70">Currency:</span>
+          <select
+            aria-label="Currency"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as '₹' | '$' | '€' | '£')}
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)] font-semibold"
+          >
+            <option value="₹">INR (₹)</option>
+            <option value="$">USD ($)</option>
+            <option value="€">EUR (€)</option>
+            <option value="£">GBP (£)</option>
+          </select>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {cfg.inputs.map((inp) => (
           <label key={inp.key} className="block p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] space-y-1">
             <span className="opacity-70 font-semibold block">
-              {inp.label} {inp.unit ? `(${inp.unit})` : ''}
+              {inp.label} {inp.unit ? `(${formatUnit(inp.unit)})` : ''}
             </span>
             <input
               type="number"
@@ -610,7 +632,7 @@ function CalcFormulaView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'calc-for
       <div className="p-5 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
         <div className="opacity-65 uppercase text-[10px] font-bold">{cfg.resultLabel}</div>
         <div className="text-3xl font-extrabold font-mono mt-1 text-[var(--brand-accent)]">
-          {Number.isFinite(res) ? res.toFixed(prec) : '—'} {cfg.resultUnit ?? ''}
+          {Number.isFinite(res) ? res.toFixed(prec) : '—'} {formatUnit(cfg.resultUnit)}
         </div>
       </div>
     </div>

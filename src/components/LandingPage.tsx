@@ -187,7 +187,8 @@ export function LandingPage({
             style={getAssembleStyle('drop-desc', 320, 160)}
             className={`${getAssembleClass('drop-desc')} text-xs opacity-70 max-w-xs mt-1 mb-4 leading-relaxed`}
           >
-            PDF, Excel, Word, PNG, JPG, GIF, or ZIP — opens directly in Office Studio or its matching tool. Also press <kbd className="keycap">Ctrl+V</kbd> anywhere.
+            PDF, Excel, Word, PNG, JPG, GIF, or ZIP — opens directly in Office Studio or its matching tool.
+            <span className="kbd-hint"> Also press <kbd className="keycap">Ctrl+V</kbd> anywhere.</span>
           </p>
           <span
             style={getAssembleStyle('drop-btn', 380, 160)}
