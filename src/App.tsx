@@ -27,7 +27,7 @@ import { useUiSettings } from './hooks/useUiSettings';
 import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
 import { useShortcuts, matchesShortcut, SHORTCUT_LABELS, ShortcutAction } from './hooks/useShortcuts';
 import { checkPdfEncrypted, unlockPdfFileWithQpdf } from './lib/pdfCryptoGuard';
-import { setActiveToolSource } from './lib/publishOutput';
+import { registerOutputSink, setActiveToolSource } from './lib/publishOutput';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
 import { BrandLogo } from './components/BrandLogo';
@@ -45,7 +45,7 @@ import { PageView, Sidebar } from './components/Sidebar';
 import { ScrollReveal } from './components/ScrollReveal';
 import { FileTrayBar } from './components/FileTrayBar';
 import { useFileTray } from './context/FileTrayContext';
-import { getNextToolsFor } from './lib/toolContracts';
+import { getSendToSuggestionsForOutput } from './lib/toolContracts';
 import {
   bumpMotionEpoch,
   getAssembleClass,
@@ -107,8 +107,8 @@ export default function App() {
   const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
   const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [latestOutput, setLatestOutput] = useState<{ toolId: string; file: File } | null>(null);
   const { addFile: addToTray } = useFileTray();
-  const [showMoreNext, setShowMoreNext] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -218,6 +218,14 @@ export default function App() {
   useEffect(() => {
     setActiveToolSource(activeTool?.id ?? null);
   }, [activeTool]);
+
+  useEffect(() => {
+    return registerOutputSink((blob, filename, sourceToolId) => {
+      if (!sourceToolId) return;
+      const outFile = blob instanceof File ? blob : new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+      setLatestOutput({ toolId: sourceToolId, file: outFile });
+    });
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -608,48 +616,28 @@ export default function App() {
                   </div>
 
                   {(() => {
-                    const { primary, more } = getNextToolsFor(activeTool, liveTools, 3);
-                    if (primary.length === 0) return null;
+                    const currentOutput =
+                      latestOutput && latestOutput.toolId === activeTool.id ? latestOutput.file : null;
+                    const suggestions = getSendToSuggestionsForOutput(activeTool, currentOutput, liveTools, 3);
+                    if (!currentOutput || suggestions.length === 0) return null;
                     return (
                       <div className="space-y-2 pt-1 pb-12">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider opacity-55 mr-1">Send to:</span>
-                          {primary.map((rt) => (
+                          <span className="text-[11px] font-bold uppercase tracking-wider opacity-55 mr-1">
+                            Send {currentOutput.name} to:
+                          </span>
+                          {suggestions.map((rt) => (
                             <button
                               key={rt.id}
                               type="button"
-                              onClick={() => openTool(rt, droppedFile ?? undefined)}
+                              onClick={() => openTool(rt, currentOutput)}
                               className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1.5 min-h-[36px]"
                             >
                               <DynamicIcon name={rt.icon} className="w-3.5 h-3.5 opacity-75" />
                               <span>{rt.name}</span>
                             </button>
                           ))}
-                          {more.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setShowMoreNext((v) => !v)}
-                              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100 underline min-h-[36px]"
-                            >
-                              {showMoreNext ? 'Less' : `More (${more.length})`}
-                            </button>
-                          )}
                         </div>
-                        {showMoreNext && more.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {more.map((rt) => (
-                              <button
-                                key={rt.id}
-                                type="button"
-                                onClick={() => openTool(rt, droppedFile ?? undefined)}
-                                className="btn-paper px-2.5 py-1 rounded-xl bg-[var(--surface)] text-xs font-medium inline-flex items-center gap-1.5"
-                              >
-                                <DynamicIcon name={rt.icon} className="w-3 h-3 opacity-70" />
-                                <span>{rt.name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     );
                   })()}

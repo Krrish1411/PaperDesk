@@ -107,9 +107,46 @@ export function getToolContract(tool: ToolDefinition): ToolContract {
     case 'security':
     case 'files':
       return { accepts: ['any-file', 'text'], produces: ['any-file', 'text'] };
+    case 'calculator':
+    case 'utilities':
+      return { accepts: ['none'], produces: ['none'] };
     default:
-      return { accepts: ['none'], produces: ['text'] };
+      return { accepts: ['none'], produces: ['none'] };
   }
+}
+
+export function isGeneratorOrCalculator(tool: ToolDefinition): boolean {
+  if (tool.category === 'calculator' || tool.category === 'utilities') return true;
+  if (/(^|-)(gen|generator|maker|calc|calculator)(-|$)/i.test(tool.id)) return true;
+  return false;
+}
+
+export function getSendToSuggestionsForOutput(
+  sourceTool: ToolDefinition,
+  outputFile: File | null | undefined,
+  tools: ToolDefinition[],
+  limit = 3,
+): ToolDefinition[] {
+  if (!outputFile) return [];
+  if (isGeneratorOrCalculator(sourceTool)) return [];
+  const sourceContract = getToolContract(sourceTool);
+  if (sourceContract.produces.every((k) => k === 'none')) return [];
+
+  const fileKind = detectFileDataKind(outputFile);
+  const candidates = getCompatibleToolsForKind(fileKind, tools, sourceTool.id).filter((t) => {
+    if (isGeneratorOrCalculator(t)) return false;
+    const c = getToolContract(t);
+    return c.accepts.length > 0 && !c.accepts.includes('none');
+  });
+
+  // Prioritize explicit contract tools (e.g. pdf-sign, pdf-compress, pdf-verify-sign)
+  const prioritized = [...candidates].sort((a, b) => {
+    const aExp = a.id in EXPLICIT_CONTRACTS ? 0 : 1;
+    const bExp = b.id in EXPLICIT_CONTRACTS ? 0 : 1;
+    return aExp - bExp;
+  });
+
+  return prioritized.slice(0, Math.min(limit, 3));
 }
 
 export function getCompatibleToolsForKind(
