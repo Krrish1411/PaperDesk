@@ -82,7 +82,8 @@ export async function convertSheetsToPdf(
     });
 
     const blob = doc.output('blob');
-    doc.save(`${outputBaseName}.pdf`);
+    const { publishOutput } = await import('./publishOutput');
+    publishOutput(blob, `${outputBaseName}.pdf`);
     return blob;
   }
 
@@ -219,7 +220,8 @@ export async function convertSheetsToPdf(
   }
 
   const blob = doc.output('blob');
-  doc.save(`${outputBaseName}.pdf`);
+  const { publishOutput } = await import('./publishOutput');
+  publishOutput(blob, `${outputBaseName}.pdf`);
   return blob;
 }
 

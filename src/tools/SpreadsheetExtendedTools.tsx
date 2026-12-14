@@ -40,7 +40,11 @@ export default function SpreadsheetExtendedTools({ mode }: { mode: SheetExtMode 
       const XLSX = await import('xlsx');
       const text = await file.text();
       const wb = XLSX.read(text, { type: 'string' });
-      XLSX.writeFile(wb, file.name.replace(/\.\w+$/, '.xlsx'));
+      const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+      triggerDownload(
+        new Blob([new Uint8Array(out)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        file.name.replace(/\.\w+$/, '.xlsx'),
+      );
       setMsg('Converted CSV → XLSX');
     };
     const toCsv = async (file: File) => {

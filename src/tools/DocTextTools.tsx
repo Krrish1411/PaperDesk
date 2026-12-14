@@ -221,7 +221,8 @@ export default function DocTextTools({
     doc.text(`Description: ${invDesc}`, 20, 86);
     doc.setFontSize(14);
     doc.text(`Total Due: $${invAmount}`, 20, 104);
-    doc.save(`${invNum}.pdf`);
+    const { publishOutput } = await import('../lib/publishOutput');
+    publishOutput(doc.output('blob'), `${invNum}.pdf`);
   };
 
   return (

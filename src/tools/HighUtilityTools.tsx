@@ -480,7 +480,8 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       doc.text(`Credit Note #: ${cnNum}`, 20, 44);
       doc.text(`Customer: ${cnClient}`, 20, 54);
       doc.text(`Refund / Credit Amount: $${cnAmt}`, 20, 68);
-      doc.save(`${cnNum}.pdf`);
+      const { publishOutput } = await import('../lib/publishOutput');
+      publishOutput(doc.output('blob'), `${cnNum}.pdf`);
     };
     return (
       <div className="space-y-3 max-w-md text-xs">
@@ -501,7 +502,8 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     const cleanLines = textA.replace(/[#*`]/g, '').split('\n');
     doc.setFontSize(12);
     doc.text(cleanLines, 20, 24);
-    doc.save('markdown_export.pdf');
+    const { publishOutput } = await import('../lib/publishOutput');
+    publishOutput(doc.output('blob'), 'markdown_export.pdf');
   };
   return (
     <div className="space-y-3 text-xs">

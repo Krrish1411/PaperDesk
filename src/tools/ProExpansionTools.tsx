@@ -395,7 +395,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
       doc.setFontSize(20); doc.text(docTitle, 20, 28);
       doc.setFontSize(12); doc.text(`Client / Vendor: ${docClient}`, 20, 44);
       doc.text(`Total Amount: $${docTotal}`, 20, 56);
-      doc.save(`${docTitle.toLowerCase().replace(/\s+/g, '_')}.pdf`);
+      const { publishOutput } = await import('../lib/publishOutput');
+      publishOutput(doc.output('blob'), `${docTitle.toLowerCase().replace(/\s+/g, '_')}.pdf`);
     };
     return (
       <div className="space-y-3 max-w-md text-xs">

@@ -27,6 +27,7 @@ import { useUiSettings } from './hooks/useUiSettings';
 import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
 import { useShortcuts, matchesShortcut, SHORTCUT_LABELS, ShortcutAction } from './hooks/useShortcuts';
 import { checkPdfEncrypted, unlockPdfFileWithQpdf } from './lib/pdfCryptoGuard';
+import { setActiveToolSource } from './lib/publishOutput';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
 import { BrandLogo } from './components/BrandLogo';
@@ -213,6 +214,10 @@ export default function App() {
     },
     [getCachedFile, officeTool, openTool],
   );
+
+  useEffect(() => {
+    setActiveToolSource(activeTool?.id ?? null);
+  }, [activeTool]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

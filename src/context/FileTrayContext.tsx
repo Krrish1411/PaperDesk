@@ -12,6 +12,7 @@ import {
   type TrayItem,
   type TraySettings,
 } from '../lib/fileTrayStore';
+import { registerOutputSink } from '../lib/publishOutput';
 
 interface FileTrayContextValue {
   items: TrayItem[];
@@ -61,6 +62,12 @@ export function FileTrayProvider({ children }: { children: ReactNode }) {
     },
     [settings.keepFiles, settings.maxTotalMb]
   );
+
+  useEffect(() => {
+    return registerOutputSink((blob, filename, sourceToolId) => {
+      void addFile(blob, filename, sourceToolId);
+    });
+  }, [addFile]);
 
   const removeItem = useCallback(async (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));

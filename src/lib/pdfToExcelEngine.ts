@@ -1,4 +1,5 @@
 import { getPdfJs } from './pdfWorker';
+import { publishOutput } from './publishOutput';
 
 export type PdfToExcelEngine = 'auto' | 'native' | 'ocr';
 
@@ -251,15 +252,16 @@ export async function exportSheetsToDownload(
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     triggerDownload(blob, `${baseName}.csv`);
   } else {
-    XLSX.writeFile(wb, `${baseName}.xlsx`);
+    const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    publishOutput(
+      new Blob([new Uint8Array(out)], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+      `${baseName}.xlsx`,
+    );
   }
 }
 
 export function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  publishOutput(blob, filename);
 }

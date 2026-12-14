@@ -158,7 +158,8 @@ export default function ExtractorFontTools({ mode }: { mode: ExtractorFontMode }
     doc.line(20, y + 2, 185, y + 2);
     doc.setFontSize(13);
     doc.text(`Total Expenses: $${total.toFixed(2)}`, 20, y + 14);
-    doc.save('expense_report.pdf');
+    const { publishOutput } = await import('../lib/publishOutput');
+    publishOutput(doc.output('blob'), 'expense_report.pdf');
   };
   return (
     <div className="space-y-3 max-w-lg text-xs">
