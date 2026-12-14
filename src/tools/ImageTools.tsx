@@ -3,6 +3,14 @@ import { Download, FileArchive, FlipHorizontal, FlipVertical, ImageDown, RotateC
 import JSZip from 'jszip';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
+export function formatCompressionDelta(origBytes: number, outBytes: number): { text: string; isSmaller: boolean } {
+  if (origBytes <= 0) return { text: '0% saved', isSmaller: true };
+  if (outBytes <= origBytes) {
+    return { text: `${Math.round((1 - outBytes / origBytes) * 100)}% saved`, isSmaller: true };
+  }
+  return { text: `${Math.round((outBytes / origBytes - 1) * 100)}% larger`, isSmaller: false };
+}
+
 export default function ImageTools({
   initialMode = 'compress',
   initialFile,
@@ -363,16 +371,19 @@ export default function ImageTools({
               </label>
             )}
 
-            {outSize !== null && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
-                <span>
-                  {fmtSize(file.size)} → <strong>{fmtSize(outSize)}</strong>
-                </span>
-                <span className="font-semibold text-emerald-500">
-                  {Math.round((1 - outSize / file.size) * 100)}% saved
-                </span>
-              </div>
-            )}
+            {outSize !== null && (() => {
+              const delta = formatCompressionDelta(file.size, outSize);
+              return (
+                <div className={`p-3 rounded-xl border flex items-center justify-between ${delta.isSmaller ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-amber-500/10 border-amber-500/25'}`}>
+                  <span>
+                    {fmtSize(file.size)} → <strong>{fmtSize(outSize)}</strong>
+                  </span>
+                  <span className={`font-semibold ${delta.isSmaller ? 'text-emerald-500' : 'text-amber-600 dark:text-amber-400'}`}>
+                    {delta.text}
+                  </span>
+                </div>
+              );
+            })()}
 
             <div className="flex flex-wrap gap-2 pt-1">
               <button

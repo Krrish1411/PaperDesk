@@ -480,7 +480,15 @@ function ConventionalCommitView() {
   );
 }
 
+export function shouldExportPngPreset(platform: string): boolean {
+  return /favicon|apple\s*touch|pwa|server[\s-]*icon/i.test(platform);
+}
+
 function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'social-resize-preset' }> }) {
+  const isPngPreset = shouldExportPngPreset(cfg.platform);
+  const mime = isPngPreset ? 'image/png' : 'image/jpeg';
+  const ext = isPngPreset ? 'png' : 'jpg';
+  const formatLabel = isPngPreset ? 'PNG' : 'JPEG';
   const [file, setFile] = useState<File | null>(null);
   const [fit, setFit] = useState<'cover' | 'contain'>('cover');
   const [bg, setBg] = useState('#18181b');
@@ -507,7 +515,7 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
         if (!b) return;
         setOutBlob(b);
         setPreviewUrl(URL.createObjectURL(b));
-      }, 'image/jpeg', 0.92);
+      }, mime, isPngPreset ? undefined : 0.92);
     };
     img.src = URL.createObjectURL(f);
   };
@@ -563,10 +571,10 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
           <img src={previewUrl} alt={cfg.platform} className="max-h-96 rounded-xl border border-[var(--edge)] shadow" />
           <button
             type="button"
-            onClick={() => triggerDownload(outBlob, `${cfg.platform.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${cfg.width}x${cfg.height}.jpg`)}
+            onClick={() => triggerDownload(outBlob, `${cfg.platform.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${cfg.width}x${cfg.height}.${ext}`)}
             className="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold"
           >
-            <Download className="w-4 h-4" /> Download {cfg.width}×{cfg.height} JPEG ({(outBlob.size / 1024).toFixed(1)} KB)
+            <Download className="w-4 h-4" /> Download {cfg.width}×{cfg.height} {formatLabel} ({(outBlob.size / 1024).toFixed(1)} KB)
           </button>
         </div>
       )}

@@ -440,11 +440,12 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
   }
 
   const isExtractAudio = mode === 'extract-audio';
-  const isWavAudioMode = mode === 'audio-trim' || mode === 'audio-convert' || mode === 'audio-merge';
+  const isAudioConvert = mode === 'audio-convert';
+  const isWavAudioMode = mode === 'audio-trim' || mode === 'audio-merge' || (isAudioConvert && audioFormat === 'wav');
   const sizeSummary = mediaFile && result ? summarizeSizeChange(mediaFile.size, result.blob.size) : null;
 
   const handleAction = () => {
-    if (isExtractAudio) return processExtractAudioFFmpeg();
+    if (isExtractAudio || (isAudioConvert && audioFormat !== 'wav')) return processExtractAudioFFmpeg();
     if (isWavAudioMode) return processAudioWav();
     return processVideo();
   };
@@ -462,7 +463,7 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
         </span>
         <input
           type="file"
-          accept={isWavAudioMode ? 'audio/*,video/*' : 'video/*'}
+          accept={(isWavAudioMode || isAudioConvert) ? 'audio/*,video/*' : 'video/*'}
           multiple={mode === 'audio-merge'}
           className="hidden"
           onChange={(e) => {
@@ -510,7 +511,7 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
         </label>
       )}
 
-      {mode === 'extract-audio' && (
+      {(mode === 'extract-audio' || mode === 'audio-convert') && (
         <label className="flex items-center gap-2">
           <span>Audio format:</span>
           <select
@@ -542,6 +543,8 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
             ? `Processing${progress > 0 ? ` (${progress}%)` : '...'}`
             : isExtractAudio
             ? `Extract ${audioFormat.toUpperCase()} Audio`
+            : isAudioConvert
+            ? `Convert to ${audioFormat.toUpperCase()}`
             : isWavAudioMode
             ? 'Process & Preview WAV'
             : mode === 'video-compress'
