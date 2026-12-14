@@ -4,29 +4,81 @@ import { EngineConfig } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
 
-function numberToWords(num: number): string {
-  const n = Math.floor(Math.abs(num));
+export type AmountWordsMode = 'indian-inr' | 'international';
+
+const ONES = [
+  '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+  'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen',
+];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function chunkUnder1000(x: number): string {
+  if (x === 0) return '';
+  if (x < 20) return ONES[x];
+  if (x < 100) return `${TENS[Math.floor(x / 10)]}${x % 10 ? ' ' + ONES[x % 10] : ''}`;
+  return `${ONES[Math.floor(x / 100)]} Hundred${x % 100 ? ' ' + chunkUnder1000(x % 100) : ''}`;
+}
+
+function indianIntToWords(n: number): string {
   if (n === 0) return 'Zero';
-  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
-    'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-  const chunk = (x: number): string => {
-    if (x === 0) return '';
-    if (x < 20) return ones[x];
-    if (x < 100) return `${tens[Math.floor(x / 10)]}${x % 10 ? ' ' + ones[x % 10] : ''}`;
-    return `${ones[Math.floor(x / 100)]} Hundred${x % 100 ? ' ' + chunk(x % 100) : ''}`;
-  };
-  const scales = ['', 'Thousand', 'Million', 'Billion'];
+  const parts: string[] = [];
+  const crore = Math.floor(n / 10_000_000);
+  if (crore > 0) parts.push(`${indianIntToWords(crore)} Crore`);
+  const lakh = Math.floor((n % 10_000_000) / 100_000);
+  if (lakh > 0) parts.push(`${chunkUnder1000(lakh)} Lakh`);
+  const thousand = Math.floor((n % 100_000) / 1_000);
+  if (thousand > 0) parts.push(`${chunkUnder1000(thousand)} Thousand`);
+  const rest = n % 1_000;
+  if (rest > 0) parts.push(chunkUnder1000(rest));
+  return parts.join(' ').trim();
+}
+
+function internationalIntToWords(n: number): string {
+  if (n === 0) return 'Zero';
+  const scales = ['', 'Thousand', 'Million', 'Billion', 'Trillion'];
   let rem = n;
   let i = 0;
   const parts: string[] = [];
   while (rem > 0 && i < scales.length) {
     const c = rem % 1000;
-    if (c) parts.unshift(`${chunk(c)}${scales[i] ? ' ' + scales[i] : ''}`);
+    if (c) parts.unshift(`${chunkUnder1000(c)}${scales[i] ? ' ' + scales[i] : ''}`);
     rem = Math.floor(rem / 1000);
     i++;
   }
-  return (num < 0 ? 'Minus ' : '') + parts.join(' ').trim();
+  return parts.join(' ').trim();
+}
+
+export function numberToWords(num: number, mode: AmountWordsMode = 'indian-inr'): string {
+  if (!Number.isFinite(num)) return 'Zero';
+  const sign = num < 0 ? 'Minus ' : '';
+  const abs = Math.abs(num);
+
+  if (mode === 'international') {
+    const whole = Math.floor(abs);
+    const cents = Math.round((abs - whole) * 100);
+    const adjWhole = cents === 100 ? whole + 1 : whole;
+    const adjCents = cents === 100 ? 0 : cents;
+    const base = internationalIntToWords(adjWhole);
+    if (adjCents > 0) {
+      return `${sign}${base} Point ${internationalIntToWords(adjCents)}`;
+    }
+    return `${sign}${base}`;
+  }
+
+  let whole = Math.floor(abs);
+  let paise = Math.round((abs - whole) * 100);
+  if (paise === 100) {
+    whole += 1;
+    paise = 0;
+  }
+
+  const rupeeUnit = whole === 1 ? 'Rupee' : 'Rupees';
+  const wholeWords = `${indianIntToWords(whole)} ${rupeeUnit}`;
+  if (paise > 0) {
+    const paiseUnit = paise === 1 ? 'Paisa' : 'Paise';
+    return `${sign}${wholeWords} and ${indianIntToWords(paise)} ${paiseUnit} Only`;
+  }
+  return `${sign}${wholeWords} Only`;
 }
 
 function ImagePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'image-preset' }> }) {
@@ -148,6 +200,8 @@ function TextTransformView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-t
   );
   const [copied, setCopied] = useState(false);
 
+  const [amountMode, setAmountMode] = useState<AmountWordsMode>('indian-inr');
+
   const output = useMemo(() => {
     const words = input.trim().split(/[\s_-]+/).filter(Boolean);
     switch (cfg.transform) {
@@ -186,7 +240,7 @@ function TextTransformView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-t
           return String.fromCodePoint(0x1d7ec + (c - 48));
         });
       case 'amount-words':
-        return numberToWords(Number(input) || 0);
+        return numberToWords(Number(input) || 0, amountMode);
       case 'csv-to-sql': {
         const rows = input.trim().split('\n').map((l) => l.split(',').map((c) => c.trim()));
         if (rows.length < 2) return '-- Paste CSV with header + rows';
@@ -197,10 +251,28 @@ function TextTransformView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-t
           .join('\n');
       }
     }
-  }, [input, cfg.transform]);
+  }, [input, cfg.transform, amountMode]);
 
   return (
     <div className="space-y-3 text-xs">
+      {cfg.transform === 'amount-words' && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAmountMode('indian-inr')}
+            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'indian-inr' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent' : 'border-zinc-300 dark:border-zinc-700'}`}
+          >
+            Indian (Lakh / Crore + Paise)
+          </button>
+          <button
+            type="button"
+            onClick={() => setAmountMode('international')}
+            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'international' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent' : 'border-zinc-300 dark:border-zinc-700'}`}
+          >
+            International (Million / Billion)
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
         <textarea readOnly rows={8} value={output} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
