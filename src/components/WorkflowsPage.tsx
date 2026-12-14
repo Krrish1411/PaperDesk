@@ -4,6 +4,7 @@ import {
   GitBranch,
   Layers,
   Lock,
+  Play,
   Plus,
   ScanText,
   ShieldCheck,
@@ -12,14 +13,9 @@ import {
 import { ALL_TOOLS } from '../tools/registry';
 import { ToolDefinition } from '../types/tool';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
+import type { WorkflowDef } from '../lib/workflowRunner';
 
-interface WorkflowItem {
-  id?: string;
-  title: string;
-  subtitle: string;
-  tileBg: string;
-  steps: { label: string; toolId: string }[];
-}
+type WorkflowItem = WorkflowDef;
 
 const CUSTOM_KEY = 'paperdesk_custom_workflows_v1';
 
@@ -117,7 +113,13 @@ function loadCustomPipelines(): WorkflowItem[] {
   }
 }
 
-export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinition) => void }) {
+export function WorkflowsPage({
+  onOpenTool,
+  onStartWorkflow,
+}: {
+  onOpenTool: (tool: ToolDefinition) => void;
+  onStartWorkflow?: (wf: WorkflowDef, file: File | null) => void;
+}) {
   const findTool = (id: string) => ALL_TOOLS.find((t) => t.id === id);
   const [customPipelines, setCustomPipelines] = useState<WorkflowItem[]>(loadCustomPipelines);
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -300,6 +302,20 @@ export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinitio
                   </button>
                 </div>
                 <div className="space-y-2 pt-1">
+                  {onStartWorkflow && (
+                    <label className="btn-primary w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer mb-2">
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Choose File &amp; Run Pipeline ({wf.steps.length} steps)</span>
+                      <input
+                        type="file"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] ?? null;
+                          onStartWorkflow(wf, f);
+                        }}
+                      />
+                    </label>
+                  )}
                   {wf.steps.map((step, i) => {
                     const tool = findTool(step.toolId);
                     if (!tool) return null;
@@ -342,6 +358,20 @@ export function WorkflowsPage({ onOpenTool }: { onOpenTool: (tool: ToolDefinitio
             </div>
 
             <div className="space-y-2 pt-2">
+              {onStartWorkflow && (
+                <label className="btn-primary w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer mb-2">
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Choose File &amp; Run Pipeline ({wf.steps.length} steps)</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      onStartWorkflow(wf, f);
+                    }}
+                  />
+                </label>
+              )}
               {wf.steps.map((step) => {
                 const tool = findTool(step.toolId);
                 if (!tool) return null;

@@ -28,6 +28,15 @@ import { RecentFileEntry, useRecentFiles } from './hooks/useRecentFiles';
 import { useShortcuts, matchesShortcut, SHORTCUT_LABELS, ShortcutAction } from './hooks/useShortcuts';
 import { checkPdfEncrypted, unlockPdfFileWithQpdf } from './lib/pdfCryptoGuard';
 import { registerOutputSink, setActiveToolSource } from './lib/publishOutput';
+import {
+  advanceWorkflowStep,
+  goBackWorkflowStep,
+  recordWorkflowStepOutput,
+  retryWorkflowStep,
+  startWorkflowRun,
+  type WorkflowDef,
+  type WorkflowRunState,
+} from './lib/workflowRunner';
 import { DynamicIcon } from './components/DynamicIcon';
 import { CommandPalette } from './components/CommandPalette';
 import { BrandLogo } from './components/BrandLogo';
@@ -108,6 +117,7 @@ export default function App() {
   const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [latestOutput, setLatestOutput] = useState<{ toolId: string; file: File } | null>(null);
+  const [workflowRun, setWorkflowRun] = useState<WorkflowRunState | null>(null);
   const { addFile: addToTray } = useFileTray();
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -224,6 +234,12 @@ export default function App() {
       if (!sourceToolId) return;
       const outFile = blob instanceof File ? blob : new File([blob], filename, { type: blob.type || 'application/octet-stream' });
       setLatestOutput({ toolId: sourceToolId, file: outFile });
+      setWorkflowRun((prev) => {
+        if (!prev) return null;
+        const activeStep = prev.workflow.steps[prev.stepIndex];
+        if (!activeStep || activeStep.toolId !== sourceToolId) return prev;
+        return recordWorkflowStepOutput(prev, outFile);
+      });
     });
   }, []);
 
@@ -611,6 +627,79 @@ export default function App() {
                     </div>
                   </div>
 
+                  {workflowRun && (
+                    <div className="card-paper rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--brand-accent)]/50 bg-[var(--paper-2)]">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--brand-accent)] text-zinc-900">
+                            Step {workflowRun.stepIndex + 1} of {workflowRun.workflow.steps.length}
+                          </span>
+                          <span className="truncate">{workflowRun.workflow.title}</span>
+                        </div>
+                        <div className="text-[11px] opacity-75">
+                          {workflowRun.stepOutputs[workflowRun.stepIndex]
+                            ? `Review output: ${workflowRun.stepOutputs[workflowRun.stepIndex]!.name}`
+                            : workflowRun.currentInput
+                              ? `Input loaded: ${workflowRun.currentInput.name}`
+                              : `Run ${workflowRun.workflow.steps[workflowRun.stepIndex]?.label ?? 'this step'} to generate output`}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {workflowRun.stepIndex > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const prevState = goBackWorkflowStep(workflowRun);
+                              setWorkflowRun(prevState);
+                              const prevTool = ALL_TOOLS.find((t) => t.id === prevState.workflow.steps[prevState.stepIndex]?.toolId);
+                              if (prevTool) openTool(prevTool, prevState.currentInput ?? undefined);
+                            }}
+                            className="btn-paper px-3 py-1.5 rounded-xl text-xs font-semibold"
+                          >
+                            Back
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setWorkflowRun((prev) => (prev ? retryWorkflowStep(prev) : null))}
+                          className="btn-paper px-3 py-1.5 rounded-xl text-xs font-semibold"
+                        >
+                          Retry
+                        </button>
+                        {workflowRun.stepIndex + 1 < workflowRun.workflow.steps.length ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextState = advanceWorkflowStep(workflowRun);
+                              setWorkflowRun(nextState);
+                              const nextTool = ALL_TOOLS.find((t) => t.id === nextState.workflow.steps[nextState.stepIndex]?.toolId);
+                              if (nextTool) openTool(nextTool, nextState.currentInput ?? undefined);
+                            }}
+                            className="btn-primary px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1"
+                          >
+                            <span>Next Step</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setWorkflowRun(null)}
+                            className="btn-primary px-3.5 py-1.5 rounded-xl text-xs font-bold"
+                          >
+                            Finish Workflow
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setWorkflowRun(null)}
+                          className="px-2 py-1.5 rounded-xl text-xs opacity-65 hover:opacity-100"
+                        >
+                          Exit
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className={`tool-workbench surface-paper rounded-2xl ${isWide ? 'p-3 sm:p-4' : 'p-4 sm:p-6'}`}>
                     <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
                   </div>
@@ -681,7 +770,15 @@ export default function App() {
             </div>
           ) : page === 'workflows' ? (
             <div key={settings.motionMode === 'every-page' ? `page-workflows-${navEpoch}` : 'page-workflows'} className="animate-page-in">
-              <WorkflowsPage onOpenTool={(t) => openTool(t)} />
+              <WorkflowsPage
+                onOpenTool={(t) => openTool(t)}
+                onStartWorkflow={(wf: WorkflowDef, file: File | null) => {
+                  const runState = startWorkflowRun(wf, file);
+                  setWorkflowRun(runState);
+                  const firstTool = ALL_TOOLS.find((t) => t.id === wf.steps[0]?.toolId);
+                  if (firstTool) openTool(firstTool, file ?? undefined);
+                }}
+              />
             </div>
           ) : page === 'settings' ? (
             <div key={settings.motionMode === 'every-page' ? `page-settings-${navEpoch}` : 'page-settings'} className="animate-page-in">
