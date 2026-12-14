@@ -472,7 +472,9 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
   if (mode === 'credit-note') {
     const exportCn = async () => {
       const { jsPDF } = await import('jspdf');
+      const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
       const doc = new jsPDF();
+      await ensureUnicodePdfFont(doc);
       doc.setFontSize(22); doc.text('CREDIT NOTE', 20, 28);
       doc.setFontSize(12);
       doc.text(`Credit Note #: ${cnNum}`, 20, 44);
@@ -493,7 +495,9 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
   // Markdown -> PDF
   const exportMdPdf = async () => {
     const { jsPDF } = await import('jspdf');
+    const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
     const doc = new jsPDF();
+    await ensureUnicodePdfFont(doc);
     const cleanLines = textA.replace(/[#*`]/g, '').split('\n');
     doc.setFontSize(12);
     doc.text(cleanLines, 20, 24);

@@ -27,6 +27,7 @@ export async function convertSheetsToPdf(
   options: ExcelToPdfOptions,
 ): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
+  const { ensureUnicodePdfFont } = await import('./pdfUnicodeFont');
   const doc = new jsPDF({
     orientation: options.orientation,
     unit: 'pt',
@@ -35,6 +36,7 @@ export async function convertSheetsToPdf(
 
   if (options.engine === 'vector') {
     const autoTable = (await import('jspdf-autotable')).default;
+    const pdfFont = await ensureUnicodePdfFont(doc);
 
     sheets.forEach((sheet, idx) => {
       if (idx > 0) doc.addPage();
@@ -51,6 +53,7 @@ export async function convertSheetsToPdf(
 
       let startY = 36;
       if (options.includeSheetTitle) {
+        doc.setFont(pdfFont, 'bold');
         doc.setFontSize(12);
         doc.setTextColor(30, 41, 59);
         doc.text(sheet.name, 32, 28);
@@ -64,11 +67,13 @@ export async function convertSheetsToPdf(
         theme: options.theme,
         margin: { top: 32, right: 28, bottom: 32, left: 28 },
         styles: {
+          font: pdfFont,
           fontSize: maxCols > 8 ? 7 : 8.5,
           cellPadding: 4,
           overflow: 'linebreak',
         },
         headStyles: {
+          font: pdfFont,
           fillColor: [79, 70, 229],
           textColor: 255,
           fontStyle: 'bold',

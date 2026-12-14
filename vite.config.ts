@@ -90,7 +90,7 @@ export default defineConfig({
       injectRegister: null,
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,ttf}'],
         globIgnores: ['ffmpeg/**', 'tesseract/**', 'qpdf/**'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',

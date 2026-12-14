@@ -140,7 +140,9 @@ export default function ExtractorFontTools({ mode }: { mode: ExtractorFontMode }
   // Expense Report PDF
   const exportExpense = async () => {
     const { jsPDF } = await import('jspdf');
+    const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
     const doc = new jsPDF();
+    await ensureUnicodePdfFont(doc);
     doc.setFontSize(18); doc.text(expTitle, 20, 26);
     doc.setFontSize(11);
     let y = 44;

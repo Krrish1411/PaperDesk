@@ -138,7 +138,9 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
   if (mode === 'resume') {
     const exportCv = async () => {
       const { jsPDF } = await import('jspdf');
+      const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
       const doc = new jsPDF();
+      await ensureUnicodePdfFont(doc);
       doc.setFontSize(22); doc.text(cvName, 20, 28);
       doc.setFontSize(13); doc.setTextColor(79, 70, 229); doc.text(cvRole, 20, 38);
       doc.setFontSize(11); doc.setTextColor(40); doc.text(doc.splitTextToSize(cvSummary, 170), 20, 54);

@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { ensureUnicodePdfFont } from '../lib/pdfUnicodeFont';
 import { loadMyDetails } from '../lib/myDetailsStore';
 import {
   addDocumentRecord,
@@ -31,7 +32,7 @@ interface LineItem {
   price: number;
 }
 
-interface InvoiceState {
+export interface InvoiceState {
   docNo: string;
   date: string;
   dueDate: string;
@@ -66,7 +67,7 @@ const CURRENCIES: Record<string, string> = {
   AUD: 'A$',
 };
 
-function defaultState(docType: BusinessDocType): InvoiceState {
+export function defaultState(docType: BusinessDocType): InvoiceState {
   const my = loadMyDetails();
   const today = new Date().toISOString().slice(0, 10);
   const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
@@ -120,6 +121,180 @@ function defaultState(docType: BusinessDocType): InvoiceState {
       { id: '2', description: 'Design & Documentation', qty: 1, price: 10000 },
     ],
   };
+}
+
+function getDocTitle(docType: BusinessDocType): string {
+  return docType === 'quote'
+    ? 'QUOTE / ESTIMATE'
+    : docType === 'credit-note'
+      ? 'CREDIT NOTE'
+      : docType === 'receipt'
+        ? 'PAYMENT RECEIPT'
+        : docType === 'packing-slip'
+          ? 'PACKING SLIP'
+          : 'INVOICE';
+}
+
+function computeInvoiceTotals(state: InvoiceState) {
+  const subtotal = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
+  const discountAmt = subtotal * ((Number(state.discountRate) || 0) / 100);
+  const taxable = Math.max(0, subtotal - discountAmt);
+  const taxAmt = taxable * ((Number(state.taxRate) || 0) / 100);
+  return { subtotal, discountAmt, taxAmt, total: taxable + taxAmt };
+}
+
+export async function buildInvoicePdfBytes(state: InvoiceState, docType: BusinessDocType): Promise<Uint8Array> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({
+    unit: 'pt',
+    format: state.paper === 'a4' ? 'a4' : 'letter',
+  });
+  const pdfFont = await ensureUnicodePdfFont(doc);
+  const docTitle = getDocTitle(docType);
+  const sym = CURRENCIES[state.currency] ?? '$';
+  const fmt = (n: number) =>
+    `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const { subtotal, discountAmt, taxAmt, total } = computeInvoiceTotals(state);
+
+  const pw = doc.internal.pageSize.getWidth();
+  let y = 48;
+
+  if (state.template === 'modern') {
+    doc.setFillColor(state.accent);
+    doc.rect(0, 0, pw, 12, 'F');
+  }
+
+  if (state.logoDataUrl) {
+    try {
+      doc.addImage(state.logoDataUrl, 'PNG', 44, y - 6, 48, 48);
+    } catch {
+      // skip unsupported logo format
+    }
+  }
+
+  doc.setFont(pdfFont, 'bold');
+  doc.setFontSize(26);
+  doc.setTextColor('#18181b');
+  doc.text(docTitle, state.logoDataUrl ? 104 : 44, y + 22);
+
+  // From block (right aligned)
+  doc.setFontSize(10);
+  doc.text(state.fromName, pw - 44, y, { align: 'right' });
+  doc.setFont(pdfFont, 'normal');
+  doc.setTextColor('#52525b');
+  const fromLines = state.fromAddress.split('\n');
+  fromLines.forEach((line, i) => doc.text(line, pw - 44, y + 14 + i * 13, { align: 'right' }));
+
+  y += 72;
+  doc.setDrawColor('#18181b');
+  doc.setLineWidth(state.template === 'minimal' ? 0.6 : 1.5);
+  doc.line(44, y, pw - 44, y);
+  y += 22;
+
+  // Bill To & Meta
+  doc.setFont(pdfFont, 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor('#71717a');
+  doc.text('BILL TO', 44, y);
+  doc.text(`${docTitle} NO.`, pw - 160, y, { align: 'right' });
+  doc.setTextColor('#18181b');
+  doc.text(state.docNo, pw - 44, y, { align: 'right' });
+
+  doc.setFontSize(11);
+  doc.text(state.toName, 44, y + 16);
+  doc.setFont(pdfFont, 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor('#52525b');
+  state.toAddress.split('\n').forEach((line, i) => doc.text(line, 44, y + 30 + i * 13));
+
+  doc.text(`DATE: ${state.date}`, pw - 44, y + 16, { align: 'right' });
+  doc.text(`DUE DATE: ${state.dueDate}`, pw - 44, y + 30, { align: 'right' });
+  if (state.poNumber) doc.text(`PO / REF: ${state.poNumber}`, pw - 44, y + 44, { align: 'right' });
+
+  y += 86;
+
+  // Table header
+  if (state.template === 'classic') {
+    doc.setFillColor('#111827');
+    doc.rect(44, y, pw - 88, 24, 'F');
+    doc.setTextColor('#ffffff');
+  } else {
+    doc.setFillColor('#f4f4f5');
+    doc.rect(44, y, pw - 88, 24, 'F');
+    doc.setTextColor('#18181b');
+  }
+  doc.setFont(pdfFont, 'bold');
+  doc.setFontSize(9);
+  doc.text('DESCRIPTION', 54, y + 16);
+  doc.text(state.qtyLabel.toUpperCase(), pw - 205, y + 16, { align: 'right' });
+  doc.text('PRICE', pw - 130, y + 16, { align: 'right' });
+  doc.text('AMOUNT', pw - 54, y + 16, { align: 'right' });
+  y += 28;
+
+  doc.setFont(pdfFont, 'normal');
+  doc.setTextColor('#18181b');
+  state.items.forEach((it) => {
+    const amt = (Number(it.qty) || 0) * (Number(it.price) || 0);
+    doc.text(it.description || '—', 54, y + 14);
+    doc.text(String(it.qty), pw - 205, y + 14, { align: 'right' });
+    doc.text(fmt(Number(it.price) || 0), pw - 130, y + 14, { align: 'right' });
+    doc.setFont(pdfFont, 'bold');
+    doc.text(fmt(amt), pw - 54, y + 14, { align: 'right' });
+    doc.setFont(pdfFont, 'normal');
+    doc.setDrawColor('#e4e4e7');
+    doc.setLineWidth(0.6);
+    doc.line(44, y + 22, pw - 44, y + 22);
+    y += 26;
+  });
+
+  y += 14;
+  const sumX = pw - 220;
+  doc.setFontSize(10);
+  doc.text('Subtotal', sumX, y);
+  doc.text(fmt(subtotal), pw - 54, y, { align: 'right' });
+  y += 18;
+  if (state.discountRate > 0) {
+    doc.text(`Discount (${state.discountRate}%)`, sumX, y);
+    doc.text(`-${fmt(discountAmt)}`, pw - 54, y, { align: 'right' });
+    y += 18;
+  }
+  doc.text(`Tax (${state.taxRate}%)`, sumX, y);
+  doc.text(fmt(taxAmt), pw - 54, y, { align: 'right' });
+  y += 12;
+
+  doc.setFillColor(state.accent);
+  doc.rect(sumX - 10, y, 186, 26, 'F');
+  doc.setDrawColor('#18181b');
+  doc.rect(sumX - 10, y, 186, 26, 'S');
+  doc.setFont(pdfFont, 'bold');
+  doc.setFontSize(11);
+  doc.text('Total', sumX, y + 17);
+  doc.text(fmt(total), pw - 54, y + 17, { align: 'right' });
+  y += 52;
+
+  const footBlocks = [
+    ['PAYMENT DETAILS', state.paymentDetails],
+    ['NOTES', state.notes],
+    ['TERMS', state.terms],
+  ] as const;
+  footBlocks.forEach(([title, body]) => {
+    if (!body.trim()) return;
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor('#71717a');
+    doc.text(title, 44, y);
+    y += 13;
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor('#27272a');
+    body.split('\n').forEach((line) => {
+      doc.text(line, 44, y);
+      y += 13;
+    });
+    y += 10;
+  });
+
+  return new Uint8Array(doc.output('arraybuffer'));
 }
 
 export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: BusinessDocType }) {
@@ -245,150 +420,8 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
   };
 
   const exportPdf = async () => {
-    const { jsPDF } = await import('jspdf');
-    const doc = new jsPDF({
-      unit: 'pt',
-      format: state.paper === 'a4' ? 'a4' : 'letter',
-    });
-    const pw = doc.internal.pageSize.getWidth();
-    let y = 48;
-
-    if (state.template === 'modern') {
-      doc.setFillColor(state.accent);
-      doc.rect(0, 0, pw, 12, 'F');
-    }
-
-    if (state.logoDataUrl) {
-      try {
-        doc.addImage(state.logoDataUrl, 'PNG', 44, y - 6, 48, 48);
-      } catch {
-        // skip unsupported logo format
-      }
-    }
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(26);
-    doc.setTextColor('#18181b');
-    doc.text(docTitle, state.logoDataUrl ? 104 : 44, y + 22);
-
-    // From block (right aligned)
-    doc.setFontSize(10);
-    doc.text(state.fromName, pw - 44, y, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor('#52525b');
-    const fromLines = state.fromAddress.split('\n');
-    fromLines.forEach((line, i) => doc.text(line, pw - 44, y + 14 + i * 13, { align: 'right' }));
-
-    y += 72;
-    doc.setDrawColor('#18181b');
-    doc.setLineWidth(state.template === 'minimal' ? 0.6 : 1.5);
-    doc.line(44, y, pw - 44, y);
-    y += 22;
-
-    // Bill To & Meta
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor('#71717a');
-    doc.text('BILL TO', 44, y);
-    doc.text(`${docTitle} NO.`, pw - 160, y, { align: 'right' });
-    doc.setTextColor('#18181b');
-    doc.text(state.docNo, pw - 44, y, { align: 'right' });
-
-    doc.setFontSize(11);
-    doc.text(state.toName, 44, y + 16);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor('#52525b');
-    state.toAddress.split('\n').forEach((line, i) => doc.text(line, 44, y + 30 + i * 13));
-
-    doc.text(`DATE: ${state.date}`, pw - 44, y + 16, { align: 'right' });
-    doc.text(`DUE DATE: ${state.dueDate}`, pw - 44, y + 30, { align: 'right' });
-    if (state.poNumber) doc.text(`PO / REF: ${state.poNumber}`, pw - 44, y + 44, { align: 'right' });
-
-    y += 86;
-
-    // Table header
-    if (state.template === 'classic') {
-      doc.setFillColor('#111827');
-      doc.rect(44, y, pw - 88, 24, 'F');
-      doc.setTextColor('#ffffff');
-    } else {
-      doc.setFillColor('#f4f4f5');
-      doc.rect(44, y, pw - 88, 24, 'F');
-      doc.setTextColor('#18181b');
-    }
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text('DESCRIPTION', 54, y + 16);
-    doc.text(state.qtyLabel.toUpperCase(), pw - 205, y + 16, { align: 'right' });
-    doc.text('PRICE', pw - 130, y + 16, { align: 'right' });
-    doc.text('AMOUNT', pw - 54, y + 16, { align: 'right' });
-    y += 28;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor('#18181b');
-    state.items.forEach((it) => {
-      const amt = (Number(it.qty) || 0) * (Number(it.price) || 0);
-      doc.text(it.description || '—', 54, y + 14);
-      doc.text(String(it.qty), pw - 205, y + 14, { align: 'right' });
-      doc.text(fmt(Number(it.price) || 0), pw - 130, y + 14, { align: 'right' });
-      doc.setFont('helvetica', 'bold');
-      doc.text(fmt(amt), pw - 54, y + 14, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      doc.setDrawColor('#e4e4e7');
-      doc.setLineWidth(0.6);
-      doc.line(44, y + 22, pw - 44, y + 22);
-      y += 26;
-    });
-
-    y += 14;
-    const sumX = pw - 220;
-    doc.setFontSize(10);
-    doc.text('Subtotal', sumX, y);
-    doc.text(fmt(subtotal), pw - 54, y, { align: 'right' });
-    y += 18;
-    if (state.discountRate > 0) {
-      doc.text(`Discount (${state.discountRate}%)`, sumX, y);
-      doc.text(`-${fmt(discountAmt)}`, pw - 54, y, { align: 'right' });
-      y += 18;
-    }
-    doc.text(`Tax (${state.taxRate}%)`, sumX, y);
-    doc.text(fmt(taxAmt), pw - 54, y, { align: 'right' });
-    y += 12;
-
-    doc.setFillColor(state.accent);
-    doc.rect(sumX - 10, y, 186, 26, 'F');
-    doc.setDrawColor('#18181b');
-    doc.rect(sumX - 10, y, 186, 26, 'S');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.text('Total', sumX, y + 17);
-    doc.text(fmt(total), pw - 54, y + 17, { align: 'right' });
-    y += 52;
-
-    const footBlocks = [
-      ['PAYMENT DETAILS', state.paymentDetails],
-      ['NOTES', state.notes],
-      ['TERMS', state.terms],
-    ] as const;
-    footBlocks.forEach(([title, body]) => {
-      if (!body.trim()) return;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.setTextColor('#71717a');
-      doc.text(title, 44, y);
-      y += 13;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor('#27272a');
-      body.split('\n').forEach((line) => {
-        doc.text(line, 44, y);
-        y += 13;
-      });
-      y += 10;
-    });
-
-    triggerDownload(doc.output('blob'), `${state.docNo || docType}.pdf`);
+    const bytes = await buildInvoicePdfBytes(state, docType);
+    triggerDownload(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), `${state.docNo || docTitle}.pdf`);
   };
 
   return (

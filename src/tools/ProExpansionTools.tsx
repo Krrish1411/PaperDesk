@@ -389,7 +389,9 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   if (mode === 'quote-po') {
     const savePdf = async () => {
       const { jsPDF } = await import('jspdf');
+      const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
       const doc = new jsPDF();
+      await ensureUnicodePdfFont(doc);
       doc.setFontSize(20); doc.text(docTitle, 20, 28);
       doc.setFontSize(12); doc.text(`Client / Vendor: ${docClient}`, 20, 44);
       doc.text(`Total Amount: $${docTotal}`, 20, 56);

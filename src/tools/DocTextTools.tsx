@@ -208,7 +208,9 @@ export default function DocTextTools({
 
   const exportInvoicePdf = async () => {
     const { jsPDF } = await import('jspdf');
+    const { ensureUnicodePdfFont } = await import('../lib/pdfUnicodeFont');
     const doc = new jsPDF();
+    await ensureUnicodePdfFont(doc);
     doc.setFontSize(22);
     doc.text('INVOICE', 20, 28);
     doc.setFontSize(11);
