@@ -34,15 +34,12 @@ const CAT_CSS: Record<string, string> = new Proxy(
   { get: (_t, prop: string) => getCategoryColor(prop) },
 );
 
-const COMMON_TASKS = [
-  { label: 'Turn a scanned PDF into Excel', toolId: 'pdf-to-excel' },
-  { label: 'Edit an Excel sheet or Word doc', toolId: 'office-studio' },
-  { label: 'Split or extract PDF pages visually', toolId: 'pdf-split' },
-  { label: 'Sign & watermark a contract PDF', toolId: 'pdf-sign' },
-  { label: 'Strip GPS & EXIF from photos', toolId: 'exif-stripper' },
-  { label: 'Extract emails from pasted text', toolId: 'extract-emails' },
-  { label: 'Split an animated GIF into PNGs', toolId: 'gif-frames' },
-  { label: 'Encrypt a sensitive file with AES-256', toolId: 'file-encrypt' },
+export const COMMON_TASKS = [
+  { label: 'Merge or Split PDFs', toolId: 'pdf-merge' },
+  { label: 'PDF to Excel (OCR)', toolId: 'pdf-to-excel' },
+  { label: 'Edit Excel or Word (Alpha)', toolId: 'office-studio' },
+  { label: 'Compress or Resize Image', toolId: 'image-compress-resize' },
+  { label: 'Create Invoice / Quote PDF', toolId: 'invoice-gen' },
 ];
 
 const HERO_LINE_1 = 'Everything you need,';
@@ -92,15 +89,6 @@ export function LandingPage({
     typedCount > HERO_LINE_1.length
       ? HERO_LINE_2.slice(0, typedCount - HERO_LINE_1.length)
       : '';
-
-  const quickActions = [
-    { label: 'Office Studio (Alpha)', id: 'office-studio' },
-    { label: 'PDF → Excel (OCR)', id: 'pdf-to-excel' },
-    { label: 'Excel → PDF', id: 'excel-to-pdf' },
-    { label: 'PDF Split', id: 'pdf-split' },
-    { label: 'PDF Merge', id: 'pdf-merge' },
-    { label: 'Image Compress', id: 'image-compress-resize' },
-  ];
 
   return (
     <div className="space-y-14 pb-10">
@@ -218,32 +206,41 @@ export function LandingPage({
         </label>
       </section>
 
-      {/* 2. Quick Actions (Every Pill Randomly Staggered + Scroll Reveal) */}
+      {/* 2. Common Tasks (4-5 clean quick tasks right below the drop box) */}
       <ScrollReveal direction="up">
         <section className="space-y-3">
-          <h2
-            style={getAssembleStyle('h2-quick', 180, 160)}
-            className={`${getAssembleClass('h2-quick')} text-[22px] font-extrabold tracking-[-0.03em]`}
-          >
-            Quick actions
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2
+              style={getAssembleStyle('h2-tasks', 220, 160)}
+              className={`${getAssembleClass('h2-tasks')} text-[20px] font-extrabold tracking-[-0.03em]`}
+            >
+              Common tasks
+            </h2>
+            <button
+              onClick={onGoToDirectory}
+              style={getAssembleStyle('tasks-all-btn', 240, 160)}
+              className={`${getAssembleClass('tasks-all-btn')} btn-paper px-3.5 py-1.5 rounded-xl bg-[var(--surface)] text-xs font-semibold text-[var(--brand-accent)] inline-flex items-center gap-1`}
+            >
+              Browse all {liveCount} tools <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2.5">
-            {quickActions.map((qa) => {
-              const tool = findTool(qa.id);
-              if (!tool) return null;
-              const col = CAT_CSS[tool.category] ?? 'var(--cat-blue)';
+            {COMMON_TASKS.map((task) => {
+              const t = findTool(task.toolId);
+              if (!t) return null;
+              const col = CAT_CSS[t.category] ?? 'var(--cat-blue)';
               return (
                 <button
-                  key={qa.id}
-                  onClick={() => onOpenTool(tool)}
-                  style={getAssembleStyle(`qa-${qa.id}`, 180, 420)}
-                  className={`${getAssembleClass(`qa-${qa.id}`)} btn-paper inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold`}
+                  key={task.label}
+                  onClick={() => onOpenTool(t)}
+                  style={getAssembleStyle(`task-${task.toolId}`, 240, 420)}
+                  className={`${getAssembleClass(`task-${task.toolId}`)} btn-paper inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--surface)] text-xs font-semibold`}
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-black/15"
                     style={{ backgroundColor: col }}
                   />
-                  {qa.label}
+                  {task.label}
                 </button>
               );
             })}
@@ -373,44 +370,6 @@ export function LandingPage({
         </ScrollReveal>
       )}
 
-      {/* 5. Common Tasks (Each Task Box Assembles + Scroll Reveal) */}
-      <ScrollReveal direction="up">
-        <section className="space-y-4 pt-4 border-t border-[var(--edge)]">
-          <div className="flex items-center justify-between">
-            <h2
-              style={getAssembleStyle('h2-tasks', 340, 160)}
-              className={`${getAssembleClass('h2-tasks')} text-[22px] font-extrabold tracking-[-0.03em]`}
-            >
-              Common tasks
-            </h2>
-            <button
-              onClick={onGoToDirectory}
-              style={getAssembleStyle('tasks-all-btn', 380, 160)}
-              className={`${getAssembleClass('tasks-all-btn')} btn-paper px-3.5 py-1.5 rounded-xl bg-[var(--surface)] text-xs font-semibold text-[var(--brand-accent)] inline-flex items-center gap-1`}
-            >
-              Browse all {liveCount} tools <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {COMMON_TASKS.map((task) => {
-              const t = findTool(task.toolId);
-              if (!t) return null;
-              return (
-                <button
-                  key={task.label}
-                  onClick={() => onOpenTool(t)}
-                  style={getAssembleStyle(`task-${task.toolId}`, 320, 420)}
-                  className={`${getAssembleClass(`task-${task.toolId}`)} card-paper px-4 py-3 text-left flex items-center justify-between gap-2 text-xs font-semibold`}
-                >
-                  <span className="truncate">{task.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-45 shrink-0" />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      </ScrollReveal>
     </div>
   );
 }

@@ -531,10 +531,10 @@ export default function App() {
         />
 
         <main
-          className={`flex-1 min-w-0 ${
+          className={`flex-1 min-w-0 pb-24 ${
             activeTool && (toolWideOverride !== null ? toolWideOverride : WIDE_TOOL_IDS.has(activeTool.id))
-              ? 'px-3 sm:px-5 py-4'
-              : 'px-4 sm:px-7 lg:px-10 py-7'
+              ? 'px-3 sm:px-5 pt-4'
+              : 'px-4 sm:px-7 lg:px-10 pt-7'
           }`}
         >
           {activeTool ? (

@@ -25,7 +25,17 @@ export function ToolGuideSection({ tool }: { tool: ToolDefinition }) {
         ];
 
   return (
-    <section className="pt-8 mt-6 border-t border-[var(--edge)] space-y-6">
+    <details className="pt-6 mt-6 border-t border-[var(--edge)] group">
+      <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-3 py-2 text-sm font-bold text-[var(--ink-2)] hover:text-[var(--ink)]">
+        <span>How to use {tool.name} online, with no upload</span>
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)] group-open:hidden">
+          Show guide
+        </span>
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)] hidden group-open:inline">
+          Hide guide
+        </span>
+      </summary>
+      <div className="space-y-6 pt-4">
       <div className="space-y-2 max-w-3xl">
         <div className="text-xs font-semibold text-[var(--ink-3)]">
           {catLabel} · Free · No upload · No sign-up
@@ -79,6 +89,7 @@ export function ToolGuideSection({ tool }: { tool: ToolDefinition }) {
           ))}
         </div>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

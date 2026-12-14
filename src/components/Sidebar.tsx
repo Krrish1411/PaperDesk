@@ -19,6 +19,21 @@ import { DynamicIcon } from './DynamicIcon';
 
 export type PageView = 'home' | 'intro' | 'tools' | 'workflows' | 'settings' | 'privacy';
 
+export interface SidebarGroup {
+  id: string;
+  label: string;
+  icon: string;
+  categories: ToolCategory[];
+}
+
+export const SIDEBAR_GROUPS: SidebarGroup[] = [
+  { id: 'pdf', label: 'PDF', icon: 'FileText', categories: ['pdf'] },
+  { id: 'sheets-docs', label: 'Sheets & Docs', icon: 'FileSpreadsheet', categories: ['office', 'spreadsheet', 'document'] },
+  { id: 'images-media', label: 'Images & Media', icon: 'Image', categories: ['image', 'media', 'design'] },
+  { id: 'business', label: 'Business', icon: 'Briefcase', categories: ['business', 'social'] },
+  { id: 'more', label: 'More', icon: 'Grid2x2', categories: ['calculator', 'developer', 'security', 'files', 'utilities'] },
+];
+
 interface SidebarProps {
   page: PageView;
   activeTool: ToolDefinition | null;
@@ -136,24 +151,29 @@ export function Sidebar({
               <div className="px-3 text-[11px] font-bold uppercase tracking-wider opacity-50 shrink-0">
                 Tools
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1 py-1">
-                {CATEGORIES.map((cat) => {
-                  const catTools = liveTools.filter((t) => t.category === cat.id);
-                  const count = catTools.length;
-                  const active = !activeTool && page === 'tools' && selectedCategory === cat.id;
-                  const dot = getCategoryColor(cat.id);
+              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5 py-1">
+                {SIDEBAR_GROUPS.map((grp) => {
+                  const groupCats = CATEGORIES.filter((c) => grp.categories.includes(c.id));
+                  const groupTools = liveTools.filter((t) => grp.categories.includes(t.category));
+                  const count = groupTools.length;
+                  const active =
+                    !activeTool &&
+                    page === 'tools' &&
+                    selectedCategory !== 'all' &&
+                    grp.categories.includes(selectedCategory);
+                  const dot = getCategoryColor(grp.categories[0]);
                   return (
-                    <div key={cat.id} className="space-y-1">
+                    <div key={grp.id} className="space-y-1">
                       <button
                         onClick={() => {
-                          onSelectCategory(cat.id);
+                          onSelectCategory(grp.categories[0]);
                           if (isDrawer) onCloseMobile();
                         }}
                         style={{
-                          ...getAssembleStyle(`sidecat-${cat.id}`, 140, 420),
+                          ...getAssembleStyle(`sidegrp-${grp.id}`, 140, 420),
                           ...(active ? { backgroundColor: `color-mix(in srgb, ${dot} 22%, var(--surface))` } : {}),
                         }}
-                        className={`${getAssembleClass(`sidecat-${cat.id}`)} w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] transition ${
+                        className={`${getAssembleClass(`sidegrp-${grp.id}`)} w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] transition ${
                           active
                             ? 'border border-[var(--edge-strong)] shadow-xs font-bold text-[var(--ink)]'
                             : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5 font-medium'
@@ -164,9 +184,9 @@ export function Sidebar({
                             className="w-6 h-6 rounded-lg shrink-0 border border-black/20 text-zinc-950 flex items-center justify-center shadow-2xs"
                             style={{ backgroundColor: dot }}
                           >
-                            <DynamicIcon name={cat.icon} className="w-3.5 h-3.5" />
+                            <DynamicIcon name={grp.icon} className="w-3.5 h-3.5" />
                           </span>
-                          <span className="truncate">{cat.label}</span>
+                          <span className="truncate">{grp.label}</span>
                         </span>
                         <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-mono text-[var(--ink-3)]">
                           <span>{count}</span>
@@ -174,24 +194,42 @@ export function Sidebar({
                         </span>
                       </button>
 
-                      {active && onOpenTool && (
+                      {active && (
                         <div className="ml-5 pl-3 border-l border-[var(--edge-strong)] space-y-0.5 py-0.5">
-                          {catTools.slice(0, 3).map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => {
-                                onOpenTool(t);
-                                if (isDrawer) onCloseMobile();
-                              }}
-                              className="w-full text-left px-2 py-1 rounded-lg text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5 truncate transition"
-                            >
-                              {t.name}
-                            </button>
-                          ))}
-                          <div className="px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-3)]">
-                            All {count} tools
-                          </div>
+                          {groupCats.length > 1 ? (
+                            groupCats.map((cat) => (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  onSelectCategory(cat.id);
+                                  if (isDrawer) onCloseMobile();
+                                }}
+                                className={`w-full text-left px-2 py-1 rounded-lg text-[12px] truncate transition ${
+                                  selectedCategory === cat.id
+                                    ? 'font-bold text-[var(--ink)] bg-black/5 dark:bg-white/5'
+                                    : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5'
+                                }`}
+                              >
+                                {cat.label}
+                              </button>
+                            ))
+                          ) : (
+                            onOpenTool &&
+                            groupTools.slice(0, 4).map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => {
+                                  onOpenTool(t);
+                                  if (isDrawer) onCloseMobile();
+                                }}
+                                className="w-full text-left px-2 py-1 rounded-lg text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5 truncate transition"
+                              >
+                                {t.name}
+                              </button>
+                            ))
+                          )}
                         </div>
                       )}
                     </div>

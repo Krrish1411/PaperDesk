@@ -30,10 +30,10 @@ export function FileTrayBar({ onSendFileToTool, activeToolId }: FileTrayBarProps
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none flex justify-center px-2 sm:px-4 pb-2"
+      className="fixed bottom-3 right-3 sm:right-5 left-auto z-40 pointer-events-none flex justify-end w-[calc(100%-1.5rem)] md:w-auto md:min-w-[360px] md:max-w-lg"
       aria-label="File Tray"
     >
-      <div className="pointer-events-auto w-full max-w-4xl rounded-t-2xl rounded-b-xl border border-[var(--edge-strong)] bg-[var(--surface)] shadow-xl transition-transform duration-200 ease-out">
+      <div className="pointer-events-auto w-full rounded-2xl border border-[var(--edge-strong)] bg-[var(--surface)] shadow-xl transition-transform duration-200 ease-out">
         {/* Collapsed bar */}
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <button
