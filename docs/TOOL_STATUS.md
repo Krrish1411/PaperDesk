@@ -1,35 +1,214 @@
-# PaperDesk Tool Status Audit (Phase 1)
+# PaperDesk Tool Status Audit (T0–T13)
 
-This document records the honest verification status of every tool family after Phase 1 fixes.
+Automated verification across **29 Vitest files (93 tests)** and `npm run build` (`tsc -b`, `check-catalog.mjs`, `vite build`, `prerender-seo.mjs`).
+Browser UI rendering is marked `not verified in browser` (no browser automation installed per plan rules).
 
-**Environment note:** Chromium / Playwright are not installed in this build environment, so end-to-end interactive browser clicks and live `ffmpeg.wasm` / `tesseract.js` WebWorker execution in a real browser tab were **not** executed here. Automated evidence comes from:
-- `npm test` (14 test files, 38 tests — including fixture-based output tests and SSR mount audit)
-- `npm run build` (`tsc -b`, `scripts/check-catalog.mjs`, `vite build`, Workbox SW generation)
-
-Status legend:
-- **Working**: Verified with real fixture/output tests.
-- **Partial**: Core logic works with documented limitations (badged `Beta` where applicable).
-- **Broken**: Known failing behavior (none left from Phase 1 list).
-- **Untested**: Mounts cleanly in SSR audit and builds without errors, but has not been run end-to-end with sample input in a real browser yet.
-
-| Tool / Preset Family | Status | Evidence & Notes |
-|---|---|---|
-| PDF Verify & Sign (`pdf-verify-sign`) | **Partial** (`Beta`) | No cryptographic PKCS#7 verification; reports `"Signature present, not verified"` and adds visual annotation stamp only. Verified by `tests/phase1-pdf-verify.test.ts` (3 tests). |
-| PDF Protect (`pdf-protect`) & Unlock (`pdf-unlock`) | **Working** | Real AES-256 PDF output via `qpdf-wasm` (safe flag syntax for dash-prefixed passwords). Tested with 10 MB incompressible PDF and `pdftotext` round-trip. Verified by `tests/phase1-pdf-protect.test.ts` and `tests/phase1-fixtures.test.ts`. |
-| PDF Flatten (`pdf-flatten`) | **Working** | Reports `"No form fields found in this PDF."` when empty instead of fake download. Verified by `tests/phase1-pdf-flatten.test.ts`. |
-| PDF Compress (`pdf-compress`) | **Working** | Recompresses embedded image/Flate streams only; preserves selectable text layer (`pdfjs-dist`); keeps original if output is not smaller. Verified by `tests/phase1-pdf-compress.test.ts`. |
-| PDF Redact (`pdf-redact`) & Studio Redact | **Working** | Character-level bounding boxes including split text items, live preview, warnings on 0 matches & scanned pages, rasterizes redacted pages so text is non-extractable. Verified by `tests/phase1-pdf-redact.test.ts`. |
-| PDF Merge / Split / Rotate (`pdf-merge`, `pdf-split`, `pdf-rotate`) | **Working** | Fixture test merges 2 PDFs, rotates page 2 by 90°, splits page 2 cleanly. Verified by `tests/phase1-fixtures.test.ts`. |
-| PDF to Excel / OCR (`pdf-to-excel`, `image-ocr`) | **Untested** | Self-hosted `tesseract.js` worker/core/lang paths (`eng`, `hin`, `spa`, `fra`, `deu`) copied to `dist/tesseract/`. Path test in `tests/phase1-offline-cdn.test.ts`; live browser OCR execution not yet tested. |
-| Other PDF tools (watermark, numbering, crop, extract, metadata, etc.) | **Untested** | Pass SSR mount audit (`tests/all-tools.test.ts`) and build; interactive sample runs pending browser availability. |
-| SVG Viewer / Office Studio / Markdown / KaTeX HTML sinks | **Working** | Sanitized with DOMPurify (`src/lib/sanitize.ts`) and SVG rendered via `<img>` data URI instead of `dangerouslySetInnerHTML`. Verified with `onerror`/`<script>` payloads in `tests/phase1-xss.test.ts` (jsdom) and `tests/phase1-fixtures.test.ts`. |
-| HEIC / AVIF to JPG / PNG (`heic-to-jpg`) | **Working** | Lazy-loaded `libheif-js/wasm-bundle` decodes real `.heic` fixture (`tests/fixtures/sample.heic`, 64×48) to accurate RGBA pixels; JPG/PNG format & quality selectors. Verified by `tests/phase1-image.test.ts`. |
-| Plain Background Remover (`bg-remover`) | **Partial** | Renamed from "Background Remover"; explicitly warns it only keys out the top-left corner pixel color; live tolerance slider reprocessing added. Verified by `tests/phase1-image.test.ts`. |
-| Image tools (resize, crop, convert, palette, watermark, censor, collage, favicon, barcode, QR scan, meme) | **Untested** | Pass SSR mount audit and build; interactive canvas exports pending browser verification. |
-| Video Compress / Trim / Convert / Mute / Extract Audio (`MediaStudioTools`) | **Partial** | Uses lazy single-threaded `@ffmpeg/ffmpeg` + `@ffmpeg/core` (`dist/ffmpeg/`, no COOP/COEP headers). Preserves audio, never silently shrinks resolution, shows output size/resolution and warns if output >= input before download. Arg builders & size summary verified by `tests/phase1-video.test.ts`; live in-browser WASM transcoding not yet tested. |
-| Video Editor (`video-editor`) | **Partial** | Export now attaches clip audio track via `captureStream()` when not muted. Live browser export not yet tested. |
-| Audio Trim / Convert / Merge / Screen & Voice Rec / Subtitles | **Untested** | Pass SSR mount audit and build; WebAudio/MediaRecorder flows require live browser testing. |
-| Spreadsheet & CSV Studio (`xlsx`, `papaparse`) | **Working** | Upgraded to SheetJS `xlsx@0.20.3` bundled at build time. Multi-sheet XLSX and CSV round-trip verified by `tests/phase1-fixtures.test.ts` and `tests/phase1-deps.test.ts`. |
-| Encryption & Hashing (AES-256-GCM, SHA-256) | **Working** | Web Crypto AES-GCM round-trip and SHA-256 known vector verified by `tests/phase1-fixtures.test.ts`. |
-| Offline PWA & Self-hosted Fonts | **Partial** | Google Fonts CDN removed, `@fontsource/*` bundled, Workbox SW (`dist/sw.js`, 239 precached entries) and `OfflineEnginesCard` added. Offline browser reload test not yet run in headless Chromium. |
-| Declarative Batch Tools / Calculators / Converters / Generators / Dev Utilities | **Untested** | All pass SSR mount audit (`tests/all-tools.test.ts`) and `scripts/check-catalog.mjs` (0 unmapped routes, 0 missing icons). Interactive sample checks pending browser availability. |
+| Tool ID | Name | Category | Status | Proving Test(s) & Notes |
+|---|---|---|---|---|
+| `office-studio` | Office File Viewer & Editor (Alpha) | office | **Working** | tests/t2-excel-preserve.test.ts, tests/phase1-xss.test.ts, tests/all-tools.test.ts |
+| `pdf-to-excel` | PDF to Excel (Dual Engine + OCR) | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `excel-to-pdf` | Excel to PDF (Dual Engine) | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-merge` | PDF Merge | pdf | **Working** | tests/phase1-fixtures.test.ts, tests/t5-file-tray-publish.test.ts, tests/t6-send-to-output.test.ts, tests/all-tools.test.ts |
+| `pdf-split` | PDF Split & Extract | pdf | **Working** | tests/phase1-fixtures.test.ts, tests/all-tools.test.ts |
+| `pdf-sign` | PDF Sign & Watermark | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-compress` | PDF Compress | pdf | **Working** | tests/phase1-pdf-compress.test.ts, tests/t5-file-tray-publish.test.ts, tests/all-tools.test.ts |
+| `pdf-rotate-reorder` | PDF Reorder & Rotate | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-page-numbers` | PDF Page Numbers | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-protect` | PDF Password Protect | pdf | **Working** | tests/phase1-pdf-protect.test.ts, tests/all-tools.test.ts |
+| `pdf-unlock` | PDF Unlock | pdf | **Working** | tests/phase1-fixtures.test.ts, tests/all-tools.test.ts |
+| `pdf-to-images` | PDF to Images | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `images-to-pdf` | Images to PDF | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-to-text` | PDF to Text | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-metadata` | PDF Metadata Editor & Stripper | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-crop` | PDF Crop Margins | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-flatten` | PDF Flatten Forms | pdf | **Working** | tests/phase1-pdf-flatten.test.ts, tests/all-tools.test.ts |
+| `pdf-redact` | PDF Redact | pdf | **Working** | tests/phase1-pdf-redact.test.ts, tests/all-tools.test.ts |
+| `pdf-nup` | PDF N-Up Booklet | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pdf-compare` | PDF Visual Compare | pdf | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `xlsx-viewer` | Excel Quick Viewer & Editor | spreadsheet | **Working** | tests/phase1-fixtures.test.ts, tests/phase1-deps.test.ts, tests/all-tools.test.ts |
+| `csv-xlsx-convert` | CSV ↔ Excel Converter | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-json-convert` | CSV ↔ JSON Converter | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `json-yaml-xml` | JSON ↔ YAML / TOML / XML | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-cleaner` | CSV Cleaner & Deduplicator | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-merge-split` | CSV Merge & Row Splitter | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-chart` | CSV / Excel Quick Chart | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `sql-on-csv` | SQL Query on CSV / JSON | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `markdown-table` | Markdown Table Generator | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `html-table-csv` | HTML Table to CSV / Excel | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `json-formatter` | JSON Formatter & Validator | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `json-diff` | JSON Diff & Compare | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `mock-data` | Mock Data Generator (CSV/JSON) | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `base64-file` | Base64 ↔ File / Data URI | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `photo-editor` | Photo Editor | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-compress-resize` | Image Resize, Compress & Convert | image | **Working** | tests/t9-merged-families.test.ts, tests/t4-small-outputs.test.ts, tests/t5-file-tray-publish.test.ts, tests/all-tools.test.ts |
+| `image-crop-rotate` | Image Crop, Rotate & Flip | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `svg-optimizer` | SVG Optimizer & SVG → PNG | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `bg-remover` | Plain Background Remover | image | **Partial** | tests/phase1-image.test.ts (Beta/Limited: keys out top-left corner pixel color only) |
+| `image-watermark` | Batch Image Watermark | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `exif-stripper` | EXIF Viewer & Privacy Stripper | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `color-palette` | Image Color Picker & Palette | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-censor` | Photo Blur & Pixelate Censor | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `screenshot-mockup` | Screenshot Frame Beautifier | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-grid-split` | Image Grid & Carousel Splitter | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-collage` | Image Merge & Sprite Sheet | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `favicon-gen` | Favicon Pack Generator | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `qr-generator` | QR Code Generator | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `qr-scanner` | QR & Barcode Scanner | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `barcode-gen` | Barcode Generator | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-ocr` | Image OCR (Image → Text) | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `heic-to-jpg` | HEIC / AVIF to JPG / PNG | image | **Working** | tests/phase1-image.test.ts, tests/all-tools.test.ts |
+| `meme-maker` | Caption & Meme Editor | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `markdown-editor` | Markdown Editor → HTML / PDF | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `docx-converter` | DOCX Viewer & Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `word-counter` | Word, Char & Reading Time | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `case-converter` | Text Case Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `text-diff` | Text Diff & Compare | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `regex-replace` | Find & Replace (Regex) | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `line-tools` | Dedupe, Sort & Clean Lines | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `lorem-ipsum` | Lorem Ipsum & Placeholder Gen | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `richtext-markdown` | Rich Text ↔ Markdown | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `speech-to-text` | Voice Dictation (Speech → Text) | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `text-to-speech` | Text-to-Speech Reader | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `invoice-gen` | Invoice Generator | business | **Working** | tests/t1-rupee-pdf.test.ts, tests/all-tools.test.ts |
+| `resume-builder` | Minimal Resume / CV Builder | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `scratchpad` | Offline Scratchpad & Snippets | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `typing-test` | Minimal Typing Speed Test | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `video-trim` | Video Trimmer / Cutter | media | **Partial** | tests/phase1-video.test.ts (arg builder tested; live WASM trim not run in Node) |
+| `video-compress` | Video Compressor | media | **Partial** | tests/phase1-video.test.ts (arg builder + size summary tested; live WASM transcode not run in Node) |
+| `video-convert` | Video Format Converter | media | **Partial** | tests/phase1-video.test.ts (arg builder tested; live WASM convert not run in Node) |
+| `video-to-gif` | Video to GIF / Animated WebP | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `extract-audio` | Extract Audio from Video | media | **Partial** | tests/phase1-video.test.ts, tests/t4-small-outputs.test.ts |
+| `video-mute` | Remove Audio from Video | media | **Partial** | tests/phase1-video.test.ts (arg builder tested; live WASM mute not run in Node) |
+| `audio-trim` | Audio Trimmer & Ringtone Maker | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `audio-convert` | Audio Format Converter | media | **Partial** | tests/t4-small-outputs.test.ts (MP3/M4A/WAV wired; live WASM encode not run in Node) |
+| `audio-merge` | Audio Merger / Joiner | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `screen-recorder` | Screen & Webcam Recorder | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `voice-recorder` | Voice Memo Recorder | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `subtitle-editor` | Subtitle (SRT / VTT) Shifter | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `finance-unit-calc` | All-in-One Calculator Suite | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `scientific-calc` | Scientific & Expression Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `percentage-calc` | Percentage & Margin Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `loan-emi` | Loan / EMI / Mortgage Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `compound-sip` | Compound Interest & SIP | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `gst-vat-calc` | GST / VAT / Sales Tax Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `salary-calc` | Salary / Hourly Estimator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `tip-splitter` | Bill & Tip Splitter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `date-age-calc` | Age & Date Duration Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `timezone-planner` | Timezone & Meeting Planner | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `bmi-bmr-calc` | BMI, BMR & Calorie Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `unit-converter` | Universal Unit Converter | calculator | **Working** | tests/t9-merged-families.test.ts, tests/t8-dedupe-redirects.test.ts, tests/all-tools.test.ts |
+| `data-size-calc` | Data Size & Bandwidth Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `fuel-cost-calc` | Fuel & EV Trip Cost Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `aspect-ppi-calc` | Aspect Ratio & PPI/DPI Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `regex-tester` | Regex Tester & Debugger | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `jwt-decoder` | JWT Decoder & Inspector | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `url-encoder` | URL Encoder & Query Parser | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `code-minify` | HTML / CSS / JS Beautifier | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `hash-uuid-suite` | Hash & HMAC Generator | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `uuid-generator` | UUID Generator (v4 & v7) | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `unix-timestamp` | Unix Timestamp Converter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `cron-parser` | Cron Expression Explainer | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `color-contrast` | Color Converter & WCAG Contrast | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `css-playground` | CSS Gradient & Shadow Studio | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `html-entities` | HTML Entity Encoder / Decoder | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `cidr-calc` | IP / CIDR Subnet Calculator | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `chmod-calc` | Linux Chmod Calculator | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `number-base` | Number Base Converter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `browser-info` | Device, Viewport & UA Inspector | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `svg-to-jsx` | SVG to React JSX Converter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `password-generator` | Password Generator | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `passphrase-generator` | Passphrase Generator (Words) | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `zip-archive` | ZIP Creator & Extractor | files | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `password-strength` | Password Strength Checker | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `file-encrypt` | AES-256 File Encrypt / Decrypt | security | **Working** | tests/phase1-fixtures.test.ts, tests/all-tools.test.ts |
+| `checksum-verify` | File Checksum Verifier | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `image-stego` | PNG Steganography Hider | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `random-wheel` | Random Picker / Wheel / Dice | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pomodoro-timer` | Minimal Focus & Pomodoro Timer | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pwa-offline-check` | Local Storage & Cache Manager | files | **Partial** | tests/phase1-offline-cdn.test.ts (Workbox SW + offline groups tested; browser reload pending) |
+| `latex-editor` | LaTeX Math Studio (KaTeX) | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `sql-formatter` | SQL Query Formatter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `curl-converter` | cURL → Fetch Converter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `http-status-ref` | HTTP Status Code Reference | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `descriptive-stats` | Dataset Statistics Calculator | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `ascii-unicode-table` | ASCII & Hex Code Explorer | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `totp-authenticator` | Offline 2FA TOTP Generator | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `keypair-gen` | RSA-2048 Keypair Generator | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pii-redactor` | PII Text Redactor | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `hex-viewer` | File Hex & ASCII Inspector | files | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `magic-bytes` | Magic-Byte File Type Detector | files | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `margin-roi-calc` | Margin, ROI & ROAS Calculator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `quote-po-maker` | Quote / Estimate Generator | business | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `color-blindness` | Color-Blindness Simulator | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `social-resizer` | Social Canvas & OG Card Maker | image | **Working** | tests/t9-merged-families.test.ts, tests/t4-small-outputs.test.ts, tests/all-tools.test.ts |
+| `thread-splitter` | Social Thread Splitter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `morse-nato` | Morse & NATO Phonetic Translator | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `slugify-reverse` | URL Slugifier & Text Reverser | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `text-transform` | Text Transform Suite | document | **Working** | tests/t9-merged-families.test.ts, tests/t3-amount-words.test.ts, tests/all-tools.test.ts |
+| `calc-suite` | Calculator Suite | calculator | **Working** | tests/t9-merged-families.test.ts, tests/t11-india-mobile.test.ts, tests/all-tools.test.ts |
+| `gen-suite` | Generator Suite | security | **Working** | tests/t9-merged-families.test.ts, tests/all-tools.test.ts |
+| `hourly-rate-calc` | Freelance Hourly & Day Rate Calc | business | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `markup-margin-calc` | Markup vs Gross Margin Calculator | business | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `meeting-cost-calc` | Meeting Cost Calculator | business | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `download-time-calc` | Download & Transfer Time Calc | utilities | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `electricity-cost-calc` | Watts & Electricity Cost Calc | utilities | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `speed-converter` | Speed Converter (km/h · mph · knots) | utilities | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pressure-converter` | Pressure Converter (PSI · Bar · kPa) | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `secret-scanner` | API Key & Secret Leak Scanner | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csp-header-gen` | CSP Security Header Builder | security | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `folder-tree-gen` | ASCII Folder Tree Generator | files | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `metronome-tap` | BPM Tap Tempo & Metronome | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `pitch-tone-gen` | Audio Frequency Tone Generator | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `cagr-calculator` | CAGR Investment Calculator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `breakeven-calculator` | Break-Even Point Calculator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `cpc-cpm-calculator` | CPC, CPM & CTR Ad Calculator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `commission-calculator` | Sales Commission Calculator | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `conversion-rate-calc` | Conversion Rate & AOV Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `discount-tax-calc` | Discount & Sales Tax Calc | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `amount-in-words` | Number to Words (Checks/Invoices) | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `celsius-to-fahrenheit` | Celsius → Fahrenheit Converter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `fahrenheit-to-celsius` | Fahrenheit → Celsius Converter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `km-to-miles` | Kilometers → Miles Converter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `kg-to-lbs` | Kilograms → Pounds Converter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `liters-to-gallons` | Liters → US Gallons Converter | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `sqm-to-sqft` | Square Meters → Sq Feet | calculator | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `extract-emails` | Extract Emails from Text | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `extract-urls` | Extract URLs & Links | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `extract-hashtags` | Extract Hashtags & @Mentions | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `gif-frames` | GIF Frame Extractor (PNG ZIP) | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `font-pairing` | Typography & Font Pairing Studio | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `expense-report` | Expense Report PDF Builder | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `binaural-beats` | Binaural Beats & Focus Synth | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `duplicate-finder` | Duplicate File Finder (SHA-256) | files | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `contact-sheet` | Image Contact Sheet Builder | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `audio-waveform` | Audio Waveform & Peak Inspector | media | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-missing` | CSV Missing-Value Inspector | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-delimiter` | CSV Delimiter Converter | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `base32-encoder` | Base32 Encoder / Decoder | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `graphql-formatter` | GraphQL Query Formatter | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `json-schema-validator` | JSON Schema Validator | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `css-button-gen` | CSS Tactile Button Studio | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `credit-note` | Credit Note Generator | business | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `md-to-pdf` | Markdown to PDF Exporter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `social-char-counter` | Social Character & Limit Counter | social | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `caption-formatter` | Instagram & LinkedIn Caption Formatter | social | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `utm-builder` | UTM Campaign Link Builder | social | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `url-cleaner` | Tracking Link Cleaner | social | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `box-shadow-gen` | CSS Box Shadow Builder | design | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `glassmorphism-gen` | Glassmorphism UI Card Builder | design | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `svg-wave-gen` | SVG Wave Section Divider | image | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `mesh-gradient-gen` | CSS Gradient Studio | design | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `camel-case` | camelCase Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `snake-case` | snake_case Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `kebab-case` | kebab-case Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `constant-case` | CONSTANT_CASE Converter | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `rot13-cipher` | ROT13 Cipher Encoder/Decoder | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `strip-html-tags` | Strip HTML Tags to Plain Text | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `word-frequency` | Word Frequency Analyzer | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `unicode-bold-text` | Unicode Bold Text Generator | document | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `csv-to-sql` | CSV to SQL INSERT Generator | spreadsheet | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `css-blob-generator` | CSS Organic Blob Generator | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `css-clamp-generator` | CSS Fluid clamp() Font Calc | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `css-pattern-generator` | CSS Dot-Grid Pattern Maker | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `code-to-image` | Code Snippet to Image (PNG) | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |
+| `conventional-commit` | Conventional Commit Builder | developer | **Untested** | tests/all-tools.test.ts (SSR mount & non-empty UI verified) |

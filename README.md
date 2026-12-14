@@ -15,19 +15,20 @@ Your files never leave your device. PaperDesk runs every PDF, spreadsheet, image
 ## Features by Category
 
 - **PDF Studio & Utilities:** Merge, split, rotate, reorder, compress (preserves selectable text layer), real AES-256 password protect/unlock (`qpdf-wasm`), flatten forms (honest empty-form detection), character-level redact with live preview & rasterized text removal, page numbers, crop, N-up, compare, and PDF Verify & Sign *(Beta — detects signature presence only, not cryptographic PKCS#7 chain verification)*.
-- **Office & Spreadsheets:** In-browser Office Studio *(Alpha)*, dual-engine PDF ↔ Excel (native coordinates + self-hosted OCR), CSV Cleaner & Converter, SheetJS `xlsx@0.20.3` workbook processing.
-- **Image & Design:** HEIC/AVIF → JPG/PNG (lazy `libheif-js` WASM decoder), Plain Background Remover *(Beta/Limited — keys out top-left corner pixel color only)*, resize/compress, crop/rotate, EXIF stripper, watermark, censor, palette, collage, favicon pack, grid split, QR scan/generate, barcode, meme, and sanitized SVG optimizer.
-- **Media & Audio:** Video Compress / Trim / Convert / Mute / Extract Audio powered by lazy single-threaded `ffmpeg.wasm` (no COOP/COEP headers required; preserves audio and shows output size/resolution before download), Video to GIF, Screen & Voice Recorders, Subtitle Editor, Audio Trim/Convert/Merge.
-- **Business Documents (India-friendly defaults):** Invoice, Quote/PO, Receipt, Credit Note, and Packing Slip with `₹`, `A4`, `18% GST` defaults, reusable **My Details**, local **Document Register** with Excel export, and one-click Quote → Invoice → Receipt chaining.
+- **Office & Spreadsheets:** In-browser Office Studio *(Alpha — preserves existing formulas, numeric types, dates, and all sheets when saving `.xlsx`)*, dual-engine PDF ↔ Excel (native coordinates + self-hosted OCR), CSV Cleaner & Converter, SheetJS `xlsx@0.20.3` workbook processing.
+- **Image & Design:** HEIC/AVIF → JPG/PNG (lazy `libheif-js` WASM decoder), Plain Background Remover *(Beta/Limited — keys out top-left corner pixel color only)*, resize/compress (honest `X% larger` vs `X% saved` delta), PNG export for favicon/Apple touch/PWA/server-icon presets, crop/rotate, EXIF stripper, watermark, censor, palette, collage, favicon pack, grid split, QR scan/generate, barcode, meme, and sanitized SVG optimizer.
+- **Media & Audio:** Video Compress / Trim / Convert / Mute / Extract Audio & Audio Format Converter (`MP3`, `M4A`, `WAV`) powered by lazy single-threaded `ffmpeg.wasm` (no COOP/COEP headers required; preserves audio and shows output size/resolution before download), Video to GIF, Screen & Voice Recorders, Subtitle Editor, Audio Trim/Merge.
+- **Business Documents (India-friendly defaults):** Invoice, Quote/PO, Receipt, Credit Note, and Packing Slip with self-hosted `NotoSans` Unicode `₹` PDF font embedding, `A4`, `18% GST` defaults, reusable **My Details**, local **Document Register** with Excel export, and one-click Quote → Invoice → Receipt chaining.
 - **Security & Privacy:** AES-256-GCM file encrypt/decrypt, SHA-256/SHA-512 checksums, password generator, steganography, local storage/offline engine manager.
-- **Developer, Text, Converters & Calculators:** JSON/YAML/SQL/XML/CSV tools, JWT decoder, Regex/Diff, cURL converter, Unit/Text/Calculator/Social presets, generators, and more.
+- **Unified Preset Hubs (`214` top-level tools + merged preset dropdowns):** Unit Converter, Social & Icon Resizer, Image Converter, Text Transform Suite (with Indian Lakh/Crore + Paise & International Amount-in-Words), Calculator Suite (`₹` default + currency selector), and Generator Suite — all searchable and deep-linkable via old IDs.
 
 ## Interconnectivity & Offline
 
-- **File Tray:** Persistent IndexedDB bottom tray holding your current file and outputs (with configurable size limit, clear button, and opt-out setting).
-- **Tool Contracts:** Every tool declares `accepts` and `produces` types, powering drop routing and **"Send to"** suggestions (up to 3 compatible next tools + More).
-- **Hinglish & Natural Search:** Search by task phrase (e.g., `"pdf chhota karo"`, `"photo ka size kam"`, `"bill banao"`).
-- **Offline PWA:** Workbox precaches the app shell and self-hosted fonts (`@fontsource/*`). Use **Settings → Offline engines** to download heavy OCR (`tesseract.js`, ~16 MB) and Video (`ffmpeg.wasm`, ~31 MB) engines once for full offline use.
+- **File Tray & Publish Output:** Every tool download routes through `publishOutput` into the persistent non-overlapping IndexedDB File Tray (`pb-24` clearance, configurable size limit, clear button, and opt-out setting).
+- **Tool Contracts & Workflows:** Every tool declares `accepts` and `produces` types. **Send to** appears only after an output exists (max 3 compatible tools, never on calculators/generators) and carries the latest output. Built-in **Workflows** run step-by-step with file pick, review, retry, and back controls.
+- **Hinglish & Natural Search:** Search by task phrase (e.g., `"pdf chhota karo"`, `"photo ka size kam"`, `"bill banao"`) or preset name (`Ctrl+K`).
+- **Offline PWA:** Workbox precaches only the app shell and light tools (`~2.99 MB`, down from `~10.97 MB`). Heavy engines (`tesseract.js`, `ffmpeg.wasm`, `qpdf.wasm`, `NotoSans` TTFs) load on demand or via **Settings → Offline engines**.
+- **SEO & Pre-rendered Pages:** `/tools/<slug>/` pages load the SPA directly at their canonical URL with `<h1>`, JSON-LD, relative `../../assets/` paths, and `sitemap.xml` (zero JS redirect).
 - **Backup:** Export and restore all preferences, My Details, clients, custom workflows, and document register as a single `.json` file.
 
 ## Privacy Model

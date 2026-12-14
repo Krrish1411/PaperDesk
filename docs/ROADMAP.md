@@ -52,6 +52,22 @@
   - Single site URL config, pre-rendered tool metadata script, `sitemap.xml`, `404.html`, `.nojekyll`, CI workflow.
   - **Done when:** CI blocks deployment on failing tests and builds cleanly for project-page base path.
 
+- [x] **Phase 8: Implementation Plan (T0–T13)**
+  - **T0:** Added real `pdf`, `png`, `jpg`, `csv`, formula `xlsx`, and `docx` fixtures + `tests/phase0-fixtures.test.ts` (CI-gated).
+  - **T1:** Self-hosted `NotoSans` Regular/Bold TTFs in `public/fonts/` + `pdfUnicodeFont.ts` so `₹` renders cleanly in Business & Excel/Doc PDFs (`tests/t1-rupee-pdf.test.ts`).
+  - **T2:** Preserved original SheetJS workbook in `OfficeStudio` (`excelPreserveEngine.ts`) so `=B2*5` formulas, numbers, dates, and sheets survive save (`tests/t2-excel-preserve.test.ts`).
+  - **T3:** Indian Lakh/Crore + Paise `numberToWords` default with International option (`tests/t3-amount-words.test.ts`).
+  - **T4:** Fixed `"X% larger"` compression delta, PNG export for favicon/Apple touch/PWA/server-icon presets, and `ffmpegEngine` MP3/M4A conversion in `audio-convert` (`tests/t4-small-outputs.test.ts`).
+  - **T5:** Unified `publishOutput` sink routing every tool download into IndexedDB File Tray (`tests/t5-file-tray-publish.test.ts`).
+  - **T6:** Contract-gated `Send to` carrying latest output (max 3, only after result, never on calculators/generators) (`tests/t6-send-to-output.test.ts`).
+  - **T7:** Interactive step-by-step `WorkflowRunner` passing each step's output to next input with review, retry, and back (`tests/t7-workflows-run.test.ts`).
+  - **T8:** Removed 12 duplicate IDs with hash/lookup redirects (`tests/t8-dedupe-redirects.test.ts`).
+  - **T9:** Merged 6 preset families into dropdown hubs with searchable old names & deep-link preset selection (`tests/t9-merged-families.test.ts`).
+  - **T10:** Simplified sidebar to 5 groups, Home to dropzone + 5 tasks, collapsed ToolGuideSection, non-overlapping bottom-right FileTrayBar (`tests/t10-nav-clutter.test.ts`).
+  - **T11:** India `₹` calculator defaults + currency selector, hidden `"Ctrl+V"` sentence on touch, 44px mobile targets (`tests/t11-india-mobile.test.ts`).
+  - **T12:** `/tools/<slug>/` pre-rendered pages load SPA at canonical URL with zero redirect (`tests/t12-seo-no-redirect.test.ts`).
+  - **T13:** Reduced Workbox first-visit precache from `10.97 MB` (263 entries) to `2.99 MB` (147 entries); heavy engines cached on demand.
+
 ---
 
 ## Upcoming Releases (from `docs/PENDING_FEATURES.md`)
