@@ -165,11 +165,23 @@ export default function App() {
         }
       }
       if (!h) {
+        const initSlug =
+          (window as { __PAPERDESK_INITIAL_TOOL__?: string }).__PAPERDESK_INITIAL_TOOL__ ||
+          window.location.pathname.match(/\/tools\/([^/]+)\/?$/)?.[1];
+        if (initSlug) {
+          const target = resolveToolTarget(decodeURIComponent(initSlug), liveTools);
+          if (target) {
+            setActiveTool(target.tool);
+            setActivePresetId(target.initialPresetId);
+            setToolWideOverride(null);
+            return;
+          }
+        }
         setActiveTool(null);
         setPage('home');
       }
     };
-    if (window.location.hash) applyHash();
+    applyHash();
     window.addEventListener('popstate', applyHash);
     return () => window.removeEventListener('popstate', applyHash);
   }, [liveTools]);

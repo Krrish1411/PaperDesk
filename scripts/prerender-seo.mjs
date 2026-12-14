@@ -31,7 +31,22 @@ function extractCoreTools() {
   return tools;
 }
 
-function buildToolPageHtml({ id, name, category, description }) {
+function extractBuiltHeadAssets(distHtml) {
+  const tags = [];
+  const tagRe = /<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>(?:<\/script>)?/gi;
+  let m;
+  while ((m = tagRe.exec(distHtml)) !== null) {
+    const full = m[0];
+    const ref = m[1];
+    if (ref.includes('favicon.svg') || ref.includes('manifest.webmanifest')) continue;
+    // Rewrite ./assets/... or /assets/... -> ../../assets/... for /tools/<slug>/index.html
+    const fixedRef = ref.replace(/^(\.\/|\/|\/PaperDesk\/)/, '../../');
+    tags.push(full.replace(ref, fixedRef));
+  }
+  return tags.join('\n    ');
+}
+
+function buildToolPageHtml({ id, name, category, description }, headAssetsHtml) {
   const url = `${SITE_URL}/tools/${id}/`;
   const title = `${name} — Free Zero-Upload Tool | ${SITE_NAME}`;
   const jsonLd = {
@@ -74,27 +89,19 @@ function buildToolPageHtml({ id, name, category, description }) {
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
     <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
-    <script>
-      // Open this tool immediately inside the PaperDesk SPA while keeping crawler HTML intact
-      window.location.replace('../../#tool=${encodeURIComponent(id)}');
-    </script>
+    <script>window.__PAPERDESK_INITIAL_TOOL__=${JSON.stringify(id)};</script>
+    ${headAssetsHtml}
   </head>
-  <body style="font-family:system-ui,sans-serif;background:#0d0e11;color:#f4f4f5;padding:2rem;max-width:640px;margin:0 auto;">
-    <main>
-      <p><a href="../../" style="color:#60a5fa;">← Back to ${SITE_NAME}</a></p>
-      <h1>${escapeHtml(name)}</h1>
-      <p>${escapeHtml(description)}</p>
-      <section>
-        <h2>How it works</h2>
-        <ol>
-          <li>Open ${escapeHtml(name)} in PaperDesk.</li>
-          <li>Select or drop your file — processing runs locally in your browser with zero uploads.</li>
-          <li>Preview and download the result or send it to another tool via the File Tray.</li>
-        </ol>
-      </section>
-      <p><a href="../../#tool=${encodeURIComponent(id)}" style="color:#60a5fa;">Launch ${escapeHtml(name)} →</a></p>
-    </main>
+  <body class="antialiased selection:bg-amber-300/40 selection:text-zinc-900 dark:selection:bg-indigo-400/30 dark:selection:text-white">
+    <div id="root">
+      <main style="font-family:system-ui,sans-serif;padding:2rem;max-width:640px;margin:0 auto;">
+        <p><a href="../../">← Back to ${SITE_NAME}</a></p>
+        <h1>${escapeHtml(name)}</h1>
+        <p>${escapeHtml(description)}</p>
+      </main>
+    </div>
   </body>
 </html>
 `;
@@ -113,15 +120,18 @@ function buildSitemap(tools) {
 }
 
 function main() {
-  if (!fs.existsSync(DIST_DIR)) {
-    throw new Error('dist/ directory not found. Run vite build first.');
+  const distIndexPath = path.join(DIST_DIR, 'index.html');
+  if (!fs.existsSync(distIndexPath)) {
+    throw new Error('dist/index.html not found. Run vite build first.');
   }
+  const distHtml = fs.readFileSync(distIndexPath, 'utf-8');
+  const headAssetsHtml = extractBuiltHeadAssets(distHtml);
   const tools = extractCoreTools();
   const toolsDir = path.join(DIST_DIR, 'tools');
   for (const tool of tools) {
     const outDir = path.join(toolsDir, tool.id);
     fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'index.html'), buildToolPageHtml(tool));
+    fs.writeFileSync(path.join(outDir, 'index.html'), buildToolPageHtml(tool, headAssetsHtml));
   }
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), buildSitemap(tools));
   console.log(`SEO pre-render complete: ${tools.length} tool pages + sitemap.xml generated.`);
