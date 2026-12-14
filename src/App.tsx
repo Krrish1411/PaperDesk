@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES } from './data/toolsCatalog';
 import { getCategoryColor } from './data/categoryColors';
-import { ALL_TOOLS, resolveToolId } from './tools/registry';
+import { ALL_TOOLS, resolveToolTarget } from './tools/registry';
 import { ToolCategory, ToolDefinition } from './types/tool';
 import { useTheme } from './hooks/useTheme';
 import { useToolUsage } from './hooks/useToolUsage';
@@ -114,6 +114,7 @@ export default function App() {
 
   const [page, setPage] = useState<PageView>('home');
   const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
+  const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
   const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [latestOutput, setLatestOutput] = useState<{ toolId: string; file: File } | null>(null);
@@ -144,13 +145,14 @@ export default function App() {
       const h = window.location.hash;
       if (h.startsWith('#tool=')) {
         const rawId = decodeURIComponent(h.slice(6));
-        const resolvedId = resolveToolId(rawId);
-        const match = liveTools.find((t) => t.id === resolvedId);
-        if (match) {
-          if (resolvedId !== rawId) {
-            window.history.replaceState(null, '', `#tool=${encodeURIComponent(resolvedId)}`);
+        const target = resolveToolTarget(rawId, liveTools);
+        if (target) {
+          const canonHash = `#tool=${encodeURIComponent(target.tool.id)}`;
+          if (!target.initialPresetId && target.tool.id !== rawId) {
+            window.history.replaceState(null, '', canonHash);
           }
-          setActiveTool(match);
+          setActiveTool(target.tool);
+          setActivePresetId(target.initialPresetId);
           setToolWideOverride(null);
           return;
         }
@@ -191,26 +193,30 @@ export default function App() {
         });
         return;
       }
+      const target = resolveToolTarget(tool.id, liveTools);
+      const resolvedTool = target?.tool ?? tool;
+      const presetId = target?.initialPresetId;
       markStartupDone();
-      recordUse(tool.id);
+      recordUse(resolvedTool.id);
       if (file) {
-        addRecentFile(file, tool.id, settings.showRecentFiles, settings.keepFileCopies);
-        void addToTray(file, file.name, tool.id);
+        addRecentFile(file, resolvedTool.id, settings.showRecentFiles, settings.keepFileCopies);
+        void addToTray(file, file.name, resolvedTool.id);
       }
       setDroppedFile(file ?? null);
-      setActiveTool(tool);
+      setActiveTool(resolvedTool);
+      setActivePresetId(presetId);
       setOpenTabs((prev) => {
-        if (prev.some((t) => t.id === tool.id)) return prev;
-        return [...prev.slice(-4), tool];
+        if (prev.some((t) => t.id === resolvedTool.id)) return prev;
+        return [...prev.slice(-4), resolvedTool];
       });
       setToolWideOverride(null);
-      const nextHash = `#tool=${encodeURIComponent(tool.id)}`;
+      const nextHash = `#tool=${encodeURIComponent(presetId ?? resolvedTool.id)}`;
       if (window.location.hash !== nextHash) {
         window.history.pushState(null, '', nextHash);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [recordUse, addRecentFile, settings.showRecentFiles, settings.keepFileCopies],
+    [recordUse, addRecentFile, addToTray, liveTools, settings.showRecentFiles, settings.keepFileCopies],
   );
 
   const handleSmartDropRoute = useCallback(
@@ -705,7 +711,7 @@ export default function App() {
                   )}
 
                   <div className={`tool-workbench surface-paper rounded-2xl ${isWide ? 'p-3 sm:p-4' : 'p-4 sm:p-6'}`}>
-                    <ToolRouter tool={activeTool} droppedFile={droppedFile} onBack={exitActiveTool} />
+                    <ToolRouter tool={activeTool} droppedFile={droppedFile} initialPresetId={activePresetId} onBack={exitActiveTool} />
                   </div>
 
                   {(() => {

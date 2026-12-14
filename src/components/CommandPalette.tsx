@@ -4,6 +4,7 @@ import { getCategoryColor } from '../data/categoryColors';
 import { ToolDefinition } from '../types/tool';
 import { DynamicIcon } from './DynamicIcon';
 import { scoreSearchAlias } from '../lib/searchAliases';
+import { ALL_PRESET_TOOLS } from '../tools/registry';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -28,7 +29,8 @@ export function CommandPalette({ open, tools, onClose, onSelect }: CommandPalett
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return tools.slice(0, 14);
-    return tools
+    const pool = [...tools, ...ALL_PRESET_TOOLS];
+    return pool
       .map((t) => {
         const hay = [t.name, t.description, t.details, t.category, ...t.tags, ...(t.extensions ?? [])]
           .join(' ')

@@ -56,10 +56,12 @@ function ToolLoader() {
 export function ToolRouter({
   tool,
   droppedFile,
+  initialPresetId,
   onBack,
 }: {
   tool: ToolDefinition;
   droppedFile?: File | null;
+  initialPresetId?: string;
   onBack?: () => void;
 }) {
   const renderEngine = () => {
@@ -145,6 +147,9 @@ export function ToolRouter({
       case 'photo-editor':
         return <PhotoEditorTool initialFile={droppedFile} />;
       case 'image-compress-resize':
+        if (initialPresetId) {
+          return <ParameterizedEngines familyId="image-compress-resize" initialPresetId={initialPresetId} familyName="Image Converter" />;
+        }
         return <ImageTools initialMode="compress" initialFile={droppedFile} />;
       case 'image-crop-rotate':
         return <ImageTools initialMode="crop-rotate" initialFile={droppedFile} />;
@@ -245,7 +250,16 @@ export function ToolRouter({
         return <QuickCalcTool initialTab="percent" />;
       case 'compound-sip':
         return <QuickCalcTool initialTab="sip" />;
+      case 'text-transform':
+        return <ParameterizedEngines familyId="text-transform" initialPresetId={initialPresetId} familyName="Text Transform" />;
+      case 'calc-suite':
+        return <ParameterizedEngines familyId="calc-suite" initialPresetId={initialPresetId} familyName="Calculator" />;
+      case 'gen-suite':
+        return <ParameterizedEngines familyId="gen-suite" initialPresetId={initialPresetId} familyName="Generator" />;
       case 'unit-converter':
+        if (initialPresetId) {
+          return <ParameterizedEngines familyId="unit-converter" initialPresetId={initialPresetId} familyName="Unit Converter" />;
+        }
         return <QuickCalcTool initialTab="unit" />;
       case 'scientific-calc':
         return <CalculatorsSuite mode="scientific" />;
@@ -350,6 +364,9 @@ export function ToolRouter({
       case 'color-blindness':
         return <ProExpansionTools mode="color-blind" />;
       case 'social-resizer':
+        if (initialPresetId) {
+          return <ParameterizedEngines familyId="social-resizer" initialPresetId={initialPresetId} familyName="Social & Icon Resizer" />;
+        }
         return <ScreenshotStudioTool mode="social" initialFile={droppedFile} />;
       case 'thread-splitter':
         return <ProExpansionTools mode="thread-split" />;

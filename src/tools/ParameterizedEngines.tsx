@@ -1,6 +1,6 @@
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
-import { EngineConfig } from '../types/tool';
+import { EngineConfig, ToolDefinition } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
 
@@ -863,7 +863,29 @@ function GeneratorPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'gene
   );
 }
 
-export default function ParameterizedEngines({ config }: { config: EngineConfig }) {
+import { getMergedPresets, type FamilyHubId } from './registry';
+
+export default function ParameterizedEngines({
+  config,
+  familyId,
+  initialPresetId,
+  familyName,
+}: {
+  config?: EngineConfig;
+  familyId?: FamilyHubId;
+  initialPresetId?: string;
+  familyName?: string;
+}) {
+  if (familyId) {
+    return (
+      <PresetFamilyHubView
+        presets={getMergedPresets(familyId)}
+        initialPresetId={initialPresetId}
+        familyName={familyName ?? familyId}
+      />
+    );
+  }
+  if (!config) return null;
   switch (config.kind) {
     case 'image-preset':
       return <ImagePresetView cfg={config} />;
@@ -890,4 +912,52 @@ export default function ParameterizedEngines({ config }: { config: EngineConfig 
     case 'generator-preset':
       return <GeneratorPresetView cfg={config} />;
   }
+}
+
+export function PresetFamilyHubView({
+  presets,
+  initialPresetId,
+  familyName,
+}: {
+  presets: ToolDefinition[];
+  initialPresetId?: string;
+  familyName: string;
+}) {
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    if (initialPresetId && presets.some((p) => p.id === initialPresetId)) return initialPresetId;
+    return presets[0]?.id ?? '';
+  });
+
+  useEffect(() => {
+    if (initialPresetId && presets.some((p) => p.id === initialPresetId)) {
+      setSelectedId(initialPresetId);
+    }
+  }, [initialPresetId, presets]);
+
+  const current = presets.find((p) => p.id === selectedId) ?? presets[0];
+  if (!current || !current.engine) {
+    return <div className="text-xs opacity-65">No presets available for {familyName}.</div>;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-xs">
+        <label className="font-bold opacity-75 shrink-0">{familyName} Preset:</label>
+        <select
+          aria-label={`${familyName} preset`}
+          value={current.id}
+          onChange={(e) => setSelectedId(e.target.value)}
+          className="flex-1 min-w-[220px] max-w-md rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-semibold outline-none"
+        >
+          {presets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <span className="text-[11px] opacity-65">{presets.length} presets</span>
+      </div>
+      <ParameterizedEngines key={current.id} config={current.engine} />
+    </div>
+  );
 }
