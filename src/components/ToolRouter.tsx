@@ -43,6 +43,12 @@ const CsvStudioTool = lazy(() => import('../tools/CsvStudioTool'));
 const PdfStudioTool = lazy(() => import('../tools/PdfStudioTool'));
 const DevStudioTools = lazy(() => import('../tools/DevStudioTools'));
 const PdfVerifySignTool = lazy(() => import('../tools/PdfVerifySignTool'));
+const GstInvoiceTool = lazy(() => import('../tools/GstInvoiceTool'));
+const FormPhotoKbTool = lazy(() => import('../tools/FormPhotoKbTool'));
+const PdfFormFillerTool = lazy(() => import('../tools/PdfFormFillerTool'));
+const DocScannerTool = lazy(() => import('../tools/DocScannerTool'));
+const SearchablePdfTool = lazy(() => import('../tools/SearchablePdfTool'));
+const BulkRenamerTool = lazy(() => import('../tools/BulkRenamerTool'));
 
 function ToolLoader() {
   return (
@@ -56,11 +62,13 @@ function ToolLoader() {
 export function ToolRouter({
   tool,
   droppedFile,
+  pastedText,
   initialPresetId,
   onBack,
 }: {
   tool: ToolDefinition;
   droppedFile?: File | null;
+  pastedText?: string | null;
   initialPresetId?: string;
   onBack?: () => void;
 }) {
@@ -87,15 +95,15 @@ export function ToolRouter({
       case 'pdf-sign':
         return <PdfSignTool initialFile={droppedFile} />;
       case 'pdf-rotate-reorder':
-        return <PdfProTools mode="rotate" />;
+        return <PdfProTools mode="rotate" initialFile={droppedFile} />;
       case 'pdf-to-images':
-        return <PdfProTools mode="pdf-to-img" />;
+        return <PdfProTools mode="pdf-to-img" initialFile={droppedFile} />;
       case 'images-to-pdf':
-        return <PdfProTools mode="img-to-pdf" />;
+        return <PdfProTools mode="img-to-pdf" initialFile={droppedFile} />;
       case 'pdf-to-text':
-        return <PdfProTools mode="pdf-to-text" />;
+        return <PdfProTools mode="pdf-to-text" initialFile={droppedFile} />;
       case 'pdf-metadata':
-        return <PdfProTools mode="metadata" />;
+        return <PdfProTools mode="metadata" initialFile={droppedFile} />;
       case 'pdf-compress':
         return <PdfExtendedTools mode="compress" initialFile={droppedFile} />;
       case 'pdf-page-numbers':
@@ -117,27 +125,27 @@ export function ToolRouter({
 
       // Spreadsheet & Data
       case 'csv-xlsx-convert':
-        return <SpreadsheetExtendedTools mode="csv-xlsx" />;
+        return <SpreadsheetExtendedTools mode="csv-xlsx" initialFile={droppedFile} />;
       case 'json-yaml-xml':
-        return <SpreadsheetExtendedTools mode="json-yaml-xml" />;
+        return <SpreadsheetExtendedTools mode="json-yaml-xml" initialFile={droppedFile} />;
       case 'csv-cleaner':
-        return <SpreadsheetExtendedTools mode="csv-cleaner" />;
+        return <SpreadsheetExtendedTools mode="csv-cleaner" initialFile={droppedFile} />;
       case 'csv-merge-split':
-        return <SpreadsheetExtendedTools mode="csv-merge-split" />;
+        return <SpreadsheetExtendedTools mode="csv-merge-split" initialFile={droppedFile} />;
       case 'csv-chart':
-        return <SpreadsheetExtendedTools mode="csv-chart" />;
+        return <SpreadsheetExtendedTools mode="csv-chart" initialFile={droppedFile} />;
       case 'sql-on-csv':
-        return <SpreadsheetExtendedTools mode="sql-csv" />;
+        return <SpreadsheetExtendedTools mode="sql-csv" initialFile={droppedFile} />;
       case 'markdown-table':
-        return <SpreadsheetExtendedTools mode="md-table" />;
+        return <SpreadsheetExtendedTools mode="md-table" initialFile={droppedFile} />;
       case 'html-table-csv':
-        return <SpreadsheetExtendedTools mode="html-table" />;
+        return <SpreadsheetExtendedTools mode="html-table" initialFile={droppedFile} />;
       case 'json-diff':
-        return <SpreadsheetExtendedTools mode="json-diff" />;
+        return <SpreadsheetExtendedTools mode="json-diff" initialFile={droppedFile} />;
       case 'mock-data':
         return <SpreadsheetExtendedTools mode="mock-data" />;
       case 'json-formatter':
-        return <JsonFormatterTool />;
+        return <JsonFormatterTool initialFile={droppedFile} initialText={pastedText} />;
       case 'csv-json-convert':
         return <CsvStudioTool initialFile={droppedFile} />;
       case 'base64-file':
@@ -160,31 +168,31 @@ export function ToolRouter({
       case 'qr-generator':
         return <QrGeneratorTool />;
       case 'svg-optimizer':
-        return <ImageDesignTools mode="svg-opt" />;
+        return <ImageDesignTools mode="svg-opt" initialFile={droppedFile} />;
       case 'bg-remover':
         return <ImageDesignTools mode="bg-remove" initialFile={droppedFile} />;
       case 'image-watermark':
-        return <ImageDesignTools mode="watermark" />;
+        return <ImageDesignTools mode="watermark" initialFile={droppedFile} />;
       case 'color-palette':
-        return <ImageDesignTools mode="palette" />;
+        return <ImageDesignTools mode="palette" initialFile={droppedFile} />;
       case 'image-censor':
-        return <ImageDesignTools mode="censor" />;
+        return <ImageDesignTools mode="censor" initialFile={droppedFile} />;
       case 'screenshot-mockup':
         return <ScreenshotStudioTool mode="screenshot" initialFile={droppedFile} />;
       case 'image-grid-split':
-        return <ImageDesignTools mode="grid-split" />;
+        return <ImageDesignTools mode="grid-split" initialFile={droppedFile} />;
       case 'image-collage':
-        return <ImageDesignTools mode="collage" />;
+        return <ImageDesignTools mode="collage" initialFile={droppedFile} />;
       case 'favicon-gen':
         return <DesignStudioTools mode="favicon-gen" />;
       case 'qr-scanner':
-        return <ImageDesignTools mode="qr-scan" />;
+        return <ImageDesignTools mode="qr-scan" initialFile={droppedFile} />;
       case 'barcode-gen':
         return <ImageDesignTools mode="barcode" />;
       case 'heic-to-jpg':
         return <ImageDesignTools mode="heic-convert" initialFile={droppedFile} />;
       case 'meme-maker':
-        return <ImageDesignTools mode="meme" />;
+        return <ImageDesignTools mode="meme" initialFile={droppedFile} />;
 
       // Docs & Text
       case 'word-counter':
@@ -286,7 +294,7 @@ export function ToolRouter({
       case 'regex-tester':
         return <DevStudioTools mode="regex" />;
       case 'jwt-decoder':
-        return <DevStudioTools mode="jwt" />;
+        return <DevStudioTools mode="jwt" initialText={pastedText} />;
       case 'url-encoder':
         return <DataDevTools mode="url" />;
       case 'unix-timestamp':
@@ -405,7 +413,7 @@ export function ToolRouter({
       case 'extract-hashtags':
         return <ExtractorFontTools mode="extract-hashtags" />;
       case 'gif-frames':
-        return <ExtractorFontTools mode="gif-frames" />;
+        return <ExtractorFontTools mode="gif-frames" initialFile={droppedFile} />;
       case 'font-pairing':
         return <ExtractorFontTools mode="font-pairing" />;
       case 'expense-report':
@@ -471,11 +479,11 @@ export function ToolRouter({
       case 'vcard-qr-gen':
         return <UtilitiesStudioTools mode="vcard-qr" />;
       case 'signature-extractor':
-        return <UtilitiesStudioTools mode="signature-extract" />;
+        return <UtilitiesStudioTools mode="signature-extract" initialFile={droppedFile} />;
       case 'text-redactor':
         return <UtilitiesStudioTools mode="text-redactor" />;
       case 'svg-viewer-opt':
-        return <DesignStudioTools mode="svg-viewer-opt" />;
+        return <DesignStudioTools mode="svg-viewer-opt" initialFile={droppedFile} />;
       case 'type-scale-gen':
         return <DesignStudioTools mode="type-scale-gen" />;
       case 'neumorphism-gen':
@@ -483,9 +491,21 @@ export function ToolRouter({
       case 'noise-gen':
         return <DesignStudioTools mode="noise-gen" />;
       case 'audio-inspector':
-        return <DesignStudioTools mode="audio-inspector" />;
+        return <DesignStudioTools mode="audio-inspector" initialFile={droppedFile} />;
       case 'webcam-photo':
         return <DesignStudioTools mode="webcam-photo" />;
+      case 'gst-invoice':
+        return <GstInvoiceTool />;
+      case 'form-photo-kb':
+        return <FormPhotoKbTool initialFile={droppedFile} />;
+      case 'pdf-form-filler':
+        return <PdfFormFillerTool initialFile={droppedFile} />;
+      case 'doc-scanner':
+        return <DocScannerTool initialFile={droppedFile} />;
+      case 'searchable-pdf':
+        return <SearchablePdfTool initialFile={droppedFile} />;
+      case 'bulk-rename':
+        return <BulkRenamerTool initialFile={droppedFile} />;
       case 'pwa-offline-check':
       default:
         return <SecurityExtendedTools mode="storage" />;

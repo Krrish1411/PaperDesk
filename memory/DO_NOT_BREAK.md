@@ -37,6 +37,22 @@
     - Workbox precache in `vite.config.ts` must keep heavy engines excluded (`~2.99 MB` first-visit precache, `maximumFileSizeToCacheInBytes: 3 MB`) and runtime-cached in `paperdesk-heavy-engines-v1`.
 11. **Local Storage Migration & Backup Safety:**
     - `paperdesk_*` `localStorage` hooks must keep their `localbox_*` read fallbacks, and `backupManager.ts` must continue backing up/restoring `paperdesk_*` / `paperdesk-*` keys cleanly without touching non-PaperDesk data.
+12. **CustomSelect UI Consistency, Keyboard/Paste Handoff & File Modal Integrity:**
+    - Zero native `<select>` elements in `src/` — all dropdowns must use `src/components/CustomSelect.tsx` (SSR-safe, theme-matched, keyboard-accessible, `44px` mobile touch target) and keep literal `aria-label="Currency"` / `'INR (₹)'` where tested by `t11`.
+    - Global keyboard shortcuts (`App.tsx`) must never use stale closures, global `Ctrl+V` JSON/JWT paste must pass `pastedText` to `JsonFormatterTool` / `DevStudioTools`, `ToolRouter.tsx` `return <Component ... />;` lines must stay single-line for `all-tools.test.ts`, and `FileOpenWithModal.tsx` must only reference valid IDs in `ALL_TOOLS`.
+13. **Anti-Fraud Visual e-Signature & 6 Flagship Tools (`tests/new-tools-and-ux.test.ts`):**
+    - `PdfSignTool` must always keep its honest disclosure banner ("Visual e-Signature — Not a Cryptographic DSC") and NEVER emit fake `"Verified"` cryptographic stamps or allow blank signature export.
+    - `gst-invoice` (CGST+SGST vs IGST auto-split, HSN summary, Unicode `₹` PDF), `form-photo-kb` (binary-search exact KB + JPEG COM padding), `pdf-form-filler` (AcroForm fill + flatten), `doc-scanner` (4-corner homography warp), `searchable-pdf` (offline OCR invisible text layer), and `bulk-rename` (collision-free batch ZIP) must remain tested and wired through `publishOutput`.
+14. **Global Toasts, Tool Collections & Multi-File Batch Queues:**
+    - `ToastContainer` (`fixed top-16 right-4`, mobile full-width inset) must never overlap the sidebar or bottom-right `FileTrayBar` and must auto-notify via `registerOutputSink` on every `publishOutput`.
+    - `useToolCollections` persists in `paperdesk_collections_v1` (automatically covered by `backupManager.ts`).
+15. **Mobile / Tablet / PC Responsive Navigation & Zero Highlight Box Artifacts:**
+    - `MobileBottomNav` (`src/components/MobileBottomNav.tsx`, `md:hidden`, `z-50`) provides *Home · Tools · Search · Tray* with safe-area inset padding, while `FileTrayBar` stays bottom-right anchored and elevated (`bottom-[4.75rem] md:bottom-4`) so it never collides with the bottom bar.
+    - Mobile `Sidebar` drawer (`fixed inset-0 z-[70]`, `h-[100dvh]`) must keep its sticky `PaperDesk` header + Close `X` button, internal scroll (`overflow-y-auto`), and body scroll lock so the upper sidebar is never clipped.
+    - `.editorial-highlight` in `src/index.css` must stay `display: inline` with `box-decoration-break: clone` (never `inline-block`) so wrapped mobile hero lines never form a giant rectangular highlight box.
+16. **Unified Tool Layout Standard & Live User Journey Suite (`tests/live-user-journeys.test.tsx`):**
+    - `src/components/ToolWorkspace.tsx` (`ToolSplitLayout`, `ToolStageLayout`, `ToolSectionCard`, `ToolDropzone`) defines the shared layout standard for PDF, OCR/ZIP, and Spreadsheet tools across mobile, tablet, and desktop.
+    - All 8 interactive full-`<App />` journeys in `tests/live-user-journeys.test.tsx` must pass alongside `tests/all-tools.test.ts` with `0` native `<select>` elements.
 
 ---
 

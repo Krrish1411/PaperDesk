@@ -30,7 +30,7 @@ export function FileTrayBar({ onSendFileToTool, activeToolId }: FileTrayBarProps
 
   return (
     <div
-      className="fixed bottom-3 right-3 sm:right-5 left-auto z-40 pointer-events-none flex justify-end w-[calc(100%-1.5rem)] md:w-auto md:min-w-[360px] md:max-w-lg"
+      className="fixed bottom-[4.75rem] md:bottom-4 right-3 sm:right-5 left-auto z-40 pointer-events-none flex justify-end w-[calc(100%-1.5rem)] md:w-auto md:min-w-[360px] md:max-w-lg"
       aria-label="File Tray"
     >
       <div className="pointer-events-auto w-full rounded-2xl border border-[var(--edge-strong)] bg-[var(--surface)] shadow-xl transition-transform duration-200 ease-out">

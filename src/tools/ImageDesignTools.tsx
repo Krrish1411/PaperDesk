@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Check, Download, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeSvg } from '../lib/sanitize';
 import { decodeHeicBytes, isHeicBytes, isHeicExtension } from '../lib/heicDecoder';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type ImageDesignMode =
   | 'svg-opt'
@@ -19,12 +20,26 @@ export type ImageDesignMode =
   | 'heic-convert'
   | 'meme';
 
-function applyBgKey(canvas: HTMLCanvasElement, tolerance: number): string {
+function cloneCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
+  const copy = document.createElement('canvas');
+  copy.width = src.width;
+  copy.height = src.height;
+  copy.getContext('2d')!.drawImage(src, 0, 0);
+  return copy;
+}
+
+function applyBgKey(
+  src: HTMLCanvasElement,
+  tolerance: number,
+  keyRgb?: [number, number, number] | null,
+): string {
+  const canvas = cloneCanvas(src);
   const ctx = canvas.getContext('2d')!;
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = data.data;
-  // Sample top-left pixel as backdrop chroma key
-  const br = d[0], bg = d[1], bb = d[2];
+  const br = keyRgb ? keyRgb[0] : d[0];
+  const bg = keyRgb ? keyRgb[1] : d[1];
+  const bb = keyRgb ? keyRgb[2] : d[2];
   for (let i = 0; i < d.length; i += 4) {
     const dist = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb);
     if (dist < tolerance * 3) d[i + 3] = 0;
@@ -33,18 +48,68 @@ function applyBgKey(canvas: HTMLCanvasElement, tolerance: number): string {
   return canvas.toDataURL('image/png');
 }
 
+function renderWatermark(src: HTMLCanvasElement, text: string): string {
+  const c = cloneCanvas(src);
+  const ctx = c.getContext('2d')!;
+  ctx.save();
+  ctx.font = `bold ${Math.max(20, Math.floor(c.width / 16))}px sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.rotate(-0.35);
+  for (let y = 0; y < c.height * 1.5; y += 140) {
+    for (let x = -c.width; x < c.width * 1.5; x += 260) {
+      ctx.fillText(text || 'PAPERDESK', x, y);
+    }
+  }
+  ctx.restore();
+  return c.toDataURL('image/png');
+}
+
+function renderCensorBlur(src: HTMLCanvasElement, blurPx: number): string {
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d')!;
+  ctx.filter = `blur(${blurPx}px)`;
+  ctx.drawImage(src, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+function renderMeme(src: HTMLCanvasElement, top: string, bot: string): string {
+  const c = cloneCanvas(src);
+  const ctx = c.getContext('2d')!;
+  const fs = Math.max(24, Math.floor(c.width / 14));
+  ctx.font = `900 ${fs}px Impact, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineWidth = Math.max(3, fs / 10);
+  ctx.strokeStyle = '#000';
+  ctx.fillStyle = '#fff';
+  if (top.trim()) {
+    ctx.strokeText(top, c.width / 2, fs + 16);
+    ctx.fillText(top, c.width / 2, fs + 16);
+  }
+  if (bot.trim()) {
+    ctx.strokeText(bot, c.width / 2, c.height - 20);
+    ctx.fillText(bot, c.width / 2, c.height - 20);
+  }
+  return c.toDataURL('image/png');
+}
+
 export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDesignMode; initialFile?: File | null }) {
   const [svgCode, setSvgCode] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="#6366f1"/></svg>');
   const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgFiles, setImgFiles] = useState<File[]>([]);
   const [previewUrl, setPreviewUrl] = useState('');
   const [palette, setPalette] = useState<string[]>([]);
+  const [copiedHex, setCopiedHex] = useState('');
   const [wmText, setWmText] = useState('PAPERDESK');
   const [memeTop, setMemeTop] = useState('ZERO SERVER UPLOADS');
   const [memeBot, setMemeBot] = useState('100% BROWSER POWER');
   const [barcodeVal, setBarcodeVal] = useState('LB-2026-8492');
   const [scanResult, setScanResult] = useState('');
   const [bgTolerance, setBgTolerance] = useState(35);
+  const [pickedBgRgb, setPickedBgRgb] = useState<[number, number, number] | null>(null);
+  const [wmBatchFiles, setWmBatchFiles] = useState<File[]>([]);
+  const [wmBatchBusy, setWmBatchBusy] = useState(false);
   const [blurAmt, setBlurAmt] = useState(14);
   const [gridN, setGridN] = useState(3);
   const [outFormat, setOutFormat] = useState<'image/jpeg' | 'image/png'>('image/jpeg');
@@ -53,6 +118,7 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
   const [errorMsg, setErrorMsg] = useState('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const barcodeSvgRef = useRef<SVGSVGElement | null>(null);
 
   const loadBitmap = (f: File): Promise<HTMLImageElement> =>
     new Promise((res, rej) => {
@@ -83,31 +149,67 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
     return c.toDataURL('image/png');
   };
 
-  // Re-run chroma key live when bgTolerance changes on a loaded image
+  const downloadDataUrl = async (dataUrl: string, filename: string) => {
+    const res = await fetch(dataUrl);
+    triggerDownload(await res.blob(), filename);
+  };
+
+  // Live re-render effects from unmutated sourceCanvasRef
   useEffect(() => {
     if (mode !== 'bg-remove' || !sourceCanvasRef.current) return;
-    const src = sourceCanvasRef.current;
-    const copy = document.createElement('canvas');
-    copy.width = src.width;
-    copy.height = src.height;
-    copy.getContext('2d')!.drawImage(src, 0, 0);
-    setPreviewUrl(applyBgKey(copy, bgTolerance));
-  }, [bgTolerance, mode]);
+    setPreviewUrl(applyBgKey(sourceCanvasRef.current, bgTolerance, pickedBgRgb));
+  }, [bgTolerance, pickedBgRgb, mode]);
 
-  // Re-export live when format or quality changes in HEIC convert mode
+  useEffect(() => {
+    if (mode !== 'watermark' || !sourceCanvasRef.current) return;
+    setPreviewUrl(renderWatermark(sourceCanvasRef.current, wmText));
+  }, [wmText, mode]);
+
+  useEffect(() => {
+    if (mode !== 'censor' || !sourceCanvasRef.current) return;
+    setPreviewUrl(renderCensorBlur(sourceCanvasRef.current, blurAmt));
+  }, [blurAmt, mode]);
+
+  useEffect(() => {
+    if (mode !== 'meme' || !sourceCanvasRef.current) return;
+    setPreviewUrl(renderMeme(sourceCanvasRef.current, memeTop, memeBot));
+  }, [memeTop, memeBot, mode]);
+
   useEffect(() => {
     if (mode !== 'heic-convert' || !sourceCanvasRef.current) return;
     setPreviewUrl(exportCanvasToPreview(sourceCanvasRef.current, outFormat, jpgQuality));
   }, [outFormat, jpgQuality, mode]);
 
+  // Barcode live render
+  useEffect(() => {
+    if (mode !== 'barcode' || !barcodeSvgRef.current) return;
+    const el = barcodeSvgRef.current;
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      try {
+        JsBarcode(el, barcodeVal || '123456', {
+          format: 'CODE128',
+          width: 2,
+          height: 60,
+          displayValue: true,
+          background: '#ffffff',
+          lineColor: '#111111',
+        });
+      } catch {
+        // ignore invalid input mid-typing
+      }
+    });
+  }, [mode, barcodeVal]);
+
   // Accept dropped/pasted/tray initialFile
   useEffect(() => {
     if (!initialFile) return;
-    if (mode === 'grid-split' || mode === 'favicon') {
+    if (mode === 'svg-opt' && /\.svg$/i.test(initialFile.name)) {
+      initialFile.text().then(setSvgCode).catch(() => {});
+    } else if (mode === 'grid-split' || mode === 'favicon') {
       setImgFile(initialFile);
     } else if (mode === 'collage') {
       setImgFiles((prev) => (prev.length === 0 ? [initialFile] : prev));
-    } else {
+    } else if (mode !== 'barcode' && mode !== 'svg-opt') {
       void handleImagePick(initialFile);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,26 +272,12 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
         setPalette(Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([h]) => h));
         setPreviewUrl(c.toDataURL());
       } else if (mode === 'bg-remove') {
-        const copy = document.createElement('canvas');
-        copy.width = width;
-        copy.height = height;
-        copy.getContext('2d')!.drawImage(c, 0, 0);
-        setPreviewUrl(applyBgKey(copy, bgTolerance));
+        setPickedBgRgb(null);
+        setPreviewUrl(applyBgKey(c, bgTolerance, null));
       } else if (mode === 'watermark') {
-        ctx.font = `bold ${Math.max(20, Math.floor(c.width / 16))}px sans-serif`;
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.rotate(-0.35);
-        for (let y = 0; y < c.height * 1.5; y += 140) {
-          for (let x = -c.width; x < c.width * 1.5; x += 260) {
-            ctx.fillText(wmText, x, y);
-          }
-        }
-        setPreviewUrl(c.toDataURL('image/png'));
+        setPreviewUrl(renderWatermark(c, wmText));
       } else if (mode === 'censor') {
-        // Blur/pixelate center band (or configurable)
-        ctx.filter = `blur(${blurAmt}px)`;
-        ctx.drawImage(c, 0, 0);
-        setPreviewUrl(c.toDataURL('image/png'));
+        setPreviewUrl(renderCensorBlur(c, blurAmt));
       } else if (mode === 'mockup') {
         const out = document.createElement('canvas');
         const pad = 64;
@@ -212,17 +300,7 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
         octx.drawImage(c, pad, pad + 34);
         setPreviewUrl(out.toDataURL('image/png'));
       } else if (mode === 'meme') {
-        const fs = Math.max(24, Math.floor(c.width / 14));
-        ctx.font = `900 ${fs}px Impact, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.lineWidth = Math.max(3, fs / 10);
-        ctx.strokeStyle = '#000';
-        ctx.fillStyle = '#fff';
-        ctx.strokeText(memeTop, c.width / 2, fs + 16);
-        ctx.fillText(memeTop, c.width / 2, fs + 16);
-        ctx.strokeText(memeBot, c.width / 2, c.height - 20);
-        ctx.fillText(memeBot, c.width / 2, c.height - 20);
-        setPreviewUrl(c.toDataURL('image/png'));
+        setPreviewUrl(renderMeme(c, memeTop, memeBot));
       } else if (mode === 'qr-scan') {
         setPreviewUrl(c.toDataURL());
         const jsQR = (await import('jsqr')).default;
@@ -261,37 +339,49 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
     return (
       <div className="space-y-3 text-xs">
         <textarea rows={7} value={svgCode} onChange={(e) => setSvgCode(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <div className="flex gap-2">
-          <button onClick={() => triggerDownload(new Blob([cleanSvg], { type: 'image/svg+xml' }), 'optimized.svg')} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">Download Optimized SVG</button>
-          <button onClick={rasterize} className="px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700">Export 512px PNG</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => triggerDownload(new Blob([cleanSvg], { type: 'image/svg+xml' }), 'optimized.svg')} className="btn-primary px-4 py-2 rounded-xl font-medium">Download Optimized SVG</button>
+          <button type="button" onClick={rasterize} className="btn-paper px-4 py-2 rounded-xl bg-[var(--surface)] font-medium">Export 512px PNG</button>
         </div>
       </div>
     );
   }
 
   if (mode === 'barcode') {
-    const svgRef = (el: SVGSVGElement | null) => {
-      if (!el) return;
-      import('jsbarcode').then(({ default: JsBarcode }) => {
-        try {
-          JsBarcode(el, barcodeVal || '123456', {
-            format: 'CODE128',
-            width: 2,
-            height: 60,
-            displayValue: true,
-            background: '#ffffff',
-            lineColor: '#111111',
-          });
-        } catch {
-          // ignore invalid input mid-typing
-        }
-      });
+    const downloadBarcodeSvg = () => {
+      if (!barcodeSvgRef.current) return;
+      const svgStr = new XMLSerializer().serializeToString(barcodeSvgRef.current);
+      triggerDownload(new Blob([svgStr], { type: 'image/svg+xml' }), `barcode-${barcodeVal || 'code'}.svg`);
+    };
+    const downloadBarcodePng = () => {
+      if (!barcodeSvgRef.current) return;
+      const svgStr = new XMLSerializer().serializeToString(barcodeSvgRef.current);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(300, img.naturalWidth * 2);
+        c.height = Math.max(120, img.naturalHeight * 2);
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => b && triggerDownload(b, `barcode-${barcodeVal || 'code'}.png`), 'image/png');
+      };
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
     };
     return (
       <div className="space-y-4 max-w-md text-xs">
         <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
         <div className="p-6 rounded-xl bg-white text-black flex flex-col items-center border border-zinc-300">
-          <svg ref={svgRef} />
+          <svg ref={barcodeSvgRef} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={downloadBarcodePng} className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold">
+            <Download className="w-3.5 h-3.5" /> Download PNG
+          </button>
+          <button type="button" onClick={downloadBarcodeSvg} className="btn-paper inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--surface)] font-semibold">
+            <Download className="w-3.5 h-3.5" /> Download SVG
+          </button>
         </div>
       </div>
     );
@@ -300,22 +390,39 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
   if (mode === 'collage') {
     const buildCollage = async () => {
       if (imgFiles.length === 0) return;
-      const imgs = await Promise.all(imgFiles.map(loadBitmap));
-      const h = Math.max(...imgs.map((i) => i.height));
-      const w = imgs.reduce((a, b) => a + b.width, 0);
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d')!;
-      let x = 0;
-      imgs.forEach((im) => { ctx.drawImage(im, x, 0); x += im.width; });
-      setPreviewUrl(c.toDataURL('image/png'));
+      setErrorMsg('');
+      try {
+        const imgs = await Promise.all(imgFiles.map(loadBitmap));
+        const h = Math.max(...imgs.map((i) => i.height));
+        const w = imgs.reduce((a, b) => a + b.width, 0);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d')!;
+        let x = 0;
+        imgs.forEach((im) => { ctx.drawImage(im, x, 0); x += im.width; });
+        setPreviewUrl(c.toDataURL('image/png'));
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to build collage.');
+      }
     };
     return (
       <div className="space-y-4 text-xs">
-        <input type="file" accept="image/*" multiple onChange={(e) => e.target.files && setImgFiles(Array.from(e.target.files))} />
-        <button onClick={buildCollage} disabled={imgFiles.length === 0} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Stitch Horizontal Collage</button>
-        {previewUrl && <img src={previewUrl} className="max-h-72 rounded-xl border" />}
+        <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer">
+          <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
+          <span className="font-semibold">{imgFiles.length ? `${imgFiles.length} image(s) selected` : 'Select 2+ images to stitch horizontally'}</span>
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && setImgFiles(Array.from(e.target.files))} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={buildCollage} disabled={imgFiles.length === 0} className="btn-primary px-4 py-2 rounded-xl font-semibold disabled:opacity-40">Stitch Horizontal Collage</button>
+          {previewUrl && (
+            <button type="button" onClick={() => void downloadDataUrl(previewUrl, 'collage.png')} className="btn-paper inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--surface)] font-semibold">
+              <Download className="w-3.5 h-3.5" /> Download PNG
+            </button>
+          )}
+        </div>
+        {errorMsg && <p className="text-rose-500 font-medium">{errorMsg}</p>}
+        {previewUrl && <img src={previewUrl} alt="Collage preview" className="max-h-72 rounded-xl border border-[var(--edge)]" />}
       </div>
     );
   }
@@ -353,16 +460,49 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
     };
     return (
       <div className="space-y-4 text-xs">
-        <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setImgFile(e.target.files[0])} />
-        {mode === 'grid-split' && (
-          <label className="inline-flex items-center gap-2 ml-3">Grid: <input type="number" min={2} max={6} value={gridN} onChange={(e) => setGridN(Number(e.target.value))} className="w-16 rounded border px-2 py-1" /></label>
-        )}
-        <button disabled={!imgFile} onClick={runPack} className="block px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">
-          {mode === 'favicon' ? 'Generate Favicon Pack (ZIP)' : `Slice ${gridN}×${gridN} Grid (ZIP)`}
-        </button>
+        <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer">
+          <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
+          <span className="font-semibold">{imgFile ? imgFile.name : 'Select an image'}</span>
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && setImgFile(e.target.files[0])} />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          {mode === 'grid-split' && (
+            <label className="inline-flex items-center gap-2">Grid: <input type="number" min={2} max={6} value={gridN} onChange={(e) => setGridN(Math.max(2, Math.min(6, Number(e.target.value))))} className="w-16 rounded-lg border border-[var(--edge-strong)] bg-[var(--surface)] px-2 py-1" /></label>
+          )}
+          <button type="button" disabled={!imgFile} onClick={runPack} className="btn-primary px-4 py-2 rounded-xl font-semibold disabled:opacity-40">
+            {mode === 'favicon' ? 'Generate Favicon Pack (ZIP)' : `Slice ${gridN}×${gridN} Grid (ZIP)`}
+          </button>
+        </div>
       </div>
     );
   }
+
+  const runBatchWatermarkZip = async () => {
+    if (wmBatchFiles.length < 2) return;
+    setWmBatchBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const JSZip = (await import('jszip')).default;
+      const zip = new JSZip();
+      for (const f of wmBatchFiles) {
+        const img = await loadBitmap(f);
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        const dataUrl = renderWatermark(c, wmText);
+        const blob = await (await fetch(dataUrl)).blob();
+        zip.file(f.name.replace(/\.[^.]+$/, '') + '_watermarked.png', blob);
+      }
+      triggerDownload(await zip.generateAsync({ type: 'blob' }), `watermarked_${wmBatchFiles.length}_images.zip`);
+      setStatusMsg(`Watermarked ${wmBatchFiles.length} images and packed into ZIP.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Batch watermark failed.');
+    } finally {
+      setWmBatchBusy(false);
+    }
+  };
 
   const baseName = imgFile ? imgFile.name.replace(/\.[^.]+$/, '') : 'paperdesk_image';
   const downloadExt = mode === 'heic-convert' && outFormat === 'image/jpeg' ? 'jpg' : 'png';
@@ -371,54 +511,102 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
   return (
     <div className="space-y-4 text-xs">
       <canvas ref={canvasRef} className="hidden" />
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
+      <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer transition">
         <Upload className="w-6 h-6 text-amber-400 mb-1.5" />
-        <span className="text-sm font-medium">{imgFile ? imgFile.name : mode === 'heic-convert' ? 'Select or drop a HEIC, HEIF, AVIF, or image file' : 'Select or drop an image'}</span>
+        <span className="text-sm font-medium">
+          {mode === 'watermark' && wmBatchFiles.length > 1
+            ? `${wmBatchFiles.length} images queued for batch watermark`
+            : imgFile
+              ? imgFile.name
+              : mode === 'heic-convert'
+                ? 'Select or drop a HEIC, HEIF, AVIF, or image file'
+                : mode === 'watermark'
+                  ? 'Select 1 or more images to watermark (Batch ZIP supported)'
+                  : 'Select or drop an image'}
+        </span>
         <input
           type="file"
+          multiple={mode === 'watermark'}
           accept={mode === 'heic-convert' ? 'image/*,.heic,.heif,.avif' : 'image/*'}
           className="hidden"
-          onChange={(e) => e.target.files?.[0] && handleImagePick(e.target.files[0])}
+          onChange={(e) => {
+            const list = e.target.files ? Array.from(e.target.files) : [];
+            if (list.length > 0) {
+              if (mode === 'watermark') setWmBatchFiles(list);
+              void handleImagePick(list[0]);
+            }
+          }}
         />
       </label>
 
       {mode === 'bg-remove' && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-700 dark:text-amber-300">
-            <strong>Limit:</strong> Plain Background Remover only keys out pixels similar in colour to the <strong>top-left corner pixel</strong>. It works best on flat, solid backgrounds — not complex or busy photos.
+            <strong>Limit:</strong> Plain Background Remover keys out pixels similar to the <strong>selected background colour</strong> (defaults to top-left corner). Click anywhere on the preview image to sample a different solid background colour.
           </div>
-          <label className="flex items-center gap-3"><span>Key Tolerance ({bgTolerance})</span><input type="range" min={10} max={90} value={bgTolerance} onChange={(e) => setBgTolerance(Number(e.target.value))} className="accent-indigo-500" /></label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-3">
+              <span>Key Tolerance ({bgTolerance})</span>
+              <input type="range" min={10} max={90} value={bgTolerance} onChange={(e) => setBgTolerance(Number(e.target.value))} className="accent-[var(--brand-accent)]" />
+            </label>
+            {pickedBgRgb && (
+              <div className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-full border border-black/20" style={{ backgroundColor: `rgb(${pickedBgRgb.join(',')})` }} />
+                <span className="font-mono opacity-75">rgb({pickedBgRgb.join(', ')})</span>
+                <button type="button" onClick={() => setPickedBgRgb(null)} className="btn-paper px-2 py-0.5 rounded-lg bg-[var(--surface)] font-semibold">
+                  Reset to corner
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {mode === 'heic-convert' && (
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span>Output:</span>
-            <select
+            <CustomSelect
+              size="sm"
               value={outFormat}
-              onChange={(e) => setOutFormat(e.target.value as 'image/jpeg' | 'image/png')}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-            >
-              <option value="image/jpeg">JPG</option>
-              <option value="image/png">PNG</option>
-            </select>
-          </label>
+              onChange={(v) => setOutFormat(v as 'image/jpeg' | 'image/png')}
+              aria-label="HEIC Output Format"
+              options={[
+                { value: 'image/jpeg', label: 'JPG' },
+                { value: 'image/png', label: 'PNG' },
+              ]}
+            />
+          </div>
           {outFormat === 'image/jpeg' && (
             <label className="flex items-center gap-2">
               <span>Quality ({Math.round(jpgQuality * 100)}%)</span>
-              <input type="range" min={0.5} max={1} step={0.05} value={jpgQuality} onChange={(e) => setJpgQuality(Number(e.target.value))} className="accent-indigo-500" />
+              <input type="range" min={0.5} max={1} step={0.05} value={jpgQuality} onChange={(e) => setJpgQuality(Number(e.target.value))} className="accent-[var(--brand-accent)]" />
             </label>
           )}
         </div>
       )}
 
-      {mode === 'watermark' && <input value={wmText} onChange={(e) => setWmText(e.target.value)} placeholder="Watermark text" className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />}
-      {mode === 'censor' && <label className="flex items-center gap-3"><span>Blur Radius ({blurAmt}px)</span><input type="range" min={4} max={40} value={blurAmt} onChange={(e) => setBlurAmt(Number(e.target.value))} className="accent-indigo-500" /></label>}
+      {mode === 'watermark' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input value={wmText} onChange={(e) => setWmText(e.target.value)} placeholder="Watermark text" className="rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] px-3 py-2 text-sm min-w-[220px]" />
+          {wmBatchFiles.length > 1 && (
+            <button
+              type="button"
+              disabled={wmBatchBusy}
+              onClick={runBatchWatermarkZip}
+              className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold disabled:opacity-45"
+            >
+              <Download className="w-4 h-4" />
+              {wmBatchBusy ? 'Processing Batch...' : `Watermark All ${wmBatchFiles.length} Images (ZIP)`}
+            </button>
+          )}
+        </div>
+      )}
+      {mode === 'censor' && <label className="flex items-center gap-3"><span>Blur Radius ({blurAmt}px)</span><input type="range" min={4} max={40} value={blurAmt} onChange={(e) => setBlurAmt(Number(e.target.value))} className="accent-[var(--brand-accent)]" /></label>}
       {mode === 'meme' && (
         <div className="grid grid-cols-2 gap-2 max-w-md">
-          <input value={memeTop} onChange={(e) => setMemeTop(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" />
-          <input value={memeBot} onChange={(e) => setMemeBot(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" />
+          <input value={memeTop} onChange={(e) => setMemeTop(e.target.value)} placeholder="Top caption" className="rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] px-3 py-2" />
+          <input value={memeBot} onChange={(e) => setMemeBot(e.target.value)} placeholder="Bottom caption" className="rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] px-3 py-2" />
         </div>
       )}
 
@@ -428,22 +616,51 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
       {palette.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {palette.map((hex) => (
-            <div key={hex} className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 font-mono">
-              <span className="w-4 h-4 rounded-full" style={{ backgroundColor: hex }} />
-              {hex}
-            </div>
+            <button
+              key={hex}
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(hex).catch(() => {});
+                setCopiedHex(hex);
+                window.setTimeout(() => setCopiedHex(''), 1200);
+              }}
+              title="Click to copy hex"
+              className="btn-paper flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] font-mono"
+            >
+              <span className="w-4 h-4 rounded-full border border-black/15" style={{ backgroundColor: hex }} />
+              <span>{copiedHex === hex ? 'Copied!' : hex}</span>
+              {copiedHex === hex && <Check className="w-3 h-3 text-emerald-500" />}
+            </button>
           ))}
         </div>
       )}
 
-      {scanResult && <pre className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 font-mono">{scanResult}</pre>}
+      {scanResult && <pre className="p-3 rounded-xl border border-[var(--edge)] font-mono whitespace-pre-wrap">{scanResult}</pre>}
 
       {previewUrl && (
         <div className="space-y-3">
-          <img src={previewUrl} alt="Processed" className="max-h-72 rounded-xl border border-zinc-200 dark:border-zinc-800" />
-          <a href={previewUrl} download={`${baseName}.${downloadExt}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">
+          <img
+            src={previewUrl}
+            alt="Processed"
+            onClick={(e) => {
+              if (mode !== 'bg-remove' || !sourceCanvasRef.current) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+              const sx = Math.max(0, Math.min(sourceCanvasRef.current.width - 1, Math.floor(((e.clientX - rect.left) / rect.width) * sourceCanvasRef.current.width)));
+              const sy = Math.max(0, Math.min(sourceCanvasRef.current.height - 1, Math.floor(((e.clientY - rect.top) / rect.height) * sourceCanvasRef.current.height)));
+              const px = sourceCanvasRef.current.getContext('2d')!.getImageData(sx, sy, 1, 1).data;
+              setPickedBgRgb([px[0], px[1], px[2]]);
+            }}
+            title={mode === 'bg-remove' ? 'Click any background area to pick its color' : undefined}
+            className={`max-h-72 rounded-xl border border-[var(--edge)] ${mode === 'bg-remove' ? 'cursor-crosshair' : ''}`}
+          />
+          <button
+            type="button"
+            onClick={() => void downloadDataUrl(previewUrl, `${baseName}.${downloadExt}`)}
+            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold"
+          >
             <Download className="w-4 h-4" /> {downloadLabel}
-          </a>
+          </button>
         </div>
       )}
     </div>

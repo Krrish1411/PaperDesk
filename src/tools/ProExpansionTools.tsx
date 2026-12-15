@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeMathHtml } from '../lib/sanitize';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type ProToolMode =
   | 'latex'
@@ -400,11 +401,13 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     };
     return (
       <div className="space-y-3 max-w-md text-xs">
-        <select value={docTitle} onChange={(e) => setDocTitle(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950">
-          <option>PROFORMA QUOTE</option>
-          <option>PURCHASE ORDER</option>
-          <option>PAYMENT RECEIPT</option>
-        </select>
+        <CustomSelect
+          value={docTitle}
+          onChange={setDocTitle}
+          aria-label="Document Type"
+          className="w-full"
+          options={['PROFORMA QUOTE', 'PURCHASE ORDER', 'PAYMENT RECEIPT']}
+        />
         <input value={docClient} onChange={(e) => setDocClient(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
         <input value={docTotal} onChange={(e) => setDocTotal(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
         <button onClick={savePdf} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><Download className="w-4 h-4" /> Export PDF</button>
@@ -452,12 +455,18 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     };
     return (
       <div className="space-y-3 max-w-lg text-xs">
-        <select value={socialPreset} onChange={(e) => setSocialPreset(e.target.value as typeof socialPreset)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950">
-          <option value="og">OpenGraph Card (1200×630)</option>
-          <option value="yt-thumb">YouTube Thumbnail (1280×720)</option>
-          <option value="x-header">X / Twitter Header (1500×500)</option>
-          <option value="ig-story">Instagram Story (1080×1920)</option>
-        </select>
+        <CustomSelect
+          value={socialPreset}
+          onChange={(v) => setSocialPreset(v as typeof socialPreset)}
+          aria-label="Social Banner Preset"
+          className="w-full"
+          options={[
+            { value: 'og', label: 'OpenGraph Card (1200×630)' },
+            { value: 'yt-thumb', label: 'YouTube Thumbnail (1280×720)' },
+            { value: 'x-header', label: 'X / Twitter Header (1500×500)' },
+            { value: 'ig-story', label: 'Instagram Story (1080×1920)' },
+          ]}
+        />
         <input value={socialTitle} onChange={(e) => setSocialTitle(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
         <label className="inline-flex items-center gap-2"><input type="color" value={socialBg} onChange={(e) => setSocialBg(e.target.value)} /> Canvas Fill</label>
         <button onClick={downloadBanner} className="block px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">Render &amp; Download PNG ({dims[0]}×{dims[1]})</button>

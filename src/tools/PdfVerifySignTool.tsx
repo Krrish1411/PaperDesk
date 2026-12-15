@@ -12,6 +12,7 @@ import {
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { inspectPdfSignatureBytes, PdfSigInspection } from '../lib/pdfCryptoGuard';
+import { CustomSelect } from '../components/CustomSelect';
 
 interface SigBox {
   xPct: number;
@@ -397,12 +398,19 @@ export default function PdfVerifySignTool({ initialFile }: { initialFile?: File 
             <label className="block space-y-1"><span className="font-semibold">Signer Name</span><input value={signerName} onChange={(e) => setSignerName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]" /></label>
             <label className="block space-y-1"><span className="font-semibold">Signing Reason</span><input value={reason} onChange={(e) => setReason(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]" /></label>
             <label className="block space-y-1"><span className="font-semibold">Location</span><input value={location} onChange={(e) => setLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]" /></label>
-            <label className="block space-y-1"><span className="font-semibold">Stamp Placement Page</span>
-              <select value={targetPage} onChange={(e) => setTargetPage(e.target.value as 'first' | 'last')} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
-                <option value="last">Last Page (Bottom Right)</option>
-                <option value="first">First Page (Bottom Right)</option>
-              </select>
-            </label>
+            <div className="block space-y-1">
+              <span className="font-semibold block">Stamp Placement Page</span>
+              <CustomSelect
+                value={targetPage}
+                onChange={(v) => setTargetPage(v as 'first' | 'last')}
+                aria-label="Stamp Placement Page"
+                className="w-full"
+                options={[
+                  { value: 'last', label: 'Last Page (Bottom Right)' },
+                  { value: 'first', label: 'First Page (Bottom Right)' },
+                ]}
+              />
+            </div>
           </div>
           <div className="space-y-3 p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
             <div className="flex justify-between items-center">

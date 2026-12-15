@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,7 @@ import { CATEGORIES } from '../data/toolsCatalog';
 import { getCategoryColor } from '../data/categoryColors';
 import { ToolCategory, ToolDefinition } from '../types/tool';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
+import { BrandLogo } from './BrandLogo';
 import { BuyMeCoffeeButton } from './BuyMeCoffeeButton';
 import { DynamicIcon } from './DynamicIcon';
 
@@ -75,43 +77,82 @@ export function Sidebar({
     { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
   ];
 
+  useEffect(() => {
+    if (!mobileOpen || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   const content = (isDrawer: boolean) => {
     const mini = !isDrawer && collapsed;
     return (
-      <div className="h-full flex flex-col justify-between p-3 gap-3 overflow-hidden">
-        <div className="flex-1 flex flex-col space-y-3 min-h-0">
-          <div className={`flex items-center ${mini ? 'justify-center' : 'justify-between'} px-1.5 pt-1`}>
-            {!mini && (
-              <span className="text-[11px] font-bold uppercase tracking-wider opacity-50">
-                Navigation
-              </span>
-            )}
-            {isDrawer ? (
+      <div
+        className={`h-full flex flex-col justify-between ${
+          isDrawer
+            ? 'overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]'
+            : 'overflow-hidden p-3 gap-3'
+        }`}
+      >
+        {isDrawer && (
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 px-3.5 py-3 border-b border-[var(--edge)] bg-[var(--paper-2)]/96 backdrop-blur-sm shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('home');
+                onCloseMobile();
+              }}
+              className="flex items-center gap-2 font-extrabold tracking-[-0.03em] text-sm"
+            >
+              <BrandLogo size={26} />
+              <span>PaperDesk</span>
+            </button>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="p-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] hover:bg-black/5 dark:hover:bg-white/5 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        <div className={`flex-1 flex flex-col space-y-3 ${isDrawer ? 'p-3' : 'min-h-0'}`}>
+          {!isDrawer && (
+            <div className={`flex items-center ${mini ? 'justify-center' : 'justify-between'} px-1.5 pt-1`}>
+              {!mini && (
+                <span className="text-[11px] font-bold uppercase tracking-wider opacity-50">
+                  Navigation
+                </span>
+              )}
               <button
-                onClick={onCloseMobile}
-                className="p-1.5 rounded-lg border border-[var(--edge)] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
+                type="button"
                 onClick={onToggleCollapse}
                 title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 className="p-1.5 rounded-lg border border-[var(--edge)] hover:bg-black/5 dark:hover:bg-white/5 transition"
               >
                 {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           <button
+            type="button"
             onClick={() => {
               onOpenSearch();
               if (isDrawer) onCloseMobile();
             }}
             title="Search Tools (Ctrl+K)"
             style={getAssembleStyle('sidebar-search', 60, 220)}
-            className={`${getAssembleClass('sidebar-search')} w-full flex items-center ${mini ? 'justify-center px-2' : 'justify-between px-3'} py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] text-xs transition`}
+            className={`${getAssembleClass('sidebar-search')} w-full flex items-center ${mini ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] text-xs transition`}
           >
             <span className="inline-flex items-center gap-2 opacity-75">
               <Search className="w-3.5 h-3.5" />
@@ -126,6 +167,7 @@ export function Sidebar({
               const active = !activeTool && page === item.id;
               return (
                 <button
+                  type="button"
                   key={item.id}
                   onClick={() => {
                     onNavigate(item.id);
@@ -133,10 +175,10 @@ export function Sidebar({
                   }}
                   title={mini ? item.label : undefined}
                   style={getAssembleStyle(`nav-${item.id}`, 80, 260)}
-                  className={`${getAssembleClass(`nav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl text-xs font-semibold transition ${
+                  className={`${getAssembleClass(`nav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl border text-xs font-semibold transition ${
                     active
-                      ? 'bg-[var(--surface)] border border-[var(--edge-strong)] shadow-xs text-[var(--brand-accent)]'
-                      : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
+                      ? 'bg-[var(--surface)] border-[var(--edge-strong)] shadow-xs text-[var(--brand-accent)]'
+                      : 'border-transparent opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -147,11 +189,11 @@ export function Sidebar({
           </nav>
 
           {!mini && (
-            <div className="flex-1 min-h-0 flex flex-col space-y-2 pt-3 border-t border-[var(--edge)]">
+            <div className={`flex-1 flex flex-col space-y-2 pt-3 border-t border-[var(--edge)] ${isDrawer ? '' : 'min-h-0'}`}>
               <div className="px-3 text-[11px] font-bold uppercase tracking-wider opacity-50 shrink-0">
                 Tools
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5 py-1">
+              <div className={`${isDrawer ? 'space-y-1.5 py-1' : 'flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5 py-1'}`}>
                 {SIDEBAR_GROUPS.map((grp) => {
                   const groupCats = CATEGORIES.filter((c) => grp.categories.includes(c.id));
                   const groupTools = liveTools.filter((t) => grp.categories.includes(t.category));
@@ -240,12 +282,13 @@ export function Sidebar({
           )}
         </div>
 
-        <div className="pt-2 border-t border-[var(--edge)] space-y-1">
+        <div className={`pt-2 border-t border-[var(--edge)] space-y-1 shrink-0 ${isDrawer ? 'px-3 pb-2' : ''}`}>
           {bottomNav.map((item) => {
             const Icon = item.icon;
             const active = !activeTool && page === item.id;
             return (
               <button
+                type="button"
                 key={item.id}
                 onClick={() => {
                   onNavigate(item.id);
@@ -253,10 +296,10 @@ export function Sidebar({
                 }}
                 title={mini ? item.label : undefined}
                 style={getAssembleStyle(`botnav-${item.id}`, 240, 320)}
-                className={`${getAssembleClass(`botnav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl text-xs font-semibold transition ${
+                className={`${getAssembleClass(`botnav-${item.id}`)} w-full flex items-center ${mini ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl border text-xs font-semibold transition ${
                   active
-                    ? 'bg-[var(--surface)] border border-[var(--edge-strong)] text-[var(--brand-accent)]'
-                    : 'opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-[var(--surface)] border-[var(--edge-strong)] text-[var(--brand-accent)]'
+                    : 'border-transparent opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -308,10 +351,16 @@ export function Sidebar({
 
       {/* Mobile / Tablet Slide-Over Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex bg-black/45 backdrop-blur-xs" onClick={onCloseMobile}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-0 z-[70] lg:hidden flex bg-black/50 backdrop-blur-xs"
+          onClick={onCloseMobile}
+        >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-from-left w-72 max-w-[85vw] h-full bg-[var(--paper-2)] border-r border-[var(--edge)] shadow-2xl"
+            className="animate-from-left w-[min(19rem,86vw)] h-[100dvh] bg-[var(--paper-2)] border-r border-[var(--edge)] shadow-2xl overflow-hidden"
           >
             {content(true)}
           </div>

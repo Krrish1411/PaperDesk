@@ -14,6 +14,7 @@ import { ALL_TOOLS } from '../tools/registry';
 import { ToolDefinition } from '../types/tool';
 import { getAssembleClass, getAssembleStyle } from '../utils/motion';
 import type { WorkflowDef } from '../lib/workflowRunner';
+import { CustomSelect } from './CustomSelect';
 
 type WorkflowItem = WorkflowDef;
 
@@ -229,17 +230,19 @@ export function WorkflowsPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <CustomSelect
               value={selectedStepId}
-              onChange={(e) => setSelectedStepId(e.target.value)}
-              className="surface-paper rounded-xl px-3 py-2 text-xs outline-none max-w-xs"
-            >
-              {ALL_TOOLS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedStepId}
+              searchable
+              searchPlaceholder="Search 190+ tools…"
+              aria-label="Choose pipeline step tool"
+              className="w-full sm:w-72"
+              options={ALL_TOOLS.map((t) => ({
+                value: t.id,
+                label: t.name,
+                description: t.description,
+              }))}
+            />
             <button
               type="button"
               onClick={addDraftStep}
@@ -303,18 +306,27 @@ export function WorkflowsPage({
                 </div>
                 <div className="space-y-2 pt-1">
                   {onStartWorkflow && (
-                    <label className="btn-primary w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer mb-2">
-                      <Play className="w-3.5 h-3.5" />
-                      <span>Choose File &amp; Run Pipeline ({wf.steps.length} steps)</span>
-                      <input
-                        type="file"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0] ?? null;
-                          onStartWorkflow(wf, f);
-                        }}
-                      />
-                    </label>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      <label className="btn-primary flex-1 min-w-[170px] flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Choose File &amp; Run ({wf.steps.length} steps)</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            onStartWorkflow(wf, f);
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => onStartWorkflow(wf, null)}
+                        className="btn-paper px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--surface)]"
+                      >
+                        Start Step 1
+                      </button>
+                    </div>
                   )}
                   {wf.steps.map((step, i) => {
                     const tool = findTool(step.toolId);
@@ -359,18 +371,27 @@ export function WorkflowsPage({
 
             <div className="space-y-2 pt-2">
               {onStartWorkflow && (
-                <label className="btn-primary w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer mb-2">
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Choose File &amp; Run Pipeline ({wf.steps.length} steps)</span>
-                  <input
-                    type="file"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0] ?? null;
-                      onStartWorkflow(wf, f);
-                    }}
-                  />
-                </label>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  <label className="btn-primary flex-1 min-w-[170px] flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Choose File &amp; Run ({wf.steps.length} steps)</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        onStartWorkflow(wf, f);
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onStartWorkflow(wf, null)}
+                    className="btn-paper px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--surface)]"
+                  >
+                    Start Step 1
+                  </button>
+                </div>
               )}
               {wf.steps.map((step) => {
                 const tool = findTool(step.toolId);
@@ -396,9 +417,9 @@ export function WorkflowsPage({
         <div className="flex items-center gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
           <div>
-            <div className="font-bold">GitHub CI/CD + Integrity Checks Included</div>
+            <div className="font-bold">100% Local Browser Execution</div>
             <div className="text-zinc-500">
-              Run <code>npm run check</code> to verify all {ALL_TOOLS.length} routes before deploying via <code>.github/workflows/deploy.yml</code>.
+              Every pipeline hands files directly from step to step in browser memory — no uploads, accounts, or size caps.
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Play, Square, Volume2 } from 'lucide-react';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type HighUtilMode =
   | 'binaural'
@@ -381,12 +382,19 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     return (
       <div className="space-y-3 text-xs">
         <div className="flex items-center gap-2">
-          <select value={delimOut} onChange={(e) => setDelimOut(e.target.value)} className="rounded-xl border px-3 py-1.5 bg-white dark:bg-zinc-950">
-            <option value="\t">Tab (TSV)</option>
-            <option value=";">Semicolon (;)</option>
-            <option value="|">Pipe (|)</option>
-            <option value=",">Comma (,)</option>
-          </select>
+          <CustomSelect
+            size="sm"
+            value={delimOut}
+            onChange={setDelimOut}
+            aria-label="Output Delimiter"
+            className="min-w-[155px]"
+            options={[
+              { value: '\t', label: 'Tab (TSV)' },
+              { value: ';', label: 'Semicolon (;)' },
+              { value: '|', label: 'Pipe (|)' },
+              { value: ',', label: 'Comma (,)' },
+            ]}
+          />
           <button onClick={convertDelim} className="btn-3d px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">Convert Delimiter</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, KeyRound, SearchCode, ShieldCheck } from 'lucide-react';
 
 const REGEX_PRESETS = [
@@ -9,7 +9,13 @@ const REGEX_PRESETS = [
   { label: 'ISO Date', pattern: '\\b(\\d{4})-(\\d{2})-(\\d{2})\\b', flags: 'g' },
 ];
 
-export default function DevStudioTools({ mode }: { mode: 'regex' | 'jwt' }) {
+export default function DevStudioTools({
+  mode,
+  initialText,
+}: {
+  mode: 'regex' | 'jwt';
+  initialText?: string | null;
+}) {
   // Regex Studio
   const [pattern, setPattern] = useState('\\b(\\d{4})-(\\d{2})-(\\d{2})\\b');
   const [flags, setFlags] = useState('g');
@@ -26,6 +32,13 @@ export default function DevStudioTools({ mode }: { mode: 'regex' | 'jwt' }) {
   const [hmacSecret, setHmacSecret] = useState('');
   const [sigValid, setSigValid] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (mode === 'jwt' && initialText) {
+      setToken(initialText);
+      setSigValid('idle');
+    }
+  }, [mode, initialText]);
 
   const regexAnalysis = useMemo(() => {
     if (mode !== 'regex') return null;

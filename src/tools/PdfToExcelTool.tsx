@@ -6,6 +6,7 @@ import {
   extractPdfToSheets,
   exportSheetsToDownload,
 } from '../lib/pdfToExcelEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 export default function PdfToExcelTool({ initialFile }: { initialFile?: File | null }) {
   const [file, setFile] = useState<File | null>(initialFile ?? null);
@@ -101,20 +102,22 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
 
       {/* Options + Dropzone */}
       <div className="flex flex-wrap items-center gap-4 text-xs bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-zinc-500">OCR Language:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={ocrLang}
-            onChange={(e) => setOcrLang(e.target.value)}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="eng">English (eng)</option>
-            <option value="hin">Hindi (hin)</option>
-            <option value="spa">Spanish (spa)</option>
-            <option value="fra">French (fra)</option>
-            <option value="deu">German (deu)</option>
-          </select>
-        </label>
+            onChange={setOcrLang}
+            aria-label="OCR Language"
+            options={[
+              { value: 'eng', label: 'English (eng)' },
+              { value: 'hin', label: 'Hindi (hin)' },
+              { value: 'spa', label: 'Spanish (spa)' },
+              { value: 'fra', label: 'French (fra)' },
+              { value: 'deu', label: 'German (deu)' },
+            ]}
+          />
+        </div>
 
         <label className="flex items-center gap-2 cursor-pointer">
           <input

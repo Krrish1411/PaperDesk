@@ -15,6 +15,7 @@ import {
   type MaxHeightOption,
   type VideoFormatOption,
 } from '../lib/ffmpegEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type MediaMode =
   | 'video-trim'
@@ -475,19 +476,21 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
 
       {mode === 'video-compress' && (
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span>Resolution:</span>
-            <select
+            <CustomSelect
+              size="sm"
               value={String(maxHeight)}
-              onChange={(e) => setMaxHeight(e.target.value === 'original' ? 'original' : (Number(e.target.value) as MaxHeightOption))}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-            >
-              <option value="original">Keep Original{inputDims ? ` (${inputDims.width}×${inputDims.height})` : ''}</option>
-              <option value="1080">Max 1080p</option>
-              <option value="720">Max 720p</option>
-              <option value="480">Max 480p</option>
-            </select>
-          </label>
+              onChange={(v) => setMaxHeight(v === 'original' ? 'original' : (Number(v) as MaxHeightOption))}
+              aria-label="Video Resolution"
+              options={[
+                { value: 'original', label: `Keep Original${inputDims ? ` (${inputDims.width}×${inputDims.height})` : ''}` },
+                { value: '1080', label: 'Max 1080p' },
+                { value: '720', label: 'Max 720p' },
+                { value: '480', label: 'Max 480p' },
+              ]}
+            />
+          </div>
           <label className="flex items-center gap-2">
             <span>Quality (CRF {crf}):</span>
             <input type="range" min={18} max={38} value={crf} onChange={(e) => setCrf(Number(e.target.value))} className="accent-indigo-500" />
@@ -498,32 +501,36 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
       )}
 
       {mode === 'video-convert' && (
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span>Output format:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={videoFormat}
-            onChange={(e) => setVideoFormat(e.target.value as VideoFormatOption)}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="mp4">MP4 (H.264 + AAC)</option>
-            <option value="webm">WebM (VP8 + Vorbis)</option>
-          </select>
-        </label>
+            onChange={(v) => setVideoFormat(v as VideoFormatOption)}
+            aria-label="Output format"
+            options={[
+              { value: 'mp4', label: 'MP4 (H.264 + AAC)' },
+              { value: 'webm', label: 'WebM (VP8 + Vorbis)' },
+            ]}
+          />
+        </div>
       )}
 
       {(mode === 'extract-audio' || mode === 'audio-convert') && (
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span>Audio format:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={audioFormat}
-            onChange={(e) => setAudioFormat(e.target.value as AudioFormatOption)}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="mp3">MP3 (192k)</option>
-            <option value="m4a">M4A / AAC (192k)</option>
-            <option value="wav">WAV (lossless)</option>
-          </select>
-        </label>
+            onChange={(v) => setAudioFormat(v as AudioFormatOption)}
+            aria-label="Audio format"
+            options={[
+              { value: 'mp3', label: 'MP3 (192k)' },
+              { value: 'm4a', label: 'M4A / AAC (192k)' },
+              { value: 'wav', label: 'WAV (lossless)' },
+            ]}
+          />
+        </div>
       )}
 
       {(mode === 'video-trim' || mode === 'audio-trim') && (

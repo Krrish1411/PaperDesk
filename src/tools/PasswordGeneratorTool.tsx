@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type PasswordToolMode = 'generator' | 'passphrase' | 'strength';
 
@@ -260,20 +261,23 @@ export default function PasswordGeneratorTool({ mode }: { mode: PasswordToolMode
               </label>
 
               <div className="space-y-2.5">
-                <label className="flex items-center gap-2 justify-between">
+                <div className="flex items-center gap-2 justify-between">
                   <span className="font-semibold">Separator</span>
-                  <select
+                  <CustomSelect
+                    size="sm"
                     value={separator}
-                    onChange={(e) => setSeparator(e.target.value as typeof separator)}
-                    className="rounded-lg border border-[var(--edge-strong)] bg-[var(--surface)] px-2.5 py-1"
-                  >
-                    <option value="-">Hyphen (-)</option>
-                    <option value="_">Underscore (_)</option>
-                    <option value=".">Dot (.)</option>
-                    <option value=" ">Space</option>
-                    <option value="">None</option>
-                  </select>
-                </label>
+                    onChange={(v) => setSeparator(v as typeof separator)}
+                    aria-label="Word Separator"
+                    className="min-w-[140px]"
+                    options={[
+                      { value: '-', label: 'Hyphen (-)' },
+                      { value: '_', label: 'Underscore (_)' },
+                      { value: '.', label: 'Dot (.)' },
+                      { value: ' ', label: 'Space' },
+                      { value: '', label: 'None' },
+                    ]}
+                  />
+                </div>
                 <div className="flex flex-wrap gap-4 font-medium">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={capWords} onChange={(e) => setCapWords(e.target.checked)} className="accent-[var(--brand-accent)]" />

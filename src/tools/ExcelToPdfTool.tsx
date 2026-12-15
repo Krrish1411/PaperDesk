@@ -7,6 +7,7 @@ import {
   SheetData,
   convertSheetsToPdf,
 } from '../lib/excelToPdfEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | null }) {
   const [fileName, setFileName] = useState('');
@@ -102,42 +103,48 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
 
       {/* Layout Options */}
       <div className="flex flex-wrap items-center gap-4 text-xs bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-zinc-500">Orientation:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={orientation}
-            onChange={(e) => setOrientation(e.target.value as PdfOrientation)}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="landscape">Landscape (Recommended)</option>
-            <option value="portrait">Portrait</option>
-          </select>
-        </label>
+            onChange={(v) => setOrientation(v as PdfOrientation)}
+            aria-label="Orientation"
+            options={[
+              { value: 'landscape', label: 'Landscape (Recommended)' },
+              { value: 'portrait', label: 'Portrait' },
+            ]}
+          />
+        </div>
 
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-zinc-500">Paper:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={pageSize}
-            onChange={(e) => setPageSize(e.target.value as 'a4' | 'letter')}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="a4">A4</option>
-            <option value="letter">Letter</option>
-          </select>
-        </label>
+            onChange={(v) => setPageSize(v as 'a4' | 'letter')}
+            aria-label="Paper Size"
+            options={[
+              { value: 'a4', label: 'A4' },
+              { value: 'letter', label: 'Letter' },
+            ]}
+          />
+        </div>
 
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-zinc-500">Style:</span>
-          <select
+          <CustomSelect
+            size="sm"
             value={theme}
-            onChange={(e) => setTheme(e.target.value as PdfTheme)}
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1"
-          >
-            <option value="striped">Zebra Striped</option>
-            <option value="grid">Full Grid</option>
-            <option value="plain">Minimal Plain</option>
-          </select>
-        </label>
+            onChange={(v) => setTheme(v as PdfTheme)}
+            aria-label="Table Style"
+            options={[
+              { value: 'striped', label: 'Zebra Striped' },
+              { value: 'grid', label: 'Full Grid' },
+              { value: 'plain', label: 'Minimal Plain' },
+            ]}
+          />
+        </div>
 
         {engine === 'visual' && (
           <label className="flex items-center gap-2 cursor-pointer">

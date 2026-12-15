@@ -3,6 +3,7 @@ import { Download, Plus, Trash2, Upload } from 'lucide-react';
 import { loadMyDetails, saveMyDetails, type MyBusinessDetails } from '../lib/myDetailsStore';
 import { createBackupPayload, parseBackupPayload, restoreBackupPayload } from '../lib/backupManager';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { CustomSelect } from './CustomSelect';
 
 export function MyDetailsCard() {
   const [details, setDetails] = useState<MyBusinessDetails>(loadMyDetails);
@@ -107,20 +108,22 @@ export function MyDetailsCard() {
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-1">
-            <span className="font-semibold opacity-80">Currency</span>
-            <select
+          <div className="space-y-1">
+            <span className="block font-semibold opacity-80">Currency</span>
+            <CustomSelect
               value={details.defaultCurrency}
-              onChange={(e) => update({ defaultCurrency: e.target.value as MyBusinessDetails['defaultCurrency'] })}
-              className="w-full rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] px-2.5 py-2"
-            >
-              <option value="₹">₹ (INR)</option>
-              <option value="$">$ (USD)</option>
-              <option value="€">€ (EUR)</option>
-              <option value="£">£ (GBP)</option>
-              <option value="AED ">AED</option>
-            </select>
-          </label>
+              onChange={(val) => update({ defaultCurrency: val as MyBusinessDetails['defaultCurrency'] })}
+              aria-label="Default Currency"
+              className="w-full"
+              options={[
+                { value: '₹', label: '₹ (INR)' },
+                { value: '$', label: '$ (USD)' },
+                { value: '€', label: '€ (EUR)' },
+                { value: '£', label: '£ (GBP)' },
+                { value: 'AED ', label: 'AED' },
+              ]}
+            />
+          </div>
           <label className="space-y-1">
             <span className="font-semibold opacity-80">Default GST %</span>
             <input

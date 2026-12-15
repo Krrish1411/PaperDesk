@@ -23,7 +23,7 @@ describe('T9: Merged preset families keep old IDs working and searchable', () =>
       expect(getMergedPresets(fam).length).toBeGreaterThan(0);
     }
     // Micro-presets are merged out of top-level ALL_TOOLS into ALL_PRESET_TOOLS
-    expect(ALL_TOOLS.length).toBeLessThan(220);
+    expect(ALL_TOOLS.length).toBeLessThan(240);
     expect(ALL_PRESET_TOOLS.length).toBeGreaterThan(100);
   });
 

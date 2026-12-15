@@ -23,6 +23,12 @@ export const NATURAL_SEARCH_ALIASES: Record<string, string[]> = {
   'image-ocr': ['photo se text', 'scan text', 'read text from image', 'ocr hindi'],
   'qr-generator': ['qr banao', 'upi qr', 'make qr code'],
   'zip-archive': ['zip banao', 'folder zip', 'pack files'],
+  'gst-invoice': ['gst invoice', 'gst tax invoice', 'cgst sgst', 'igst bill', 'hsn bill', 'gst bill banao'],
+  'form-photo-kb': ['ssc photo', 'upsc photo', 'signature 20kb', 'photo 20kb', 'photo 50kb', 'exact kb', 'exam photo', 'pan photo'],
+  'pdf-form-filler': ['fill pdf form', 'pdf form bharo', 'acroform', 'pdf checkbox'],
+  'doc-scanner': ['camscanner', 'document scan', 'scan bill', 'photo to scan pdf', 'perspective crop', 'deskew document'],
+  'searchable-pdf': ['searchable pdf', 'ocr pdf', 'scanned pdf search', 'ctrl f pdf', 'make pdf searchable'],
+  'bulk-rename': ['bulk rename', 'batch rename', 'rename many files', 'file renamer', 'rename zip'],
 };
 
 export function scoreSearchAlias(toolId: string, rawQuery: string): number {

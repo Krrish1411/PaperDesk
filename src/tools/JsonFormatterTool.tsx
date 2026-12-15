@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, Minimize2, ArrowDownAZ, Sparkles, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 
@@ -45,11 +45,26 @@ function TreeNode({ k, v, depth = 0 }: { k?: string; v: unknown; depth?: number 
   );
 }
 
-export default function JsonFormatterTool() {
+export default function JsonFormatterTool({
+  initialFile,
+  initialText,
+}: {
+  initialFile?: File | null;
+  initialText?: string | null;
+} = {}) {
   const [input, setInput] = useState('{\n  "name": "PaperDesk",\n  "offline": true,\n  "tools": ["PDF", "Excel", "OCR", "Video"],\n  "stats": { "uploads": 0, "privacy": "100%" }\n}');
   const [indent, setIndent] = useState(2);
   const [tab, setTab] = useState<'formatted' | 'tree'>('formatted');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (initialText) setInput(initialText);
+  }, [initialText]);
+
+  useEffect(() => {
+    if (!initialFile) return;
+    initialFile.text().then(setInput).catch(() => {});
+  }, [initialFile]);
 
   const parsedState = useMemo(() => {
     try {

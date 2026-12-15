@@ -3,6 +3,7 @@ import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
 import { EngineConfig, ToolDefinition } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type AmountWordsMode = 'indian-inr' | 'international';
 
@@ -469,9 +470,13 @@ function ConventionalCommitView() {
   return (
     <div className="space-y-3 max-w-lg text-xs">
       <div className="grid grid-cols-2 gap-2">
-        <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950">
-          {['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'chore'].map((t) => <option key={t}>{t}</option>)}
-        </select>
+        <CustomSelect
+          value={type}
+          onChange={setType}
+          aria-label="Commit type"
+          className="w-full"
+          options={['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'chore']}
+        />
         <input value={scope} onChange={(e) => setScope(e.target.value)} placeholder="scope" className="rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
       </div>
       <input value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
@@ -525,18 +530,20 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
       <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
         <span className="font-bold">{cfg.platform}</span>
         <span className="font-mono px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--edge)]">{cfg.width} × {cfg.height} px</span>
-        <select
+        <CustomSelect
+          size="sm"
           value={fit}
-          onChange={(e) => {
-            const next = e.target.value as 'cover' | 'contain';
+          onChange={(v) => {
+            const next = v as 'cover' | 'contain';
             setFit(next);
             if (file) render(file, next, bg);
           }}
-          className="px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)]"
-        >
-          <option value="cover">Fill &amp; Crop (Cover)</option>
-          <option value="contain">Fit Inside (Contain)</option>
-        </select>
+          aria-label="Fit mode"
+          options={[
+            { value: 'cover', label: 'Fill & Crop (Cover)' },
+            { value: 'contain', label: 'Fit Inside (Contain)' },
+          ]}
+        />
         {fit === 'contain' && (
           <input
             type="color"
@@ -600,17 +607,19 @@ function CalcFormulaView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'calc-for
       {hasCurrencyUnit && (
         <div className="flex items-center gap-2">
           <span className="font-semibold opacity-70">Currency:</span>
-          <select
+          <CustomSelect
+            size="sm"
             aria-label="Currency"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value as '₹' | '$' | '€' | '£')}
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)] font-semibold"
-          >
-            <option value="₹">INR (₹)</option>
-            <option value="$">USD ($)</option>
-            <option value="€">EUR (€)</option>
-            <option value="£">GBP (£)</option>
-          </select>
+            onChange={(v) => setCurrency(v as '₹' | '$' | '€' | '£')}
+            className="font-semibold"
+            options={[
+              { value: '₹', label: 'INR (₹)' },
+              { value: '$', label: 'USD ($)' },
+              { value: '€', label: 'EUR (€)' },
+              { value: '£', label: 'GBP (£)' },
+            ]}
+          />
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -965,18 +974,18 @@ export function PresetFamilyHubView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-xs">
         <label className="font-bold opacity-75 shrink-0">{familyName} Preset:</label>
-        <select
+        <CustomSelect
           aria-label={`${familyName} preset`}
           value={current.id}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="flex-1 min-w-[220px] max-w-md rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-semibold outline-none"
-        >
-          {presets.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedId}
+          searchPlaceholder={`Filter ${familyName} presets…`}
+          className="flex-1 min-w-[220px] max-w-md font-semibold"
+          options={presets.map((p) => ({
+            value: p.id,
+            label: p.name,
+            description: p.description,
+          }))}
+        />
         <span className="text-[11px] opacity-65">{presets.length} presets</span>
       </div>
       <ParameterizedEngines key={current.id} config={current.engine} />

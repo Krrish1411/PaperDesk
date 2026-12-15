@@ -106,16 +106,16 @@ export function SettingsPage({
           <div className="flex gap-2">
             <button
               onClick={() => theme === 'dark' && onToggleTheme()}
-              className={`btn-paper px-4 py-2 rounded-xl text-xs font-semibold ${
-                theme === 'light' ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
+              className={`px-4 py-2 rounded-xl text-xs font-semibold ${
+                theme === 'light' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
               }`}
             >
               Light Paper
             </button>
             <button
               onClick={() => theme === 'light' && onToggleTheme()}
-              className={`btn-paper px-4 py-2 rounded-xl text-xs font-semibold ${
-                theme === 'dark' ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
+              className={`px-4 py-2 rounded-xl text-xs font-semibold ${
+                theme === 'dark' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
               }`}
             >
               Dark Charcoal
@@ -198,8 +198,8 @@ export function SettingsPage({
               <button
                 key={a.id}
                 onClick={() => onUpdateSettings({ accent: a.id })}
-                className={`btn-paper inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                  settings.accent === a.id ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                  settings.accent === a.id ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
                 }`}
               >
                 <span className={`w-2.5 h-2.5 rounded-full ${a.swatch}`} />
@@ -216,8 +216,8 @@ export function SettingsPage({
                   <button
                     key={r}
                     onClick={() => onUpdateSettings({ radius: r })}
-                    className={`btn-paper flex-1 py-1.5 rounded-xl text-xs font-semibold capitalize ${
-                      settings.radius === r ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-semibold capitalize ${
+                      settings.radius === r ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
                     }`}
                   >
                     {r}
@@ -232,8 +232,8 @@ export function SettingsPage({
                   <button
                     key={d}
                     onClick={() => onUpdateSettings({ density: d })}
-                    className={`btn-paper flex-1 py-1.5 rounded-xl text-xs font-semibold capitalize ${
-                      settings.density === d ? 'bg-[var(--brand-accent)] text-white' : 'bg-[var(--surface)]'
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-semibold capitalize ${
+                      settings.density === d ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
                     }`}
                   >
                     {d}
@@ -295,7 +295,7 @@ export function SettingsPage({
                     onClick={() => setRecordingAction(listening ? null : act)}
                     className={`px-2.5 py-1 rounded-lg font-mono font-bold border transition ${
                       listening
-                        ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white animate-pulse'
+                        ? 'btn-primary animate-pulse'
                         : 'border-[var(--edge-strong)] bg-[var(--surface)]'
                     }`}
                   >

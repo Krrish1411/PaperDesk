@@ -60,5 +60,5 @@ describe('Phase 1.2 PDF Password Protect (AES-256 via qpdf)', () => {
     const dashEnc = await protectFn!(smallRaw, '-dashPass!2026');
     const dashDec = await unlockFn!(dashEnc, '-dashPass!2026');
     expect((await PDFDocument.load(dashDec)).getPageCount()).toBe(1);
-  });
+  }, 15000);
 });

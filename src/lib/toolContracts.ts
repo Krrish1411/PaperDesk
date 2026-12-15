@@ -39,8 +39,14 @@ const EXPLICIT_CONTRACTS: Record<string, ToolContract> = {
   'audio-convert': { accepts: ['audio'], produces: ['audio'] },
   'audio-merge': { accepts: ['audio'], produces: ['audio'] },
   'invoice-gen': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
+  'gst-invoice': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
   'quote-po-maker': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
   'receipt-gen': { accepts: ['none'], produces: ['pdf', 'spreadsheet'] },
+  'form-photo-kb': { accepts: ['image'], produces: ['image'] },
+  'pdf-form-filler': { accepts: ['pdf'], produces: ['pdf'] },
+  'doc-scanner': { accepts: ['image'], produces: ['image', 'pdf'] },
+  'searchable-pdf': { accepts: ['pdf'], produces: ['pdf'] },
+  'bulk-rename': { accepts: ['any-file', 'image', 'pdf', 'document', 'spreadsheet', 'audio', 'video'], produces: ['archive'] },
 };
 
 export function inferKindsFromExtensions(extensions?: string[]): ToolDataKind[] {

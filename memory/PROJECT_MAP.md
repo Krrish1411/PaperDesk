@@ -38,14 +38,16 @@ src/
   config/site.ts            # Single source of truth for SITE_URL / SITE_NAME
   types/tool.ts             # ToolCategory (14 categories), EngineConfig union, ToolDataKind, ToolDefinition
   data/
-    toolsCatalog.ts         # 142 core tools + 14 category definitions
+    toolsCatalog.ts         # 148 core tools + 14 category definitions
     categoryColors.ts       # Shared category color tokens
   context/
     FileTrayContext.tsx     # React context + IndexedDB File Tray + publishOutput listener
+    ToastContext.tsx        # Global toast provider + notifyToast() + auto publishOutput save toasts
   hooks/
     useTheme.ts             # Light/dark theme state
     useUiSettings.ts        # Accent, radius, density, dot-grid, handwritten, sidebar, recent toggles, motionMode
     useToolUsage.ts         # Pinned tools & usage frequency/recency tracking
+    useToolCollections.ts   # Custom user tool packs (paperdesk_collections_v1)
     useRecentFiles.ts       # Last 8 opened files metadata + in-memory sessionFileCache Map
     useShortcuts.ts         # Customizable keyboard shortcuts (Ctrl+K, Alt+H/T/W/S/D/B/F, Esc, Shift+?)
   utils/
@@ -56,7 +58,11 @@ src/
     ToolRouter.tsx          # React.lazy switcher for all core modules + ParameterizedEngines
     CommandPalette.tsx      # Ctrl+K search across ALL_TOOLS + ALL_PRESET_TOOLS + Hinglish aliases
     FileOpenWithModal.tsx   # Drop/paste smart file preview & recommended tool picker
-    FileTrayBar.tsx         # Bottom-right persistent File Tray drawer (never overlaps sidebar)
+    FileTrayBar.tsx         # Bottom-right persistent File Tray drawer (never overlaps sidebar or bottom nav)
+    MobileBottomNav.tsx     # Mobile-only fixed bottom navigation bar (Home · Tools · Search · Tray)
+    ToolWorkspace.tsx       # Unified tool layout primitives (ToolSplitLayout, ToolStageLayout, ToolSectionCard, ToolDropzone)
+    ToastContainer.tsx      # Top-right non-blocking aria-live global toast notifications
+    CollectionPicker.tsx    # Active-tool popover to save/remove tool across custom collections
     WorkflowsPage.tsx       # Built-in chained pipelines + custom workflow builder
     SettingsPage.tsx        # Theme, craft, privacy toggles, shortcuts, MyDetailsCard, OfflineEnginesCard
     MyDetailsCard.tsx       # Reusable business profile, client list & single-file JSON Backup export/import
@@ -65,6 +71,7 @@ src/
     IntroPage.tsx           # Editorial local-first overview page
     ToolGuideSection.tsx    # Collapsed <details> "How to use" footer below each tool
     ToolErrorBoundary.tsx   # Isolates runtime crashes inside a tool frame with Try Again / Back
+    CustomSelect.tsx        # SSR-safe theme-matched custom dropdown (replaces all native <select> elements)
     ToolCard.tsx, ToolVisual.tsx, PdfPagePreviews.tsx, DynamicIcon.tsx, BrandLogo.tsx,
     BuyMeCoffeeButton.tsx, RollingCounter.tsx, ScrollReveal.tsx
   lib/
@@ -88,7 +95,11 @@ src/
     heicDecoder.ts          # Lazy libheif-js HEIC/HEIF decoder
     ffmpegEngine.ts         # Lazy single-threaded ffmpeg.wasm arg builders & size summary
     tesseractLocal.ts       # Self-hosted Tesseract worker, LSTM core, and 5 traineddata paths
-    indiaFormat.ts          # en-IN currency (₹) & number formatting helpers
+    indiaFormat.ts          # en-IN currency (₹), number formatting & amountToIndianWords helpers
+    gstInvoiceEngine.ts     # Indian GSTIN validation, CGST+SGST/IGST split, HSN summary & Unicode PDF builder
+    exactKbEncoder.ts       # Binary-search exact-KB JPEG solver, COM padding & Indian exam form presets
+    perspectiveWarp.ts      # 3x3 projective homography solver & bilinear perspective scan filter engine
+    bulkRenameEngine.ts     # Deterministic batch rename rules (regex, numbering, case) + collision deduping
     sanitize.ts             # DOMPurify HTML/SVG/MathML sanitization helpers
     searchAliases.ts        # Hinglish & natural-language task search scoring
   tools/
@@ -97,13 +108,15 @@ src/
     ParameterizedEngines.tsx # Shared engine for unit, social, image, text, calc, CSS, generator presets
     OfficeStudio.tsx + office/ExcelSheetEngine.tsx # Virtualized 60fps Excel/Doc/PDF studio (Alpha)
     InvoiceStudioTool.tsx   # 3-column Business Studio (Invoice, Quote/PO, Credit Note, Receipt, Packing Slip)
+    GstInvoiceTool.tsx, FormPhotoKbTool.tsx, PdfFormFillerTool.tsx, DocScannerTool.tsx,
+    SearchablePdfTool.tsx, BulkRenamerTool.tsx,
     Pdf*.tsx, Image*.tsx, PhotoEditorTool.tsx, MediaStudioTools.tsx, VideoEditorTool.tsx,
     ScreenshotStudioTool.tsx, CsvStudioTool.tsx, SpreadsheetExtendedTools.tsx, DataDevTools.tsx,
     Dev*.tsx, Doc*.tsx, QuickCalcTool.tsx, CalculatorsSuite.tsx, HashUuidTool.tsx,
     PasswordGeneratorTool.tsx, UuidGeneratorTool.tsx, QrGeneratorTool.tsx, JsonFormatterTool.tsx,
     ProExpansionTools.tsx, HighUtilityTools.tsx, ExtractorFontTools.tsx, SocialDesignTools.tsx,
     BusinessUtilityTools.tsx, UtilitiesStudioTools.tsx, DesignStudioTools.tsx, SecurityExtendedTools.tsx
-tests/                      # 29 Vitest files (93 tests): fixtures, T0-T13, phase1-4, SSR mount audit
+tests/                      # 31 Vitest files (113 tests): fixtures, T0-T13, phase1-4, new-tools-and-ux, live-user-journeys, SSR mount audit
 docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDING_FEATURES.md, DESIGN_SYSTEM.md
 ```
 
@@ -112,8 +125,8 @@ docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDI
 ## Screens, Data Flows & Browser Storage
 
 ### Screens & Overlays
-- **Pages:** **Home** (`LandingPage`), **All Tools** (14-category bento + sort/filter), **Workflows** (`WorkflowsPage` + custom builder), **Introduction** (`IntroPage`), **Settings** (`SettingsPage`), **Privacy Center** (`PrivacyPage`), and **Active Tool Workbench** (open tabs bar up to 5 tools, `Centered`/`Wide` toggle, `Pin`, step bar when running a workflow, `Send to` bar, collapsed `ToolGuideSection`).
-- **Global Modals & Overlays:** **Command Palette** (`Ctrl+K`), **File Open With Modal** (on drop or paste), **Locked PDF Password Prompt** (unlocks encrypted PDFs with `qpdf-wasm` before opening a tool), **Keyboard Shortcuts Help** (`Shift+?`), **Global Drag-and-Drop Overlay**, and bottom-right **File Tray Bar**.
+- **Pages:** **Home** (`LandingPage`), **All Tools** (14-category bento + sort/filter + custom collections), **Workflows** (`WorkflowsPage` + custom builder), **Introduction** (`IntroPage`), **Settings** (`SettingsPage`), **Privacy Center** (`PrivacyPage`), and **Active Tool Workbench** (open tabs bar up to 5 tools, `Centered`/`Wide` toggle, `Save` collection picker, `Pin`, step bar when running a workflow, `Send to` bar, collapsed `ToolGuideSection`).
+- **Global Modals & Overlays:** **Command Palette** (`Ctrl+K`), **File Open With Modal** (on drop or paste), **Locked PDF Password Prompt** (unlocks encrypted PDFs with `qpdf-wasm` before opening a tool), **Keyboard Shortcuts Help** (`Shift+?`), **Global Drag-and-Drop Overlay**, **Mobile Bottom Nav** (`md:hidden`), **Toast Container**, and bottom-right **File Tray Bar**.
 
 ### Core Data Flows
 1. **Routing & Deep Links:** Hash routes (`#tool=<id>`, `#page=<view>`) and direct pre-rendered `/tools/<slug>/` paths (`window.__PAPERDESK_INITIAL_TOOL__`) resolve through `resolveToolTarget()` (`src/tools/registry.ts`), applying `TOOL_ID_REDIRECTS` and `PRESET_REDIRECTS` without full page reloads.
@@ -130,6 +143,6 @@ docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDI
 - **In-Memory Session Cache:** `sessionFileCache` Map (`useRecentFiles.ts`) holds recent `File` objects for 1-click re-open without bloating `localStorage`.
 - **`localStorage` Keys:**
   - `paperdesk_ui_settings_v1`, `paperdesk_theme`, `paperdesk_tool_usage_v1`, `paperdesk_recent_files_v1` (all auto-read legacy `localbox_*` keys on first load)
-  - `paperdesk_shortcuts_v1`, `paperdesk_tray_settings_v1`
+  - `paperdesk_shortcuts_v1`, `paperdesk_tray_settings_v1`, `paperdesk_collections_v1`
   - `paperdesk_my_details_v1`, `paperdesk_document_register_v1`, `paperdesk_custom_workflows_v1`
-  - `paperdesk_scratchpad`, `paperdesk_bizdoc_<docType>` (drafts for `invoice`, `quote`, `credit-note`, `receipt`, `packing-slip`)
+  - `paperdesk_scratchpad`, `paperdesk_gst_invoice_v1`, `paperdesk_bizdoc_<docType>` (drafts for `invoice`, `quote`, `credit-note`, `receipt`, `packing-slip`)

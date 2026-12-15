@@ -25,6 +25,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 type EditorTab = 'clip' | 'filters' | 'chroma' | 'overlays' | 'audio' | 'export';
 type AspectMode = 'orig' | '9:16' | '1:1' | '16:9' | '4:5';
@@ -817,16 +818,68 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
 
           {tab === 'export' && (
             <div className="space-y-2.5">
-              <label className="block space-y-1"><span className="font-semibold">Resolution</span>
-                <select value={exportRes} onChange={(e) => setExportRes(e.target.value as 'orig' | '1080' | '720' | '480')} className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
-                  <option value="orig">Original Resolution</option><option value="1080">1080p Full HD</option><option value="720">720p HD</option><option value="480">480p Fast</option>
-                </select>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1"><span className="font-semibold">FPS</span><select value={exportFps} onChange={(e) => setExportFps(Number(e.target.value) as 24 | 30 | 60)} className="w-full px-2 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]"><option value={24}>24 fps</option><option value={30}>30 fps</option><option value={60}>60 fps</option></select></label>
-                <label className="block space-y-1"><span className="font-semibold">Bitrate</span><select value={exportMbps} onChange={(e) => setExportMbps(Number(e.target.value) as 2 | 5 | 8)} className="w-full px-2 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]"><option value={2}>2 Mbps</option><option value={5}>5 Mbps</option><option value={8}>8 Mbps</option></select></label>
+              <div className="block space-y-1">
+                <span className="font-semibold block">Resolution</span>
+                <CustomSelect
+                  size="sm"
+                  value={exportRes}
+                  onChange={(v) => setExportRes(v as 'orig' | '1080' | '720' | '480')}
+                  aria-label="Export Resolution"
+                  className="w-full"
+                  options={[
+                    { value: 'orig', label: 'Original Resolution' },
+                    { value: '1080', label: '1080p Full HD' },
+                    { value: '720', label: '720p HD' },
+                    { value: '480', label: '480p Fast' },
+                  ]}
+                />
               </div>
-              <label className="block space-y-1"><span className="font-semibold">Codec</span><select value={exportCodec} onChange={(e) => setExportCodec(e.target.value as 'vp9' | 'vp8')} className="w-full px-2 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]"><option value="vp9">WebM VP9</option><option value="vp8">WebM VP8</option></select></label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="block space-y-1">
+                  <span className="font-semibold block">FPS</span>
+                  <CustomSelect
+                    size="sm"
+                    value={String(exportFps)}
+                    onChange={(v) => setExportFps(Number(v) as 24 | 30 | 60)}
+                    aria-label="Export FPS"
+                    className="w-full"
+                    options={[
+                      { value: '24', label: '24 fps' },
+                      { value: '30', label: '30 fps' },
+                      { value: '60', label: '60 fps' },
+                    ]}
+                  />
+                </div>
+                <div className="block space-y-1">
+                  <span className="font-semibold block">Bitrate</span>
+                  <CustomSelect
+                    size="sm"
+                    value={String(exportMbps)}
+                    onChange={(v) => setExportMbps(Number(v) as 2 | 5 | 8)}
+                    aria-label="Export Bitrate"
+                    className="w-full"
+                    options={[
+                      { value: '2', label: '2 Mbps' },
+                      { value: '5', label: '5 Mbps' },
+                      { value: '8', label: '8 Mbps' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="block space-y-1">
+                <span className="font-semibold block">Codec</span>
+                <CustomSelect
+                  size="sm"
+                  value={exportCodec}
+                  onChange={(v) => setExportCodec(v as 'vp9' | 'vp8')}
+                  aria-label="Export Codec"
+                  className="w-full"
+                  options={[
+                    { value: 'vp9', label: 'WebM VP9' },
+                    { value: 'vp8', label: 'WebM VP8' },
+                  ]}
+                />
+              </div>
             </div>
           )}
         </div>

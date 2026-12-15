@@ -21,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 type ToolMode = 'select' | 'crop' | 'adjust' | 'filters' | 'text' | 'shapes' | 'draw';
 type AspectPreset = 'orig' | '1:1' | '16:9' | '4:3' | '9:16';
@@ -478,18 +479,20 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
       {showExport && imgEl && (
         <div className="p-4 rounded-xl border border-[var(--edge-strong)] bg-[var(--paper-2)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 font-semibold">
+            <div className="flex items-center gap-2 font-semibold">
               <span>Format</span>
-              <select
+              <CustomSelect
+                size="sm"
                 value={exportFmt}
-                onChange={(e) => setExportFmt(e.target.value as typeof exportFmt)}
-                className="rounded-lg border border-[var(--edge-strong)] bg-[var(--surface)] px-2.5 py-1"
-              >
-                <option value="image/png">PNG (Lossless)</option>
-                <option value="image/jpeg">JPEG</option>
-                <option value="image/webp">WebP</option>
-              </select>
-            </label>
+                onChange={(v) => setExportFmt(v as typeof exportFmt)}
+                aria-label="Export Format"
+                options={[
+                  { value: 'image/png', label: 'PNG (Lossless)' },
+                  { value: 'image/jpeg', label: 'JPEG' },
+                  { value: 'image/webp', label: 'WebP' },
+                ]}
+              />
+            </div>
             {exportFmt !== 'image/png' && (
               <label className="flex items-center gap-2 font-semibold">
                 <span>Quality {exportQuality}%</span>

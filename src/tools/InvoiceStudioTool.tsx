@@ -20,6 +20,7 @@ import {
   exportRegisterToExcelBytes,
   loadDocumentRegister,
 } from '../lib/documentRegister';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type BusinessDocType = 'invoice' | 'quote' | 'credit-note' | 'receipt' | 'packing-slip';
 type TemplateStyle = 'classic' | 'modern' | 'minimal';
@@ -704,22 +705,34 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="opacity-70 font-semibold">Currency</span>
-                  <select value={state.currency} onChange={(e) => patch({ currency: e.target.value })} className="w-full px-2 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)]">
-                    {Object.entries(CURRENCIES).map(([code, s]) => (
-                      <option key={code} value={code}>{code} ({s.trim()})</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-1">
-                  <span className="opacity-70 font-semibold">Status Stamp</span>
-                  <select value={state.stamp} onChange={(e) => patch({ stamp: e.target.value as StampType })} className="w-full px-2 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)]">
-                    {['none', 'PAID', 'DRAFT', 'OVERDUE', 'APPROVED', 'VOID'].map((st) => (
-                      <option key={st} value={st}>{st === 'none' ? 'None' : st}</option>
-                    ))}
-                  </select>
-                </label>
+                <div className="block space-y-1">
+                  <span className="opacity-70 font-semibold block">Currency</span>
+                  <CustomSelect
+                    size="sm"
+                    value={state.currency}
+                    onChange={(v) => patch({ currency: v })}
+                    aria-label="Invoice Currency"
+                    className="w-full"
+                    options={Object.entries(CURRENCIES).map(([code, s]) => ({
+                      value: code,
+                      label: `${code} (${s.trim()})`,
+                    }))}
+                  />
+                </div>
+                <div className="block space-y-1">
+                  <span className="opacity-70 font-semibold block">Status Stamp</span>
+                  <CustomSelect
+                    size="sm"
+                    value={state.stamp}
+                    onChange={(v) => patch({ stamp: v as StampType })}
+                    aria-label="Status Stamp"
+                    className="w-full"
+                    options={['none', 'PAID', 'DRAFT', 'OVERDUE', 'APPROVED', 'VOID'].map((st) => ({
+                      value: st,
+                      label: st === 'none' ? 'None' : st,
+                    }))}
+                  />
+                </div>
               </div>
               <label className="block space-y-1">
                 <span className="opacity-70 font-semibold">Reference / PO No.</span>

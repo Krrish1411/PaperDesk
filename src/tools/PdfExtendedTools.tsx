@@ -11,6 +11,13 @@ import {
   scanPdfRedactions,
 } from '../lib/pdfRedactEngine';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
+import { CustomSelect } from '../components/CustomSelect';
+import {
+  ToolDropzone,
+  ToolSectionCard,
+  ToolSplitLayout,
+  ToolStageLayout,
+} from '../components/ToolWorkspace';
 
 export type PdfExtMode =
   | 'compress'
@@ -25,14 +32,18 @@ export type PdfExtMode =
 
 export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMode; initialFile?: File | null }) {
   const [file, setFile] = useState<File | null>(null);
+  const [batchFiles, setBatchFiles] = useState<File[]>([]);
 
   useEffect(() => {
-    if (initialFile) setFile(initialFile);
+    if (initialFile) {
+      setFile(initialFile);
+      setBatchFiles([initialFile]);
+    }
   }, [initialFile]);
   const [fileB, setFileB] = useState<File | null>(null);
   const [quality, setQuality] = useState(65);
   const [password, setPassword] = useState('');
-  const [cropMargin, setCropMargin] = useState(24);
+  const [cropBox, setCropBox] = useState({ top: 5, right: 5, bottom: 5, left: 5 });
   const [nupCount, setNupCount] = useState<2 | 4>(2);
   const [redactText, setRedactText] = useState('CONFIDENTIAL');
   const [redactScan, setRedactScan] = useState<PdfRedactionScan | null>(null);
@@ -47,28 +58,65 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
 
   const fmtKb = (b: number) => `${(b / 1024).toFixed(1)} KB`;
 
+  const handlePrimaryFiles = (list: File[]) => {
+    if (list.length > 0) {
+      setFile(list[0]);
+      setBatchFiles(list);
+      setManualBoxesByPage({});
+      setMsg('');
+      setMsgError(false);
+    }
+  };
+
   const runCompress = async () => {
-    if (!file) return;
+    const queue = batchFiles.length > 0 ? batchFiles : file ? [file] : [];
+    if (queue.length === 0) return;
     setBusy(true);
     setMsg('');
     setMsgError(false);
     try {
-      const res = await compressPdfBytes(new Uint8Array(await file.arrayBuffer()), { quality });
-      if (res.keptOriginal) {
-        setMsgError(true);
+      if (queue.length === 1) {
+        const target = queue[0];
+        const res = await compressPdfBytes(new Uint8Array(await target.arrayBuffer()), { quality });
+        if (res.keptOriginal) {
+          setMsgError(true);
+          setMsg(
+            `Already optimized — output was not smaller than original (${fmtKb(res.originalSize)}). Kept original file with selectable text preserved.`,
+          );
+          return;
+        }
+        const blob = new Blob([new Uint8Array(res.bytes)], { type: 'application/pdf' });
+        triggerDownload(blob, target.name.replace(/\.pdf$/i, '') + '_compressed.pdf');
+        const pct = Math.max(1, Math.round((1 - res.compressedSize / res.originalSize) * 100));
         setMsg(
-          `Already optimized — output was not smaller than original (${fmtKb(res.originalSize)}). Kept original file with selectable text preserved.`,
+          `Compressed ${fmtKb(res.originalSize)} → ${fmtKb(res.compressedSize)} (${pct}% smaller, text layer preserved${
+            res.imagesRecompressed ? `, ${res.imagesRecompressed} image(s) recompressed` : ''
+          }).`,
         );
-        return;
+      } else {
+        const JSZip = (await import('jszip')).default;
+        const zip = new JSZip();
+        let totalBefore = 0;
+        let totalAfter = 0;
+        let shrunkCount = 0;
+        for (const f of queue) {
+          const origBytes = new Uint8Array(await f.arrayBuffer());
+          const res = await compressPdfBytes(origBytes, { quality });
+          totalBefore += res.originalSize;
+          totalAfter += res.keptOriginal ? res.originalSize : res.compressedSize;
+          if (!res.keptOriginal) shrunkCount++;
+          zip.file(
+            f.name.replace(/\.pdf$/i, '') + '_compressed.pdf',
+            res.keptOriginal ? origBytes : res.bytes,
+          );
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, `compressed_${queue.length}_pdfs.zip`);
+        const savedPct = totalBefore > 0 ? Math.max(0, Math.round((1 - totalAfter / totalBefore) * 100)) : 0;
+        setMsg(
+          `Batch finished: ${queue.length} PDFs (${shrunkCount} shrunk, ${fmtKb(totalBefore)} → ${fmtKb(totalAfter)}, ${savedPct}% saved).`,
+        );
       }
-      const blob = new Blob([new Uint8Array(res.bytes)], { type: 'application/pdf' });
-      triggerDownload(blob, file.name.replace(/\.pdf$/i, '') + '_compressed.pdf');
-      const pct = Math.max(1, Math.round((1 - res.compressedSize / res.originalSize) * 100));
-      setMsg(
-        `Compressed ${fmtKb(res.originalSize)} → ${fmtKb(res.compressedSize)} (${pct}% smaller, text layer preserved${
-          res.imagesRecompressed ? `, ${res.imagesRecompressed} image(s) recompressed` : ''
-        }).`,
-      );
     } catch (e) {
       setMsgError(true);
       setMsg(e instanceof Error ? e.message : 'PDF compression failed.');
@@ -135,16 +183,25 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
   const runCrop = async () => {
     if (!file) return;
     setBusy(true);
+    setMsg('');
+    setMsgError(false);
     try {
       const { PDFDocument } = await import('pdf-lib');
       const doc = await PDFDocument.load(await file.arrayBuffer());
       doc.getPages().forEach((p) => {
         const { width, height } = p.getSize();
-        p.setCropBox(cropMargin, cropMargin, Math.max(50, width - cropMargin * 2), Math.max(50, height - cropMargin * 2));
+        const x = (width * cropBox.left) / 100;
+        const y = (height * cropBox.bottom) / 100;
+        const w = Math.max(50, width * (1 - (cropBox.left + cropBox.right) / 100));
+        const h = Math.max(50, height * (1 - (cropBox.top + cropBox.bottom) / 100));
+        p.setCropBox(x, y, w, h);
       });
       const saved = await doc.save();
-      triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), 'cropped.pdf');
-      setMsg(`Cropped ${cropMargin}pt from all edges.`);
+      triggerDownload(new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), file.name.replace(/\.pdf$/i, '') + '_cropped.pdf');
+      setMsg(`Cropped all pages (T:${cropBox.top}% R:${cropBox.right}% B:${cropBox.bottom}% L:${cropBox.left}%).`);
+    } catch (e) {
+      setMsgError(true);
+      setMsg(e instanceof Error ? e.message : 'PDF crop failed.');
     } finally {
       setBusy(false);
     }
@@ -172,7 +229,6 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
     }
   };
 
-  // Auto-scan PDF redactions for preview whenever file or search term changes
   useEffect(() => {
     if (mode !== 'redact' || !file) {
       setRedactScan(null);
@@ -351,245 +407,449 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
     }
   };
 
-  return (
-    <div className="space-y-4 text-xs">
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
-        <Upload className="w-6 h-6 text-rose-400 mb-1.5" />
-        <span className="text-sm font-medium">{file ? file.name : 'Select Primary PDF'}</span>
-        <input type="file" accept=".pdf" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { setFile(e.target.files[0]); setManualBoxesByPage({}); setMsg(''); setMsgError(false); } }} />
-      </label>
+  const primaryDropzone = (
+    <ToolDropzone
+      compact={Boolean(file)}
+      accept=".pdf"
+      multiple={mode === 'compress'}
+      icon={<Upload className="w-6 h-6 text-rose-500" />}
+      title={
+        mode === 'compress' && batchFiles.length > 1
+          ? `${batchFiles.length} PDFs queued for batch compression`
+          : file
+            ? file.name
+            : mode === 'compress'
+              ? 'Select 1 or more PDFs to compress (Batch ZIP supported)'
+              : 'Select Primary PDF'
+      }
+      subtitle={file ? `${fmtKb(file.size)} · Click or drop another PDF to replace` : '100% local processing · Zero uploads'}
+      onFiles={handlePrimaryFiles}
+    />
+  );
 
-      {mode === 'compare' && (
-        <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-5 cursor-pointer transition">
-          <Upload className="w-5 h-5 text-indigo-400 mb-1" />
-          <span className="text-sm font-medium">{fileB ? fileB.name : 'Select Second PDF to Compare'}</span>
-          <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files?.[0] && setFileB(e.target.files[0])} />
-        </label>
-      )}
-
-      {mode === 'compress' && (
-        <div className="flex items-center gap-4">
-          <span>JPEG Quality ({quality}%)</span>
-          <input type="range" min={25} max={92} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-48 accent-indigo-500" />
-          <button disabled={busy || !file} onClick={runCompress} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin inline mr-1" /> : <Download className="w-4 h-4 inline mr-1" />} Compress PDF
-          </button>
-        </div>
-      )}
-
-      {mode === 'page-numbers' && (
-        <button disabled={busy || !file} onClick={runPageNumbers} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Stamp Page Numbers</button>
-      )}
-
-      {(mode === 'protect' || mode === 'unlock') && (
-        <div className="flex flex-wrap gap-2 max-w-md">
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="PDF Password" className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-          <button disabled={busy || !file || (mode === 'protect' && !password)} onClick={mode === 'protect' ? runProtectPdf : runUnlock} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">
-            {mode === 'protect' ? 'Protect PDF (AES-256)' : 'Unlock PDF'}
-          </button>
-        </div>
-      )}
-
-      {mode === 'crop' && (
-        <div className="flex items-center gap-3">
-          <span>Trim Margin (pt):</span>
-          <input type="number" value={cropMargin} onChange={(e) => setCropMargin(Number(e.target.value))} className="w-24 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" />
-          <button disabled={busy || !file} onClick={runCrop} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Crop All Pages</button>
-        </div>
-      )}
-
-      {mode === 'flatten' && (
-        <button disabled={busy || !file} onClick={runFlatten} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Flatten Form Fields</button>
-      )}
-
-      {mode === 'redact' && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={redactText}
-              onChange={(e) => setRedactText(e.target.value)}
-              placeholder="Phrase to find and permanently black out"
-              className="flex-1 min-w-[220px] max-w-md rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm"
-            />
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-              <span>Manual box W:{redactBoxW}%</span>
-              <input type="range" min={5} max={75} value={redactBoxW} onChange={(e) => setRedactBoxW(Number(e.target.value))} className="w-20" />
-            </label>
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-              <span>H:{redactBoxH}%</span>
-              <input type="range" min={2} max={20} step={0.5} value={redactBoxH} onChange={(e) => setRedactBoxH(Number(e.target.value))} className="w-16" />
-            </label>
-            {totalManualBoxes > 0 && (
-              <button
-                type="button"
-                onClick={() => setManualBoxesByPage({})}
-                className="btn-paper px-3 py-2 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1 font-semibold"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Clear Manual ({totalManualBoxes})
-              </button>
-            )}
+  const previewStage = file ? (
+    <div className="flex flex-col items-center gap-2.5">
+      <div className="w-full flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold opacity-70">
+          {mode === 'redact'
+            ? `Redaction Preview — Page ${redactPreviewPage} of ${redactScan?.totalPages ?? 1} (click preview to place manual box)`
+            : 'Live Page 1 Preview'}
+        </span>
+        {mode === 'redact' && redactScan && redactScan.totalPages > 1 && (
+          <div className="flex gap-1.5">
             <button
-              disabled={busy || !file || !redactScan || totalRedactTargets === 0}
-              onClick={runRedact}
-              className="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-1.5"
+              type="button"
+              disabled={redactPreviewPage <= 1}
+              onClick={() => setRedactPreviewPage((p) => Math.max(1, p - 1))}
+              className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] disabled:opacity-35 font-semibold"
             >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Apply Redactions &amp; Export ({totalRedactTargets})
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={redactPreviewPage >= redactScan.totalPages}
+              onClick={() => setRedactPreviewPage((p) => Math.min(redactScan.totalPages, p + 1))}
+              className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] disabled:opacity-35 font-semibold"
+            >
+              Next
             </button>
           </div>
+        )}
+      </div>
+      <div
+        className={`max-w-full overflow-x-auto flex justify-center ${mode === 'redact' ? 'relative cursor-crosshair select-none' : ''}`}
+        onClick={(e) => {
+          if (mode !== 'redact') return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const pageIdx = redactPreviewPage - 1;
+          const xPct = Math.max(0, Math.min(100 - redactBoxW, ((e.clientX - rect.left) / rect.width) * 100 - redactBoxW / 2));
+          const yPct = Math.max(0, Math.min(100 - redactBoxH, ((e.clientY - rect.top) / rect.height) * 100 - redactBoxH / 2));
+          setManualBoxesByPage((prev) => ({
+            ...prev,
+            [pageIdx]: [
+              ...(prev[pageIdx] ?? []),
+              { xPct, yPct, wPct: redactBoxW, hPct: redactBoxH, source: 'manual' },
+            ],
+          }));
+        }}
+      >
+        <PdfSinglePagePreview
+          file={file}
+          pageNumber={mode === 'redact' ? redactPreviewPage : 1}
+          scale={mode === 'redact' || mode === 'crop' ? 0.85 : 0.68}
+          overlay={
+            mode === 'crop' ? (
+              <div className="absolute inset-0 pointer-events-none">
+                <div
+                  className="absolute border-2 border-dashed border-rose-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]"
+                  style={{
+                    top: `${cropBox.top}%`,
+                    right: `${cropBox.right}%`,
+                    bottom: `${cropBox.bottom}%`,
+                    left: `${cropBox.left}%`,
+                  }}
+                />
+              </div>
+            ) : mode === 'page-numbers' ? (
+              <div className="absolute bottom-2 inset-x-0 text-center pointer-events-none">
+                <span className="px-2 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-mono">
+                  Page 1 of N
+                </span>
+              </div>
+            ) : mode === 'redact' ? (
+              <div className="absolute inset-0 pointer-events-none">
+                {[
+                  ...(redactScan?.pages[redactPreviewPage - 1]?.boxes ?? []),
+                  ...(manualBoxesByPage[redactPreviewPage - 1] ?? []),
+                ].map((b, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      left: `${b.xPct}%`,
+                      top: `${b.yPct}%`,
+                      width: `${b.wPct}%`,
+                      height: `${b.hPct}%`,
+                    }}
+                    className={`absolute border ${
+                      b.source === 'manual'
+                        ? 'bg-zinc-950/85 border-amber-400'
+                        : 'bg-rose-600/45 border-rose-600'
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
+    </div>
+  ) : (
+    <div className="min-h-[220px] flex flex-col items-center justify-center text-center p-6 opacity-60">
+      <Upload className="w-7 h-7 mb-2 opacity-50" />
+      <p className="text-xs font-semibold">Live PDF Preview</p>
+      <p className="text-[11px] mt-1">Upload a PDF to preview pages and adjustments in real time.</p>
+    </div>
+  );
 
-          {file && redactScan && (
-            <div className="space-y-2">
-              {redactScan.scannedPages.length > 0 && (
-                <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    Scanned page(s) detected with no selectable text layer (Page {redactScan.scannedPages.join(', ')}). Text search cannot match inside scanned images — click on the preview below to place manual redaction boxes or run OCR first.
-                  </span>
-                </div>
-              )}
-
-              {redactText.trim() && redactScan.totalMatches === 0 && (
-                <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    0 matches found for &ldquo;{redactText.trim()}&rdquo;.{' '}
-                    {totalManualBoxes > 0
-                      ? `${totalManualBoxes} manual box(es) will be applied.`
-                      : 'Adjust search text or click on the page preview to draw manual redaction boxes.'}
-                  </span>
-                </div>
-              )}
-
-              {redactScan.totalMatches > 0 && (
-                <div className="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
-                  Preview: {redactScan.totalMatches} text match(es) found
-                  {totalManualBoxes > 0 ? ` + ${totalManualBoxes} manual box(es)` : ''}. Review boxes below before exporting.
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {mode === 'nup' && (
-        <div className="flex items-center gap-3">
-          <select value={nupCount} onChange={(e) => setNupCount(Number(e.target.value) as 2 | 4)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2">
-            <option value={2}>2 Pages per Sheet</option>
-            <option value={4}>4 Pages per Sheet</option>
-          </select>
-          <button disabled={busy || !file} onClick={runNup} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Build N-Up PDF</button>
-        </div>
-      )}
-
-      {mode === 'compare' && (
-        <div className="space-y-4">
-          <button disabled={busy || !file || !fileB} onClick={runCompare} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-40">Compare Page 1 Pixel Diff</button>
-          {comparePreviews && (
+  // Stage-First Layout (1-Window visual stage on top + editable controls deck below)
+  if (mode === 'compare') {
+    return (
+      <ToolStageLayout
+        topBar={
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {primaryDropzone}
+            <ToolDropzone
+              compact={Boolean(fileB)}
+              accept=".pdf"
+              icon={<Upload className="w-6 h-6 text-indigo-500" />}
+              title={fileB ? fileB.name : 'Select Second PDF to Compare'}
+              subtitle={fileB ? `${fmtKb(fileB.size)} · Ready to diff` : 'Compare page 1 side-by-side'}
+              onFiles={(list) => list[0] && setFileB(list[0])}
+            />
+          </div>
+        }
+        stage={
+          comparePreviews ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div><div className="mb-1 font-semibold">PDF A</div><img src={comparePreviews.a} className="rounded border" /></div>
-              <div><div className="mb-1 font-semibold">PDF B</div><img src={comparePreviews.b} className="rounded border" /></div>
-              <div><div className="mb-1 font-semibold text-rose-400">Diff Overlay</div><img src={comparePreviews.diff} className="rounded border" /></div>
+              <div className="space-y-1.5">
+                <div className="font-bold text-[11px] opacity-75">PDF A</div>
+                <img src={comparePreviews.a} alt="PDF A" className="w-full rounded-xl border border-[var(--edge)] bg-white" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="font-bold text-[11px] opacity-75">PDF B</div>
+                <img src={comparePreviews.b} alt="PDF B" className="w-full rounded-xl border border-[var(--edge)] bg-white" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="font-bold text-[11px] text-rose-500">Pixel Diff Overlay</div>
+                <img src={comparePreviews.diff} alt="Diff Overlay" className="w-full rounded-xl border border-rose-500/40 bg-white" />
+              </div>
             </div>
-          )}
-        </div>
-      )}
+          ) : (
+            <div className="min-h-[180px] flex flex-col items-center justify-center text-center opacity-60">
+              <p className="font-semibold">Visual Diff Stage</p>
+              <p className="text-[11px] mt-1">Load both PDFs above and run Pixel Diff to highlight changes in red.</p>
+            </div>
+          )
+        }
+        controls={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="opacity-70">Compares Page 1 pixel-by-pixel completely offline.</span>
+            <button
+              type="button"
+              disabled={busy || !file || !fileB}
+              onClick={runCompare}
+              className="btn-primary px-4 py-2 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5"
+            >
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+              Compare Page 1 Pixel Diff
+            </button>
+          </div>
+        }
+      />
+    );
+  }
 
-      {file && mode !== 'compare' && (
-        <div className="pt-2 flex flex-col items-start gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[11px] font-bold text-zinc-500">
-              {mode === 'redact'
-                ? `Redaction Preview — Page ${redactPreviewPage} of ${redactScan?.totalPages ?? 1} (click preview to add manual box)`
-                : 'Live Page 1 Preview'}
-            </span>
-            {mode === 'redact' && redactScan && redactScan.totalPages > 1 && (
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  disabled={redactPreviewPage <= 1}
-                  onClick={() => setRedactPreviewPage((p) => Math.max(1, p - 1))}
-                  className="btn-paper px-2 py-0.5 rounded bg-[var(--surface)] disabled:opacity-35"
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={redactPreviewPage >= redactScan.totalPages}
-                  onClick={() => setRedactPreviewPage((p) => Math.min(redactScan.totalPages, p + 1))}
-                  className="btn-paper px-2 py-0.5 rounded bg-[var(--surface)] disabled:opacity-35"
-                >
-                  Next
+  if (mode === 'crop' || mode === 'redact') {
+    return (
+      <ToolStageLayout
+        topBar={primaryDropzone}
+        stage={previewStage}
+        controls={
+          <>
+            {mode === 'crop' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="opacity-70 font-semibold">Presets:</span>
+                  <button type="button" onClick={() => setCropBox({ top: 5, right: 5, bottom: 5, left: 5 })} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--paper-2)] font-semibold">Uniform 5%</button>
+                  <button type="button" onClick={() => setCropBox({ top: 10, right: 4, bottom: 10, left: 4 })} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--paper-2)] font-semibold">Trim Header &amp; Footer</button>
+                  <button type="button" onClick={() => setCropBox({ top: 10, right: 10, bottom: 10, left: 10 })} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--paper-2)] font-semibold">Tight 10%</button>
+                  <button type="button" onClick={() => setCropBox({ top: 0, right: 0, bottom: 0, left: 0 })} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--paper-2)] font-semibold">Reset</button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
+                    <label key={side} className="space-y-1">
+                      <span className="capitalize opacity-75 font-semibold block">{side}: {cropBox[side]}%</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={40}
+                        value={cropBox[side]}
+                        onChange={(e) => setCropBox((prev) => ({ ...prev, [side]: Number(e.target.value) }))}
+                        className="w-full accent-[var(--brand-accent)]"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <button type="button" disabled={busy || !file} onClick={runCrop} className="btn-primary px-4 py-2 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5">
+                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Crop All Pages
                 </button>
               </div>
             )}
-          </div>
-          <div
-            className={mode === 'redact' ? 'relative cursor-crosshair select-none' : ''}
-            onClick={(e) => {
-              if (mode !== 'redact') return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              if (!rect.width || !rect.height) return;
-              const pageIdx = redactPreviewPage - 1;
-              const xPct = Math.max(0, Math.min(100 - redactBoxW, ((e.clientX - rect.left) / rect.width) * 100 - redactBoxW / 2));
-              const yPct = Math.max(0, Math.min(100 - redactBoxH, ((e.clientY - rect.top) / rect.height) * 100 - redactBoxH / 2));
-              setManualBoxesByPage((prev) => ({
-                ...prev,
-                [pageIdx]: [
-                  ...(prev[pageIdx] ?? []),
-                  { xPct, yPct, wPct: redactBoxW, hPct: redactBoxH, source: 'manual' },
-                ],
-              }));
-            }}
-          >
-            <PdfSinglePagePreview
-              file={file}
-              pageNumber={mode === 'redact' ? redactPreviewPage : 1}
-              scale={mode === 'redact' ? 0.9 : 0.62}
-              overlay={
-                mode === 'crop' ? (
-                  <div
-                    className="absolute border-2 border-dashed border-rose-500 bg-rose-500/10 pointer-events-none"
-                    style={{
-                      inset: `${Math.min(40, Math.round(cropMargin / 4))}px`,
-                    }}
+
+            {mode === 'redact' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={redactText}
+                    onChange={(e) => setRedactText(e.target.value)}
+                    placeholder="Phrase to find and permanently black out"
+                    className="flex-1 min-w-[200px] rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] px-3 py-2 text-sm"
                   />
-                ) : mode === 'page-numbers' ? (
-                  <div className="absolute bottom-2 inset-x-0 text-center pointer-events-none">
-                    <span className="px-2 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-mono">
-                      Page 1 of N
-                    </span>
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+                    <span>Manual box W:{redactBoxW}%</span>
+                    <input type="range" min={5} max={75} value={redactBoxW} onChange={(e) => setRedactBoxW(Number(e.target.value))} className="w-20 accent-[var(--brand-accent)]" />
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
+                    <span>H:{redactBoxH}%</span>
+                    <input type="range" min={2} max={20} step={0.5} value={redactBoxH} onChange={(e) => setRedactBoxH(Number(e.target.value))} className="w-16 accent-[var(--brand-accent)]" />
+                  </label>
+                  {totalManualBoxes > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setManualBoxesByPage({})}
+                      className="btn-paper px-3 py-2 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1 font-semibold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Clear Manual ({totalManualBoxes})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy || !file || !redactScan || totalRedactTargets === 0}
+                    onClick={runRedact}
+                    className="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-1.5"
+                  >
+                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    Apply Redactions &amp; Export ({totalRedactTargets})
+                  </button>
+                </div>
+
+                {file && redactScan && (
+                  <div className="space-y-2">
+                    {redactScan.scannedPages.length > 0 && (
+                      <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          Scanned page(s) detected with no selectable text layer (Page {redactScan.scannedPages.join(', ')}). Text search cannot match inside scanned images — click on the preview above to place manual redaction boxes or run OCR first.
+                        </span>
+                      </div>
+                    )}
+
+                    {redactText.trim() && redactScan.totalMatches === 0 && (
+                      <div className="p-3 rounded-xl border border-amber-500/45 bg-amber-500/10 flex items-start gap-2 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          0 matches found for &ldquo;{redactText.trim()}&rdquo;.{' '}
+                          {totalManualBoxes > 0
+                            ? `${totalManualBoxes} manual box(es) will be applied.`
+                            : 'Adjust search text or click on the page preview above to draw manual redaction boxes.'}
+                        </span>
+                      </div>
+                    )}
+
+                    {redactScan.totalMatches > 0 && (
+                      <div className="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                        Preview: {redactScan.totalMatches} text match(es) found
+                        {totalManualBoxes > 0 ? ` + ${totalManualBoxes} manual box(es)` : ''}. Review boxes above before exporting.
+                      </div>
+                    )}
                   </div>
-                ) : mode === 'redact' ? (
-                  <div className="absolute inset-0 pointer-events-none">
-                    {[
-                      ...(redactScan?.pages[redactPreviewPage - 1]?.boxes ?? []),
-                      ...(manualBoxesByPage[redactPreviewPage - 1] ?? []),
-                    ].map((b, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          left: `${b.xPct}%`,
-                          top: `${b.yPct}%`,
-                          width: `${b.wPct}%`,
-                          height: `${b.hPct}%`,
-                        }}
-                        className={`absolute border ${
-                          b.source === 'manual'
-                            ? 'bg-zinc-950/85 border-amber-400'
-                            : 'bg-rose-600/45 border-rose-600'
-                        }`}
-                      />
+                )}
+              </div>
+            )}
+
+            {msg && <p className={msgError ? 'text-rose-500 font-medium' : 'text-emerald-500 font-medium'}>{msg}</p>}
+          </>
+        }
+      />
+    );
+  }
+
+  // Split Workbench Layout (Controls on left, sticky live PDF preview on right)
+  return (
+    <ToolSplitLayout
+      ratio="5-7"
+      controls={
+        <>
+          {primaryDropzone}
+          <ToolSectionCard
+            title={
+              mode === 'compress'
+                ? 'Compression Settings'
+                : mode === 'protect'
+                  ? 'AES-256 Encryption'
+                  : mode === 'unlock'
+                    ? 'Unlock PDF'
+                    : mode === 'page-numbers'
+                      ? 'Page Numbering'
+                      : mode === 'flatten'
+                        ? 'Flatten Interactive Forms'
+                        : 'N-Up Booklet Layout'
+            }
+          >
+            {mode === 'compress' && (
+              <div className="space-y-3">
+                <label className="space-y-1.5 block">
+                  <div className="flex justify-between font-semibold">
+                    <span>Image Quality</span>
+                    <span className="font-mono text-[var(--brand-accent)]">{quality}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={25}
+                    max={92}
+                    value={quality}
+                    onChange={(e) => setQuality(Number(e.target.value))}
+                    className="w-full accent-[var(--brand-accent)]"
+                  />
+                </label>
+                {batchFiles.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {batchFiles.map((f, i) => (
+                      <span key={f.name + i} className="px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] text-[11px] font-mono">
+                        {f.name} ({fmtKb(f.size)})
+                      </span>
                     ))}
                   </div>
-                ) : undefined
-              }
-            />
-          </div>
-        </div>
-      )}
+                )}
+                <button
+                  type="button"
+                  disabled={busy || !file}
+                  onClick={runCompress}
+                  className="btn-primary w-full justify-center px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  {batchFiles.length > 1 ? `Compress ${batchFiles.length} PDFs (ZIP)` : 'Compress PDF'}
+                </button>
+              </div>
+            )}
 
-      {msg && <p className={msgError ? 'text-rose-500 font-medium' : 'text-emerald-500 font-medium'}>{msg}</p>}
-    </div>
+            {mode === 'page-numbers' && (
+              <div className="space-y-3">
+                <p className="opacity-70 leading-relaxed">
+                  Stamps centered &ldquo;Page X of N&rdquo; footers cleanly on every page without altering original text or vectors.
+                </p>
+                <button type="button" disabled={busy || !file} onClick={runPageNumbers} className="btn-primary w-full justify-center px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5">
+                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  Stamp Page Numbers
+                </button>
+              </div>
+            )}
+
+            {(mode === 'protect' || mode === 'unlock') && (
+              <div className="space-y-3">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="PDF Password"
+                  className="w-full rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] px-3 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={busy || !file || (mode === 'protect' && !password)}
+                  onClick={mode === 'protect' ? runProtectPdf : runUnlock}
+                  className="btn-primary w-full justify-center px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {mode === 'protect' ? 'Protect PDF (AES-256)' : 'Unlock PDF'}
+                </button>
+              </div>
+            )}
+
+            {mode === 'flatten' && (
+              <div className="space-y-3">
+                <p className="opacity-70 leading-relaxed">
+                  Bakes filled AcroForm fields permanently into the page so checkboxes and text fields cannot be edited later.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy || !file}
+                  onClick={runFlatten}
+                  className="btn-primary w-full justify-center px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Flatten Form Fields
+                </button>
+              </div>
+            )}
+
+            {mode === 'nup' && (
+              <div className="space-y-3">
+                <div>
+                  <span className="block opacity-70 mb-1 font-semibold">Pages per Landscape Sheet</span>
+                  <CustomSelect
+                    value={String(nupCount)}
+                    onChange={(v) => setNupCount(Number(v) as 2 | 4)}
+                    aria-label="Pages per Sheet"
+                    className="w-full"
+                    options={[
+                      { value: '2', label: '2 Pages per Sheet' },
+                      { value: '4', label: '4 Pages per Sheet' },
+                    ]}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || !file}
+                  onClick={runNup}
+                  className="btn-primary w-full justify-center px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Build N-Up PDF
+                </button>
+              </div>
+            )}
+
+            {msg && <p className={msgError ? 'text-rose-500 font-medium' : 'text-emerald-500 font-medium'}>{msg}</p>}
+          </ToolSectionCard>
+        </>
+      }
+      preview={
+        <ToolSectionCard muted title="Document Preview">
+          {previewStage}
+        </ToolSectionCard>
+      }
+    />
   );
 }

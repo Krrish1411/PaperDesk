@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  FolderHeart,
   Keyboard,
   Maximize2,
   Menu,
@@ -11,9 +12,11 @@ import {
   MonitorPlay,
   Moon,
   Pin,
+  Plus,
   Search,
   ShieldCheck,
   Sun,
+  Trash2,
   UploadCloud,
   X,
 } from 'lucide-react';
@@ -53,8 +56,14 @@ import { PrivacyPage } from './components/PrivacyPage';
 import { PageView, Sidebar } from './components/Sidebar';
 import { ScrollReveal } from './components/ScrollReveal';
 import { FileTrayBar } from './components/FileTrayBar';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { ToastContainer } from './components/ToastContainer';
+import { CollectionPicker } from './components/CollectionPicker';
+import { useToolCollections } from './hooks/useToolCollections';
+import { notifyToast } from './context/ToastContext';
 import { useFileTray } from './context/FileTrayContext';
 import { getSendToSuggestionsForOutput } from './lib/toolContracts';
+import { scoreSearchAlias } from './lib/searchAliases';
 import {
   bumpMotionEpoch,
   getAssembleClass,
@@ -103,6 +112,34 @@ const WIDE_TOOL_IDS = new Set([
   'image-grid-split',
   'contact-sheet',
   'social-resizer',
+  'gst-invoice',
+  'form-photo-kb',
+  'pdf-form-filler',
+  'doc-scanner',
+  'searchable-pdf',
+  'bulk-rename',
+  'pdf-compress',
+  'pdf-protect',
+  'pdf-unlock',
+  'pdf-flatten',
+  'pdf-redact',
+  'pdf-page-numbers',
+  'pdf-nup',
+  'pdf-to-images',
+  'images-to-pdf',
+  'pdf-to-text',
+  'pdf-metadata',
+  'image-ocr',
+  'exif-stripper',
+  'zip-archive',
+  'file-encrypt',
+  'csv-cleaner',
+  'csv-xlsx-convert',
+  'json-yaml-xml',
+  'md-table-gen',
+  'html-table-extract',
+  'json-diff',
+  'mock-data-gen',
 ]);
 
 export default function App() {
@@ -111,12 +148,21 @@ export default function App() {
   const { settings, updateSettings, resetSettings } = useUiSettings();
   const { recentFiles, addRecentFile, getCachedFile, clearRecentFiles } = useRecentFiles();
   const { shortcuts, updateShortcut, resetShortcuts } = useShortcuts();
+  const {
+    collections,
+    createCollection,
+    deleteCollection,
+    toggleToolInCollection,
+  } = useToolCollections();
+  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
+  const [newCollectionName, setNewCollectionName] = useState('');
 
   const [page, setPage] = useState<PageView>('home');
   const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
   const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
   const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [pastedText, setPastedText] = useState<string | null>(null);
   const [latestOutput, setLatestOutput] = useState<{ toolId: string; file: File } | null>(null);
   const [workflowRun, setWorkflowRun] = useState<WorkflowRunState | null>(null);
   const { addFile: addToTray } = useFileTray();
@@ -192,7 +238,7 @@ export default function App() {
   }, []);
 
   const openTool = useCallback(
-    (tool: ToolDefinition, file?: File, skipEncryptCheck?: boolean) => {
+    (tool: ToolDefinition, file?: File, skipEncryptCheck?: boolean, initialText?: string) => {
       if (file && !skipEncryptCheck && file.name.toLowerCase().endsWith('.pdf') && tool.id !== 'pdf-unlock') {
         checkPdfEncrypted(file).then((encrypted) => {
           if (encrypted) {
@@ -200,7 +246,7 @@ export default function App() {
             setLockedErr('');
             setLockedPdfPrompt({ file, tool });
           } else {
-            openTool(tool, file, true);
+            openTool(tool, file, true, initialText);
           }
         });
         return;
@@ -215,6 +261,7 @@ export default function App() {
         void addToTray(file, file.name, resolvedTool.id);
       }
       setDroppedFile(file ?? null);
+      setPastedText(initialText ?? null);
       setActiveTool(resolvedTool);
       setActivePresetId(presetId);
       setOpenTabs((prev) => {
@@ -230,6 +277,33 @@ export default function App() {
     },
     [recordUse, addRecentFile, addToTray, liveTools, settings.showRecentFiles, settings.keepFileCopies],
   );
+
+  const navigate = useCallback(
+    (target: PageView) => {
+      markStartupDone();
+      if (settings.motionMode === 'every-page') {
+        setNavEpoch(bumpMotionEpoch());
+      }
+      setActiveTool(null);
+      setPastedText(null);
+      setPage(target);
+      const nextHash = target === 'home' ? '#page=home' : `#page=${target}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [settings.motionMode],
+  );
+
+  const exitActiveTool = useCallback(() => {
+    setActiveTool(null);
+    setPastedText(null);
+    const fallbackHash = `#page=${page}`;
+    if (window.location.hash !== fallbackHash) {
+      window.history.pushState(null, '', fallbackHash);
+    }
+  }, [page]);
 
   const handleSmartDropRoute = useCallback(
     (file: File) => {
@@ -306,10 +380,10 @@ export default function App() {
       if (!text) return;
       if (/^eyJ[A-Za-z0-9_-]+\.eyJ/.test(text)) {
         const jwt = ALL_TOOLS.find((t) => t.id === 'jwt-decoder');
-        if (jwt) openTool(jwt);
+        if (jwt) openTool(jwt, undefined, true, text);
       } else if (text.startsWith('{') || text.startsWith('[')) {
         const jf = ALL_TOOLS.find((t) => t.id === 'json-formatter');
-        if (jf) openTool(jf);
+        if (jf) openTool(jf, undefined, true, text);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -318,7 +392,20 @@ export default function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('paste', onPaste);
     };
-  }, [handleSmartDropRoute, openTool]);
+  }, [
+    activeTool,
+    exitActiveTool,
+    handleSmartDropRoute,
+    helpOpen,
+    navigate,
+    openTool,
+    paletteOpen,
+    settings.sidebarCollapsed,
+    shortcuts,
+    toggleTheme,
+    toolWideOverride,
+    updateSettings,
+  ]);
 
   useEffect(() => {
     let dragCounter = 0;
@@ -379,7 +466,7 @@ export default function App() {
         const hay = [t.name, t.description, t.details, ...t.tags, ...(t.extensions ?? [])]
           .join(' ')
           .toLowerCase();
-        return hay.includes(q);
+        return hay.includes(q) || scoreSearchAlias(t.id, q) > 0;
       });
       if (items.length === 0) return null;
       if (sortMode === 'az') {
@@ -394,28 +481,6 @@ export default function App() {
       return { cat, items };
     }).filter((x): x is { cat: (typeof CATEGORIES)[number]; items: ToolDefinition[] } => Boolean(x));
   }, [liveTools, searchQuery, selectedCategory, sortMode, topToolIds]);
-
-  const navigate = (target: PageView) => {
-    markStartupDone();
-    if (settings.motionMode === 'every-page') {
-      setNavEpoch(bumpMotionEpoch());
-    }
-    setActiveTool(null);
-    setPage(target);
-    const nextHash = target === 'home' ? '#page=home' : `#page=${target}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const exitActiveTool = () => {
-    setActiveTool(null);
-    const fallbackHash = `#page=${page}`;
-    if (window.location.hash !== fallbackHash) {
-      window.history.pushState(null, '', fallbackHash);
-    }
-  };
 
   const selectCategoryFilter = (cat: ToolCategory | 'all') => {
     markStartupDone();
@@ -441,63 +506,78 @@ export default function App() {
       )}
 
       {/* Full-Width Attached Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--edge)] bg-[var(--paper)]/95 backdrop-blur-md">
-        <div className="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-40 border-b border-[var(--edge)] bg-[var(--paper)]/96 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden btn-paper p-2 rounded-xl bg-[var(--surface)]"
+              className="lg:hidden btn-paper w-10 h-10 rounded-xl bg-[var(--surface)] inline-flex items-center justify-center shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => navigate('home')}
               style={getAssembleStyle('hdr-brand', 10, 120)}
-              className={`${getAssembleClass('hdr-brand')} flex items-center gap-2.5 font-extrabold tracking-[-0.03em] text-base hover:opacity-80 transition`}
+              className={`${getAssembleClass('hdr-brand')} flex items-center gap-2 font-extrabold tracking-[-0.03em] text-sm sm:text-base hover:opacity-80 transition min-w-0`}
             >
-              <BrandLogo size={32} />
-              <span>PaperDesk</span>
+              <BrandLogo size={28} />
+              <span className="truncate">PaperDesk</span>
             </button>
 
             <button
+              type="button"
               onClick={() => navigate('privacy')}
               style={{ ...getAssembleStyle('hdr-privacy', 80, 140), backgroundColor: 'color-mix(in srgb, var(--cat-mint) 42%, var(--surface))' }}
-              className={`${getAssembleClass('hdr-privacy')} hidden md:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg border border-[var(--edge)] text-zinc-900 font-semibold hover:opacity-85 transition`}
+              className={`${getAssembleClass('hdr-privacy')} hidden xl:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg border border-[var(--edge)] text-zinc-900 font-semibold hover:opacity-85 transition shrink-0`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               Zero Server Uploads
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Compact Search Trigger on Mobile */}
             <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search tools"
+              className="sm:hidden btn-paper w-10 h-10 rounded-xl bg-[var(--surface)] inline-flex items-center justify-center"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Full Search Bar on Tablet & Desktop */}
+            <button
+              type="button"
               onClick={() => setPaletteOpen(true)}
               style={getAssembleStyle('hdr-search', 120, 150)}
-              className={`${getAssembleClass('hdr-search')} surface-paper flex items-center gap-2 sm:gap-3 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs opacity-80 hover:opacity-100 transition min-w-[140px] sm:min-w-[250px] justify-between`}
+              className={`${getAssembleClass('hdr-search')} hidden sm:flex surface-paper items-center gap-3 px-3.5 py-1.5 rounded-xl text-xs opacity-85 hover:opacity-100 transition sm:min-w-[200px] lg:min-w-[250px] justify-between`}
             >
-              <span className="inline-flex items-center gap-2">
-                <Search className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline">Search {liveTools.length} tools...</span>
-                <span className="xs:hidden">Search...</span>
+              <span className="inline-flex items-center gap-2 truncate">
+                <Search className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Search {liveTools.length} tools...</span>
               </span>
-              <kbd className="keycap hidden sm:inline-flex">{shortcuts.search}</kbd>
+              <kbd className="keycap hidden md:inline-flex">{shortcuts.search}</kbd>
             </button>
 
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
               title={`Keyboard Shortcuts (${shortcuts.help})`}
-              className="btn-paper hidden sm:inline-flex p-2 rounded-xl bg-[var(--surface)]"
+              className="btn-paper hidden md:inline-flex p-2 rounded-xl bg-[var(--surface)]"
             >
               <Keyboard className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => openTool(officeTool)}
               style={getAssembleStyle('hdr-office', 160, 150)}
-              className={`${getAssembleClass('hdr-office')} btn-primary hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold`}
+              className={`${getAssembleClass('hdr-office')} btn-primary hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold`}
             >
               <MonitorPlay className="w-3.5 h-3.5" />
               <span>Office Studio</span>
@@ -507,10 +587,12 @@ export default function App() {
             </button>
 
             <button
+              type="button"
               onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Light Paper' : 'Switch to Dark Charcoal'}
               title={theme === 'dark' ? 'Switch to Light Paper' : 'Switch to Dark Charcoal'}
               style={getAssembleStyle('hdr-theme', 200, 140)}
-              className={`${getAssembleClass('hdr-theme')} btn-paper p-2 rounded-xl bg-[var(--surface)]`}
+              className={`${getAssembleClass('hdr-theme')} btn-paper w-10 h-10 sm:w-auto sm:h-auto sm:p-2 rounded-xl bg-[var(--surface)] inline-flex items-center justify-center`}
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-300" />
@@ -543,10 +625,10 @@ export default function App() {
         />
 
         <main
-          className={`flex-1 min-w-0 pb-24 ${
+          className={`flex-1 min-w-0 pb-28 md:pb-24 ${
             activeTool && (toolWideOverride !== null ? toolWideOverride : WIDE_TOOL_IDS.has(activeTool.id))
               ? 'px-3 sm:px-5 pt-4'
-              : 'px-4 sm:px-7 lg:px-10 pt-7'
+              : 'px-3.5 sm:px-6 lg:px-10 pt-5 sm:pt-7'
           }`}
         >
           {activeTool ? (
@@ -593,51 +675,66 @@ export default function App() {
                       })}
                     </div>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={exitActiveTool}
-                        className="btn-paper inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
+                        className="btn-paper inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold shrink-0"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
-                        Back
+                        <span className="hidden sm:inline">Back</span>
                       </button>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <div
                           style={{ backgroundColor: `color-mix(in srgb, ${activeCatColor} 58%, var(--surface))` }}
-                          className="w-10 h-10 rounded-xl cat-tile text-zinc-900 flex items-center justify-center shrink-0"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl cat-tile text-zinc-900 flex items-center justify-center shrink-0"
                         >
-                          <DynamicIcon name={activeTool.icon} className="w-5 h-5" />
+                          <DynamicIcon name={activeTool.icon} className="w-4 h-4 sm:w-5 sm:h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-lg font-extrabold tracking-tight leading-tight">{activeTool.name}</h1>
+                            <h1 className="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">
+                              {activeTool.name}
+                            </h1>
                             {activeTool.id === 'office-studio' && (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-300/85 text-zinc-900 border border-black/15 text-[10px] font-bold uppercase tracking-wider">
+                              <span className="px-2 py-0.5 rounded-md bg-amber-300/85 text-zinc-900 border border-black/15 text-[10px] font-bold uppercase tracking-wider shrink-0">
                                 Alpha Development
                               </span>
                             )}
                           </div>
-                          <p className="text-xs opacity-65">{activeTool.details}</p>
+                          <p className="text-xs opacity-65 line-clamp-2 sm:line-clamp-none">{activeTool.details}</p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => setToolWideOverride(!isWide)}
                         title={isWide ? 'Switch to Centered Comfort Width' : 'Expand Workspace Width'}
-                        className="btn-paper hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
+                        className="btn-paper hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface)] text-xs font-semibold"
                       >
                         {isWide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                         {isWide ? 'Centered' : 'Wide'}
                       </button>
+                      <CollectionPicker
+                        toolId={activeTool.id}
+                        toolName={activeTool.name}
+                        collections={collections}
+                        onToggle={toggleToolInCollection}
+                        onCreate={createCollection}
+                      />
                       <button
                         type="button"
-                        onClick={() => togglePin(activeTool.id)}
-                        className={`btn-paper inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                        onClick={() => {
+                          const wasPinned = pinnedIds.includes(activeTool.id);
+                          togglePin(activeTool.id);
+                          notifyToast(wasPinned ? `Unpinned ${activeTool.name}` : `Pinned ${activeTool.name}`, {
+                            tone: 'info',
+                          });
+                        }}
+                        className={`btn-paper inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${
                           pinnedIds.includes(activeTool.id)
                             ? 'bg-[var(--cat-yellow)] text-zinc-900'
                             : 'bg-[var(--surface)]'
@@ -653,7 +750,7 @@ export default function App() {
                     <div className="card-paper rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--brand-accent)]/50 bg-[var(--paper-2)]">
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-                          <span className="px-2 py-0.5 rounded-md bg-[var(--brand-accent)] text-zinc-900">
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--brand-accent)] text-white dark:text-zinc-950">
                             Step {workflowRun.stepIndex + 1} of {workflowRun.workflow.steps.length}
                           </span>
                           <span className="truncate">{workflowRun.workflow.title}</span>
@@ -723,7 +820,7 @@ export default function App() {
                   )}
 
                   <div className={`tool-workbench surface-paper rounded-2xl ${isWide ? 'p-3 sm:p-4' : 'p-4 sm:p-6'}`}>
-                    <ToolRouter tool={activeTool} droppedFile={droppedFile} initialPresetId={activePresetId} onBack={exitActiveTool} />
+                    <ToolRouter tool={activeTool} droppedFile={droppedFile} pastedText={pastedText} initialPresetId={activePresetId} onBack={exitActiveTool} />
                   </div>
 
                   {(() => {
@@ -835,21 +932,34 @@ export default function App() {
                 </div>
 
                 <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 opacity-45 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 opacity-45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter tools or extensions..."
-                    className="surface-paper w-full pl-10 pr-3 py-2.5 rounded-xl text-xs outline-none"
+                    placeholder="Filter tools, extensions, or Hindi/common terms..."
+                    className="surface-paper w-full pl-10 pr-9 py-2.5 rounded-xl text-xs outline-none"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
-                  onClick={() => selectCategoryFilter('all')}
+                  onClick={() => {
+                    setActiveCollectionId(null);
+                    selectCategoryFilter('all');
+                  }}
                   className={`px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 ${
-                    selectedCategory === 'all'
+                    selectedCategory === 'all' && !activeCollectionId
                       ? 'btn-primary'
                       : 'btn-paper bg-[var(--surface)]'
                   }`}
@@ -857,11 +967,14 @@ export default function App() {
                   All Sections ({liveTools.length})
                 </button>
                 {CATEGORIES.map((cat) => {
-                  const active = selectedCategory === cat.id;
+                  const active = selectedCategory === cat.id && !activeCollectionId;
                   return (
                     <button
                       key={cat.id}
-                      onClick={() => selectCategoryFilter(cat.id)}
+                      onClick={() => {
+                        setActiveCollectionId(null);
+                        selectCategoryFilter(cat.id);
+                      }}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 ${
                         active ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'
                       }`}
@@ -871,6 +984,124 @@ export default function App() {
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Custom Tool Collections Bar */}
+              <div className="surface-paper rounded-2xl p-3.5 sm:p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <FolderHeart className="w-4 h-4 text-[var(--brand-accent)]" />
+                    <span>My Collections</span>
+                    <span className="opacity-55 font-normal">· Organize your daily tool packs locally</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      value={newCollectionName}
+                      onChange={(e) => setNewCollectionName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newCollectionName.trim()) {
+                          const c = createCollection(newCollectionName);
+                          if (c) {
+                            setActiveCollectionId(c.id);
+                            setNewCollectionName('');
+                            notifyToast(`Created collection "${c.name}"`, { tone: 'success' });
+                          }
+                        }
+                      }}
+                      placeholder="New collection name..."
+                      className="px-2.5 py-1.5 rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] text-xs outline-none w-44"
+                    />
+                    <button
+                      type="button"
+                      disabled={!newCollectionName.trim()}
+                      onClick={() => {
+                        const c = createCollection(newCollectionName);
+                        if (c) {
+                          setActiveCollectionId(c.id);
+                          setNewCollectionName('');
+                          notifyToast(`Created collection "${c.name}"`, { tone: 'success' });
+                        }
+                      }}
+                      className="btn-primary px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> New
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {collections.map((col) => {
+                    const active = activeCollectionId === col.id;
+                    return (
+                      <div
+                        key={col.id}
+                        className={`inline-flex items-center gap-1 rounded-xl border text-xs font-semibold transition ${
+                          active
+                            ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]'
+                            : 'border-[var(--edge)] bg-[var(--surface)]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setActiveCollectionId(active ? null : col.id)}
+                          className="px-3 py-1.5 inline-flex items-center gap-1.5"
+                        >
+                          <span>{col.name}</span>
+                          <span className="text-[10px] opacity-65 tabular-nums">({col.toolIds.length})</span>
+                        </button>
+                        <button
+                          type="button"
+                          title={`Delete ${col.name}`}
+                          onClick={() => {
+                            if (activeCollectionId === col.id) setActiveCollectionId(null);
+                            deleteCollection(col.id);
+                            notifyToast(`Deleted "${col.name}"`, { tone: 'info' });
+                          }}
+                          className="pr-2 py-1.5 opacity-55 hover:opacity-100 hover:text-rose-500 transition"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {activeCollectionId && (() => {
+                  const col = collections.find((c) => c.id === activeCollectionId);
+                  if (!col) return null;
+                  const colTools = col.toolIds
+                    .map((id) => liveTools.find((t) => t.id === id))
+                    .filter((t): t is ToolDefinition => Boolean(t));
+                  return (
+                    <div className="pt-2 border-t border-[var(--edge)] space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold">{col.name} ({colTools.length} tools)</span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveCollectionId(null)}
+                          className="text-[11px] opacity-65 hover:opacity-100 underline"
+                        >
+                          Show all sections
+                        </button>
+                      </div>
+                      {colTools.length === 0 ? (
+                        <div className="text-xs opacity-65 py-4">
+                          No tools in this collection yet. Open any tool and click <strong>Save</strong> in the top bar to add it here.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                          {colTools.map((tool) => (
+                            <ToolCard
+                              key={tool.id}
+                              tool={tool}
+                              isPinned={pinnedIds.includes(tool.id)}
+                              onOpen={(t) => openTool(t)}
+                              onTogglePin={togglePin}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-14">
@@ -1202,6 +1433,16 @@ export default function App() {
           openTool(tool, file);
         }}
       />
+      <MobileBottomNav
+        page={page}
+        hasActiveTool={Boolean(activeTool)}
+        onNavigate={(nextPage) => {
+          setSelectedCategory('all');
+          navigate(nextPage);
+        }}
+        onOpenSearch={() => setPaletteOpen(true)}
+      />
+      <ToastContainer />
     </div>
   );
 }

@@ -47,6 +47,12 @@ import CsvStudioTool from '../src/tools/CsvStudioTool';
 import PdfStudioTool from '../src/tools/PdfStudioTool';
 import DevStudioTools from '../src/tools/DevStudioTools';
 import PdfVerifySignTool from '../src/tools/PdfVerifySignTool';
+import GstInvoiceTool from '../src/tools/GstInvoiceTool';
+import FormPhotoKbTool from '../src/tools/FormPhotoKbTool';
+import PdfFormFillerTool from '../src/tools/PdfFormFillerTool';
+import DocScannerTool from '../src/tools/DocScannerTool';
+import SearchablePdfTool from '../src/tools/SearchablePdfTool';
+import BulkRenamerTool from '../src/tools/BulkRenamerTool';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODULES: Record<string, React.ComponentType<any>> = {
@@ -90,6 +96,12 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   PdfStudioTool,
   DevStudioTools,
   PdfVerifySignTool,
+  GstInvoiceTool,
+  FormPhotoKbTool,
+  PdfFormFillerTool,
+  DocScannerTool,
+  SearchablePdfTool,
+  BulkRenamerTool,
 };
 
 const savedGlobals: Record<string, unknown> = {};

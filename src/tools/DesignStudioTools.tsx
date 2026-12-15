@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeSvg } from '../lib/sanitize';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type DesignStudioMode =
   | 'svg-viewer-opt'
@@ -21,7 +22,13 @@ export type DesignStudioMode =
   | 'audio-inspector'
   | 'webcam-photo';
 
-export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) {
+export default function DesignStudioTools({
+  mode,
+  initialFile,
+}: {
+  mode: DesignStudioMode;
+  initialFile?: File | null;
+}) {
   // SVG Viewer & Optimizer
   const [svgSrc, setSvgSrc] = useState(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">\n  <!-- Sample Badge -->\n  <rect x="10" y="10" width="100" height="100" rx="24" fill="#3554f5" />\n  <circle cx="60" cy="60" r="26" fill="#ffd84d" />\n</svg>',
@@ -55,6 +62,7 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
 
   // Audio Inspector
   const [audioInfo, setAudioInfo] = useState<{ name: string; size: number; duration: number; rate: number; channels: number; kbps: number } | null>(null);
+  const [audioError, setAudioError] = useState('');
   const waveRef = useRef<HTMLCanvasElement | null>(null);
 
   // Webcam
@@ -107,6 +115,53 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
     ctx.fillText((favText || 'P').slice(0, 2), 128, 136);
   }, [mode, favText, favBg, favFg, favRadius]);
 
+  const inspectAudio = async (f: File) => {
+    setAudioError('');
+    try {
+      const ctx = new AudioContext();
+      const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+      await ctx.close();
+      setAudioInfo({
+        name: f.name,
+        size: f.size,
+        duration: buf.duration,
+        rate: buf.sampleRate,
+        channels: buf.numberOfChannels,
+        kbps: Math.round((f.size * 8) / Math.max(0.1, buf.duration) / 1000),
+      });
+      const c = waveRef.current;
+      if (!c) return;
+      const g = c.getContext('2d')!;
+      g.clearRect(0, 0, c.width, c.height);
+      const data = buf.getChannelData(0);
+      const step = Math.ceil(data.length / c.width);
+      g.fillStyle = '#3554f5';
+      for (let x = 0; x < c.width; x++) {
+        let min = 1, max = -1;
+        for (let j = 0; j < step; j++) {
+          const val = data[x * step + j] ?? 0;
+          if (val < min) min = val;
+          if (val > max) max = val;
+        }
+        const y = ((1 + min) * c.height) / 2;
+        const h = Math.max(1, ((max - min) * c.height) / 2);
+        g.fillRect(x, y, 1, h);
+      }
+    } catch {
+      setAudioError('Could not decode audio stream from this file. Try MP3, WAV, OGG, M4A, or WebM.');
+    }
+  };
+
+  useEffect(() => {
+    if (!initialFile) return;
+    if (mode === 'svg-viewer-opt' && /\.svg$/i.test(initialFile.name)) {
+      initialFile.text().then(setSvgSrc).catch(() => {});
+    } else if (mode === 'audio-inspector' && /\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm)$/i.test(initialFile.name)) {
+      void inspectAudio(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, initialFile]);
+
   if (mode === 'svg-viewer-opt') {
     const safeSvg = sanitizeSvg(svgSrc);
     const optimized = safeSvg
@@ -147,11 +202,17 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
             <button type="button" onClick={() => copyText(optimized)} className="btn-paper px-3 py-2 rounded-xl bg-[var(--surface)] font-semibold inline-flex items-center gap-1.5">
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />} Copy Optimized SVG
             </button>
-            <select value={pngScale} onChange={(e) => setPngScale(Number(e.target.value))} className="px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-mono">
-              <option value={1}>1x PNG</option>
-              <option value={2}>2x PNG</option>
-              <option value={4}>4x PNG</option>
-            </select>
+            <CustomSelect
+              value={String(pngScale)}
+              onChange={(v) => setPngScale(Number(v))}
+              aria-label="PNG Export Scale"
+              className="font-mono min-w-[104px]"
+              options={[
+                { value: '1', label: '1x PNG' },
+                { value: '2', label: '2x PNG' },
+                { value: '4', label: '4x PNG' },
+              ]}
+            />
             <button type="button" onClick={exportPng} className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
               <Download className="w-3.5 h-3.5" /> Export PNG
             </button>
@@ -178,17 +239,24 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
             <span className="font-semibold block">Base Size ({basePx}px)</span>
             <input type="range" min={12} max={24} value={basePx} onChange={(e) => setBasePx(Number(e.target.value))} className="w-44" />
           </label>
-          <label className="space-y-1">
+          <div className="space-y-1">
             <span className="font-semibold block">Scale Ratio</span>
-            <select value={ratio} onChange={(e) => setRatio(Number(e.target.value))} className="px-3 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
-              <option value={1.125}>1.125 · Major Second</option>
-              <option value={1.2}>1.200 · Minor Third</option>
-              <option value={1.25}>1.250 · Major Third</option>
-              <option value={1.333}>1.333 · Perfect Fourth</option>
-              <option value={1.5}>1.500 · Perfect Fifth</option>
-              <option value={1.618}>1.618 · Golden Ratio</option>
-            </select>
-          </label>
+            <CustomSelect
+              size="sm"
+              value={String(ratio)}
+              onChange={(v) => setRatio(Number(v))}
+              aria-label="Scale Ratio"
+              className="min-w-[190px]"
+              options={[
+                { value: '1.125', label: '1.125 · Major Second' },
+                { value: '1.2', label: '1.200 · Minor Third' },
+                { value: '1.25', label: '1.250 · Major Third' },
+                { value: '1.333', label: '1.333 · Perfect Fourth' },
+                { value: '1.5', label: '1.500 · Perfect Fifth' },
+                { value: '1.618', label: '1.618 · Golden Ratio' },
+              ]}
+            />
+          </div>
         </div>
         <div className="space-y-2 p-5 rounded-2xl border border-[var(--edge)] bg-[var(--surface)]">
           {[...sizes].reverse().map((s) => (
@@ -329,44 +397,16 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
   }
 
   if (mode === 'audio-inspector') {
-    const inspect = async (f: File) => {
-      const ctx = new AudioContext();
-      const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-      await ctx.close();
-      setAudioInfo({
-        name: f.name,
-        size: f.size,
-        duration: buf.duration,
-        rate: buf.sampleRate,
-        channels: buf.numberOfChannels,
-        kbps: Math.round((f.size * 8) / Math.max(0.1, buf.duration) / 1000),
-      });
-      const c = waveRef.current;
-      if (!c) return;
-      const g = c.getContext('2d')!;
-      g.clearRect(0, 0, c.width, c.height);
-      const data = buf.getChannelData(0);
-      const step = Math.ceil(data.length / c.width);
-      g.fillStyle = '#3554f5';
-      for (let x = 0; x < c.width; x++) {
-        let min = 1, max = -1;
-        for (let j = 0; j < step; j++) {
-          const val = data[x * step + j] ?? 0;
-          if (val < min) min = val;
-          if (val > max) max = val;
-        }
-        const y = ((1 + min) * c.height) / 2;
-        const h = Math.max(1, ((max - min) * c.height) / 2);
-        g.fillRect(x, y, 1, h);
-      }
-    };
     return (
       <div className="space-y-4 text-xs">
         <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer">
           <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
-          <span className="font-semibold">Drop MP3, WAV, OGG, M4A, or FLAC to inspect metadata &amp; waveform</span>
-          <input type="file" accept="audio/*" className="hidden" onChange={(e) => e.target.files?.[0] && inspect(e.target.files[0])} />
+          <span className="font-semibold">
+            {audioInfo ? audioInfo.name : 'Drop MP3, WAV, OGG, M4A, or FLAC to inspect metadata & waveform'}
+          </span>
+          <input type="file" accept="audio/*,video/*" className="hidden" onChange={(e) => e.target.files?.[0] && void inspectAudio(e.target.files[0])} />
         </label>
+        {audioError && <div className="text-rose-500 font-semibold">{audioError}</div>}
         {audioInfo && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
@@ -435,9 +475,16 @@ export default function DesignStudioTools({ mode }: { mode: DesignStudioMode }) 
       {camSnap && (
         <div className="space-y-2">
           <img src={camSnap} alt="Captured" className="max-h-72 rounded-xl border border-[var(--edge)]" />
-          <a href={camSnap} download="webcam-photo.png" className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold">
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await fetch(camSnap);
+              triggerDownload(await res.blob(), 'webcam-photo.png');
+            }}
+            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold"
+          >
             <Download className="w-4 h-4" /> Download PNG
-          </a>
+          </button>
         </div>
       )}
     </div>

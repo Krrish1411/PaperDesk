@@ -31,6 +31,7 @@ import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { applyEditsToWorkbookBytes, loadWorkbookWithPreservation } from '../lib/excelPreserveEngine';
 import { escapeHtmlText, sanitizeHtml } from '../lib/sanitize';
 import { ExcelSheetEngine, SheetTab } from './office/ExcelSheetEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 type StudioMode = 'empty' | 'sheet' | 'doc' | 'pdf';
 
@@ -41,6 +42,8 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
   const [showFind, setShowFind] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [statusMsg, setStatusMsg] = useState('Ready — 100% Local Processing');
+  const [docBlock, setDocBlock] = useState('P');
+  const [docFontSize, setDocFontSize] = useState('3');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // --- SHEET STATE ---
@@ -399,26 +402,40 @@ export default function OfficeStudio({ initialFile }: { initialFile?: File | nul
         {/* Contextual Word Ribbon */}
         {mode === 'doc' && (
           <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-2 py-1 text-xs">
-            <select
-              onChange={(e) => execDocCmd('formatBlock', e.target.value)}
-              defaultValue="P"
-              className="bg-transparent text-xs px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 outline-none"
-            >
-              <option value="P">Normal</option>
-              <option value="H1">Heading 1</option>
-              <option value="H2">Heading 2</option>
-              <option value="H3">Heading 3</option>
-            </select>
-            <select
-              onChange={(e) => execDocCmd('fontSize', e.target.value)}
-              defaultValue="3"
-              className="bg-transparent text-xs px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 outline-none"
-            >
-              <option value="2">13px</option>
-              <option value="3">16px</option>
-              <option value="4">18px</option>
-              <option value="5">24px</option>
-            </select>
+            <CustomSelect
+              size="sm"
+              preserveSelection
+              aria-label="Text style"
+              value={docBlock}
+              onChange={(val) => {
+                setDocBlock(val);
+                execDocCmd('formatBlock', val);
+              }}
+              className="min-w-[104px]"
+              options={[
+                { value: 'P', label: 'Normal' },
+                { value: 'H1', label: 'Heading 1' },
+                { value: 'H2', label: 'Heading 2' },
+                { value: 'H3', label: 'Heading 3' },
+              ]}
+            />
+            <CustomSelect
+              size="sm"
+              preserveSelection
+              aria-label="Font size"
+              value={docFontSize}
+              onChange={(val) => {
+                setDocFontSize(val);
+                execDocCmd('fontSize', val);
+              }}
+              className="min-w-[72px]"
+              options={[
+                { value: '2', label: '13px' },
+                { value: '3', label: '16px' },
+                { value: '4', label: '18px' },
+                { value: '5', label: '24px' },
+              ]}
+            />
             <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
             <button onClick={() => execDocCmd('bold')} title="Bold (Ctrl+B)" className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800"><Bold className="w-3.5 h-3.5" /></button>
             <button onClick={() => execDocCmd('italic')} title="Italic (Ctrl+I)" className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800"><Italic className="w-3.5 h-3.5" /></button>

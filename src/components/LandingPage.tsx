@@ -112,11 +112,11 @@ export function LandingPage({
               </span>
             </div>
 
-            <h1 className="text-[36px] sm:text-[48px] xl:text-[56px] font-extrabold tracking-[-0.04em] leading-[1.16] min-h-[120px] sm:min-h-[135px]">
+            <h1 className="text-[28px] sm:text-[44px] xl:text-[54px] font-extrabold tracking-[-0.04em] leading-[1.22] sm:leading-[1.16] min-h-[88px] sm:min-h-[128px]">
               <span className="block">{line1Text}</span>
               {line2Text.length > 0 && (
-                <span className="editorial-highlight mt-2">
-                  {line2Text}
+                <span className="block mt-1.5 sm:mt-2">
+                  <span className="editorial-highlight">{line2Text}</span>
                 </span>
               )}
               {!introDone && (

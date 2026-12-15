@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { CustomSelect } from '../components/CustomSelect';
 
 export type UtilStudioMode =
   | 'pomodoro'
@@ -41,7 +42,13 @@ function beepChime() {
   }
 }
 
-export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode }) {
+export default function UtilitiesStudioTools({
+  mode,
+  initialFile,
+}: {
+  mode: UtilStudioMode;
+  initialFile?: File | null;
+}) {
   // Pomodoro
   const [pomoPhase, setPomoPhase] = useState<'focus' | 'short' | 'long'>('focus');
   const [pomoSec, setPomoSec] = useState(25 * 60);
@@ -256,8 +263,10 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
 
   // Signature extractor
   const processSignature = (file: File, thresh: number) => {
+    const srcUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      URL.revokeObjectURL(srcUrl);
       const c = document.createElement('canvas');
       c.width = img.width;
       c.height = img.height;
@@ -280,11 +289,23 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
       c.toBlob((b) => {
         if (!b) return;
         setSigBlob(b);
-        setSigUrl(URL.createObjectURL(b));
+        setSigUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(b);
+        });
       }, 'image/png');
     };
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => URL.revokeObjectURL(srcUrl);
+    img.src = srcUrl;
   };
+
+  useEffect(() => {
+    if (mode === 'signature-extract' && initialFile && initialFile.type.startsWith('image/')) {
+      setSigFile(initialFile);
+      processSignature(initialFile, sigThresh);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, initialFile]);
 
   if (mode === 'pomodoro') {
     const mm = String(Math.floor(pomoSec / 60)).padStart(2, '0');
@@ -443,13 +464,20 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
           {mode === 'wifi-qr' ? (
             <>
               <label className="block space-y-1"><span className="font-semibold">Network Name (SSID)</span><input value={ssid} onChange={(e) => setSsid(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]" /></label>
-              <label className="block space-y-1"><span className="font-semibold">Security</span>
-                <select value={wifiEnc} onChange={(e) => setWifiEnc(e.target.value as 'WPA' | 'WEP' | 'nopass')} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
-                  <option value="WPA">WPA / WPA2 / WPA3</option>
-                  <option value="WEP">WEP</option>
-                  <option value="nopass">Open (No Password)</option>
-                </select>
-              </label>
+              <div className="block space-y-1">
+                <span className="font-semibold block">Security</span>
+                <CustomSelect
+                  value={wifiEnc}
+                  onChange={(v) => setWifiEnc(v as 'WPA' | 'WEP' | 'nopass')}
+                  aria-label="Wi-Fi Security"
+                  className="w-full"
+                  options={[
+                    { value: 'WPA', label: 'WPA / WPA2 / WPA3' },
+                    { value: 'WEP', label: 'WEP' },
+                    { value: 'nopass', label: 'Open (No Password)' },
+                  ]}
+                />
+              </div>
               {wifiEnc !== 'nopass' && (
                 <label className="block space-y-1"><span className="font-semibold">Password</span><input value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-mono" /></label>
               )}
@@ -466,9 +494,16 @@ export default function UtilitiesStudioTools({ mode }: { mode: UtilStudioMode })
         <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
           {qrUrl && <img src={qrUrl} alt="QR Code" className="w-56 h-56 rounded-xl bg-white p-2 border border-[var(--edge)]" />}
           {qrUrl && (
-            <a href={qrUrl} download={`${mode}.png`} className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch(qrUrl);
+                triggerDownload(await res.blob(), `${mode}.png`);
+              }}
+              className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5"
+            >
               <Download className="w-4 h-4" /> Download PNG
-            </a>
+            </button>
           )}
         </div>
       </div>

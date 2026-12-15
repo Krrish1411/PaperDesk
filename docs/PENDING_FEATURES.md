@@ -1,6 +1,6 @@
 # PaperDesk — Pending Features (Documentation Only)
 
-> **Important:** None of the items below are implemented yet. This backlog follows Rule 5: new tool ideas are documented here with scope, inputs/outputs, tray integration, library candidates, difficulty (`S`/`M`/`L`), priority (`P1`/`P2`/`P3`), and risks.
+> **Important:** None of the items in the pending sections below are implemented yet. Completed tools have been moved out of the pending list and summarized in the "Recently Implemented" note at the bottom. Each pending item lists scope, inputs/outputs, tray integration, library candidates, difficulty (`S`/`M`/`L`), priority (`P1`/`P2`/`P3`), and risks.
 
 ---
 
@@ -26,7 +26,7 @@
 - **Difficulty:** `M` | **Priority:** `P1`
 - **Risks:** Fuzzy invoice number matching (leading zeros, slashes) needs clear manual override rules.
 
-### 3. Ledger & Bank Reconciliation
+### 3. Ledger & Bank Reconciliation (BRS)
 - **Problem solved:** Comparing bank statement entries against book ledger entries to produce a BRS (Bank Reconciliation Statement).
 - **Who needs it:** Accountants, auditors, SMEs.
 - **Inputs:** Two `.xlsx`/`.csv` files (bank + book).
@@ -46,17 +46,7 @@
 - **Difficulty:** `M` | **Priority:** `P1`
 - **Risks:** Ledger names must match Tally company master names verbatim.
 
-### 5. GST Invoice (HSN/SAC, CGST/SGST/IGST, Amount in Words)
-- **Problem solved:** Full Indian GST-compliant tax invoice with automatic intra-state (CGST+SGST) vs inter-state (IGST) split, HSN/SAC summary table, and INR amount in words.
-- **Who needs it:** Indian freelancers, agencies, SMEs, CAs.
-- **Inputs:** My Details + client GSTIN + line items with HSN/SAC & GST rate.
-- **Outputs:** A4 PDF tax invoice + Register `.xlsx` entry.
-- **Tray connection:** Produces `pdf`, `spreadsheet`.
-- **Possible library:** `jspdf`, `jspdf-autotable`, existing `myDetailsStore` & `documentRegister`.
-- **Difficulty:** `M` | **Priority:** `P1`
-- **Risks:** GST rules and state code validations change periodically; keep rate/state tables editable.
-
-### 6. Depreciation Calculator (Companies Act / Income Tax Act)
+### 5. Depreciation Calculator (Companies Act / Income Tax Act)
 - **Problem solved:** Generating WDV / SLM depreciation schedules across asset blocks.
 - **Who needs it:** CAs, audit assistants.
 - **Inputs:** Asset register (`.xlsx` or manual table), method, rate/life.
@@ -66,7 +56,7 @@
 - **Difficulty:** `S` | **Priority:** `P2`
 - **Risks:** Mid-year additions (180-day rule in IT Act) must be clearly labeled.
 
-### 7. TDS & Income Tax Calculators (Dated Editable Rate File)
+### 6. TDS & Income Tax Calculators (Dated Editable Rate File)
 - **Problem solved:** Quick TDS section lookup and Old vs New regime tax comparison using transparent, dated JSON rate tables users can inspect or update.
 - **Who needs it:** Tax practitioners, salaried professionals, CFOs.
 - **Inputs:** Income/deductions or payment section + amount.
@@ -76,7 +66,7 @@
 - **Difficulty:** `M` | **Priority:** `P2`
 - **Risks:** Stale tax slabs after Union Budget updates; must show effective date prominently.
 
-### 8. Ageing Report (Debtors / Creditors)
+### 7. Ageing Report (Debtors / Creditors)
 - **Problem solved:** Bucketing receivables/payables into 0–30, 31–60, 61–90, 90+ days.
 - **Who needs it:** Accounts teams, auditors.
 - **Inputs:** Invoice ledger `.xlsx`/`.csv`.
@@ -86,7 +76,7 @@
 - **Difficulty:** `S` | **Priority:** `P2`
 - **Risks:** Date parsing inconsistencies (`DD/MM/YYYY` vs `MM/DD/YYYY`).
 
-### 9. Working Paper Index
+### 8. Working Paper Index
 - **Problem solved:** Generating a standardized audit working paper index with cross-references to supporting files.
 - **Who needs it:** Audit teams, CA firms.
 - **Inputs:** File list / `.xlsx` checklist.
@@ -96,7 +86,7 @@
 - **Difficulty:** `S` | **Priority:** `P3`
 - **Risks:** Low.
 
-### 10. UAE VAT Invoice
+### 9. UAE VAT Invoice
 - **Problem solved:** Tax invoice template complying with UAE FTA fields (TRN, 5% VAT breakdown, AED totals).
 - **Who needs it:** UAE SMEs and consultants.
 - **Inputs:** My Details + TRN + line items.
@@ -110,57 +100,17 @@
 
 ## General Utility
 
-### 11. Passport / Visa Photo Maker
-- **Problem solved:** Cropping and tiling photos to country-specific passport/visa specs (India, US, UK, Schengen) on a 4×6 printable sheet.
-- **Who needs it:** General public, travelers.
+### 10. Passport / Visa Photo Maker (4×6 Printable Sheet)
+- **Problem solved:** Cropping and tiling photos to country-specific passport/visa specs (India, US, UK, Schengen) on a 4×6 or A4 printable sheet with cut marks.
+- **Who needs it:** General public, travelers, photo shops.
 - **Inputs:** Portrait photo (`image`).
-- **Outputs:** Single spec photo + printable sheet (`image` / `pdf`).
+- **Outputs:** Single spec photo + printable tiled sheet (`image` / `pdf`).
 - **Tray connection:** Accepts `image` → produces `image`, `pdf`.
 - **Possible library:** HTML5 Canvas + `jspdf`.
 - **Difficulty:** `M` | **Priority:** `P1`
 - **Risks:** Biometric rejection if lighting/background is poor; show spec checklist.
 
-### 12. Form Photo & Signature to Exact KB
-- **Problem solved:** Compressing/resizing photos and signatures to strict government/exam portal limits (e.g., 20–50 KB, exact pixel dimensions).
-- **Who needs it:** Students, job applicants (SSC, UPSC, passport portals).
-- **Inputs:** Image (`image`).
-- **Outputs:** JPEG/PNG guaranteed within `[minKB, maxKB]` range.
-- **Tray connection:** Accepts `image` → produces `image`.
-- **Possible library:** Canvas binary-search quality encoder.
-- **Difficulty:** `S` | **Priority:** `P1`
-- **Risks:** Very low target KB on large images can look pixelated — warn user.
-
-### 13. PDF Form Filler
-- **Problem solved:** Filling interactive AcroForm fields in PDFs directly in the browser and flattening if desired.
-- **Who needs it:** Everyone.
-- **Inputs:** Fillable `pdf`.
-- **Outputs:** Filled (optionally flattened) `pdf`.
-- **Tray connection:** Accepts `pdf` → produces `pdf`.
-- **Possible library:** `pdf-lib` (`getForm()`).
-- **Difficulty:** `M` | **Priority:** `P2`
-- **Risks:** XFA forms are not supported by `pdf-lib`.
-
-### 14. Searchable Scanned PDF (OCR Layer)
-- **Problem solved:** Embedding an invisible selectable text layer into scanned PDFs so Ctrl+F works.
-- **Who needs it:** Legal, CA, students, archivists.
-- **Inputs:** Scanned `pdf`.
-- **Outputs:** Searchable `pdf`.
-- **Tray connection:** Accepts `pdf` → produces `pdf`.
-- **Possible library:** `pdfjs-dist` + `tesseractLocal` + `pdf-lib`.
-- **Difficulty:** `L` | **Priority:** `P2`
-- **Risks:** Memory usage on long PDFs; process page-by-page with cancel support.
-
-### 15. Document Scanner with Auto-Crop
-- **Problem solved:** Perspective-correcting phone photos of paper documents and enhancing contrast.
-- **Who needs it:** Students, field staff, accountants.
-- **Inputs:** Camera/uploaded `image`.
-- **Outputs:** Cropped, deskewed `image` or multi-page `pdf`.
-- **Tray connection:** Accepts `image` → produces `image`, `pdf`.
-- **Possible library:** Canvas homography transform (manual corners first, optional OpenCV.js WASM later).
-- **Difficulty:** `M` | **Priority:** `P2`
-- **Risks:** OpenCV.js is large (~8 MB); lazy-load only if auto-edge detection is enabled.
-
-### 16. Aadhaar / PAN Masking Tool
+### 11. Aadhaar / PAN Auto-Masking Tool
 - **Problem solved:** Detecting and permanently masking Aadhaar (first 8 digits) and PAN numbers on PDFs/images before sharing KYC docs.
 - **Who needs it:** Indian citizens, HR/finance teams.
 - **Inputs:** `pdf` or `image`.
@@ -170,17 +120,7 @@
 - **Difficulty:** `M` | **Priority:** `P1`
 - **Risks:** False negatives on blurry scans — require mandatory visual preview before export.
 
-### 17. Bulk Rename (ZIP Download)
-- **Problem solved:** Renaming dozens of files using patterns (prefix, numbering, date, regex) and downloading them as a ZIP.
-- **Who needs it:** Photographers, accountants, office staff.
-- **Inputs:** Multiple files (`any-file`).
-- **Outputs:** Renamed files packed in `archive` (`.zip`).
-- **Tray connection:** Accepts `any-file` → produces `archive`.
-- **Possible library:** `jszip`.
-- **Difficulty:** `S` | **Priority:** `P2`
-- **Risks:** Filename collisions must be resolved automatically.
-
-### 18. Mail-Merge Certificates
+### 12. Mail-Merge Certificates
 - **Problem solved:** Generating personalized PDF certificates from a template image/PDF and an Excel/CSV participant list, bundled into a ZIP.
 - **Who needs it:** Educators, event organizers, HR teams.
 - **Inputs:** Template `image`/`pdf` + `.xlsx`/`.csv`.
@@ -194,7 +134,7 @@
 
 ## Later / Research
 
-### 19. Real Cryptographic Digital Signature Verification
+### 13. Real Cryptographic Digital Signature Verification
 - **Problem solved:** Truly verifying PKCS#7 / CMS signatures and certificate chains on signed PDFs instead of `"signature present, not verified"`.
 - **Who needs it:** Legal, CA, government portals.
 - **Inputs:** Signed `pdf` + optional CA root trust store.
@@ -204,8 +144,8 @@
 - **Difficulty:** `L` | **Priority:** `P2`
 - **Risks:** Browsers do not expose OS root trust stores; users must understand bundled vs custom CA trust lists.
 
-### 20. On-Device ML Background Removal
-- **Problem solved:** Cleanly cutting out people/objects from busy photos (beyond the current Plain Background Remover top-left chroma key).
+### 14. On-Device ML Background Removal
+- **Problem solved:** Cleanly cutting out people/objects from busy photos (beyond the current Plain Background Remover color-picker/chroma key).
 - **Who needs it:** Designers, e-commerce sellers, passport photo users.
 - **Inputs:** `image`.
 - **Outputs:** Transparent PNG (`image`).
@@ -213,3 +153,13 @@
 - **Possible library:** `onnxruntime-web` + quantized U2Net/RMBG model (~4–40 MB, optional offline download).
 - **Difficulty:** `L` | **Priority:** `P2`
 - **Risks:** Large model download size and slower inference on low-end phones.
+
+---
+
+## Recently Implemented (Moved Out of Pending)
+- **Indian GST Tax Invoice Builder** (`gst-invoice`) — Auto CGST+SGST vs IGST split, HSN/SAC summary, 15-digit GSTIN validation, UPI QR, Indian Lakh/Crore amount in words, Unicode `₹` PDF export.
+- **Form Photo & Signature to Exact KB** (`form-photo-kb`) — SSC, UPSC, IBPS, NEET, PAN, Passport presets, binary-search exact-KB JPEG targeting, signature ink enhancer, optional Name + Date of Photo bar.
+- **PDF Form Filler** (`pdf-form-filler`) — AcroForm text, checkbox, dropdown, option list, and radio inspection/editing with optional flattening.
+- **Document Scanner with Perspective Crop** (`doc-scanner`) — Interactive 4-corner homography deskew, live camera capture, Magic Scan / B&W / Grayscale filters, multi-page A4 PDF export.
+- **Searchable Scanned PDF (OCR Layer)** (`searchable-pdf`) — Page-by-page local Tesseract OCR embedding invisible selectable word layers over scanned PDFs.
+- **Bulk File Renamer (ZIP)** (`bulk-rename`) — Prefix, suffix, find/replace/regex, case styles, sequential numbering, date stamps, collision deduplication, ZIP export.
