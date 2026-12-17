@@ -63,6 +63,8 @@
     - `InlineNextStepBar.tsx` must only render when `latestOutput.toolId === activeTool.id` and suggest at most `3` contract-compatible tools; `WorkflowsPage.tsx` `#workflow=` share-link decoder must validate every tool ID against `ALL_TOOLS`.
 20. **8 GB RAM Telemetry, PWA Share Target & Clipboard File Paste (`tests/v2-upgrades.test.ts`):**
     - `memoryTelemetry.ts` (`getJsHeapTelemetry`, `getStorageTelemetry`, `freeBrowserMemory`) must degrade safely in non-Chromium / Node environments without throwing; `public/sw-share.js` + `shareInbox.ts` (`?shared=1`) and global `Ctrl+V` file paste must preserve active-tool contract routing without external uploads.
+21. **Theme Accent Contrast, Unified SQL Studio & `npm`-only CI (`v2.1`):**
+    - `useUiSettings.ts` must drive `[data-accent]` attributes styled in `src/index.css` (never inline `--brand-accent` styles that override `.dark`), `#tool=sql-on-csv` and `#tool=csv-json-convert` stay routed to `CsvStudioTool`, `VideoEditorTool.createSampleVideo` checks `MediaRecorder.isTypeSupported`, `bun.lock` remains ignored/absent, and `.github/workflows/cleanup-runs-artifacts.yml` preserves active runs and keeps the latest `keep_runs` (`10`) runs total across all workflows combined while deleting older runs and their artifacts.
 
 ---
 

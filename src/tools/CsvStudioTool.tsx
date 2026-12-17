@@ -69,7 +69,13 @@ function tableToCsv(headers: string[], rows: string[][], safe = true): string {
   return Papa.unparse({ fields: safeHeaders, data: safeRows });
 }
 
-export default function CsvStudioTool({ initialFile }: { initialFile?: File | null }) {
+export default function CsvStudioTool({
+  initialFile,
+  initialTab = 'sql',
+}: {
+  initialFile?: File | null;
+  initialTab?: 'sql' | 'table' | 'profile' | 'export';
+}) {
   const [tables, setTables] = useState<Record<string, LoadedTableRecord>>(() => ({
     employees: {
       name: 'employees',
@@ -85,7 +91,10 @@ export default function CsvStudioTool({ initialFile }: { initialFile?: File | nu
     },
   }));
   const [activeTableName, setActiveTableName] = useState<string>('employees');
-  const [tab, setTab] = useState<'sql' | 'table' | 'profile' | 'export'>('sql');
+  const [tab, setTab] = useState<'sql' | 'table' | 'profile' | 'export'>(initialTab);
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   // SQL state
   const [sqlText, setSqlText] = useState(DEFAULT_SQL);

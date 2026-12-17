@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-16 (GitHub Actions `package-lock.json` synced for `npm ci` + PaperDesk v2 Phases A–F Complete)
+**Last Synced:** 2026-12-16 (PaperDesk v2.1 Polish Fixes, `bun.lock` Cleanup & Daily Actions Auto-Cleaner Complete)
 
 ## Done
 
@@ -23,6 +23,10 @@
   - **Phase E (8 GB RAM & Browser Storage Telemetry):** Created `src/lib/memoryTelemetry.ts` (`getStorageTelemetry`, `getJsHeapTelemetry`, `freeBrowserMemory`) and added the **RAM & Browser Storage** panel inside `OfflineEnginesCard.tsx` (`SettingsPage`) with 1-click WASM unload and cache clear actions.
   - **Phase F (Mobile PWA Share Target & Clipboard File Paste):** Added `share_target` to `manifest.webmanifest`, created `public/sw-share.js` + `src/lib/shareInbox.ts` (consuming `?shared=1` on boot into `FileOpenWithModal`), upgraded global `Ctrl+V` file paste routing in `App.tsx`, and added `tests/v2-upgrades.test.ts`.
   - **CI Lockfile Sync:** Regenerated `package-lock.json` (`pkijs`, `asn1js`, `bytestreamjs`, `@peculiar/utils`, `@noble/hashes`) and verified `npm ci && npm audit --omit=dev && npm run check && npm test && npm run build` passes cleanly (`0` vulnerabilities, `34` test files, `127` tests).
+- **PaperDesk v2.1 Live Polish, `bun.lock` Cleanup & Daily Actions Cleaner:**
+  - Updated `pdf-verify-sign` catalog metadata & workflow step 3 label (`Verify PKCS#7 Signature / Visual Sign`) to match real Web Crypto verification.
+  - Replaced inline `--brand-accent` override in `useUiSettings.ts` with `[data-accent]` light/dark WCAG AA tokens in `src/index.css` + stronger border/contrast on `GstInvoiceTool` `+ Add Item`.
+  - Unified `#tool=sql-on-csv` and `#tool=csv-json-convert` into 4-tab `CsvStudioTool` (`initialTab="sql"` vs `"table"`), updated `toolsCatalog.ts` + `toolContracts.ts`, aligned `index.html` & `manifest.webmanifest` to `220+` visible tools, added Safari-safe MIME detection in `VideoEditorTool.tsx`, removed stray `bun.lock` (ignored in `.gitignore`), and added `.github/workflows/cleanup-runs-artifacts.yml` (repo-wide 10-run cap across all workflows + deletes older runs & their artifacts; verified `npm run check && npm test && npm run build`).
 
 ## Known Issues & Limitations
 

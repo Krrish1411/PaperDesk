@@ -75,7 +75,7 @@ export const WORKFLOWS: WorkflowItem[] = [
     steps: [
       { label: '1. Merge PDFs', toolId: 'pdf-merge' },
       { label: '2. Edit & Redact in PDF Studio', toolId: 'pdf-studio' },
-      { label: '3. Inspect Signature / Visual Sign', toolId: 'pdf-verify-sign' },
+      { label: '3. Verify PKCS#7 Signature / Visual Sign', toolId: 'pdf-verify-sign' },
     ],
   },
   {

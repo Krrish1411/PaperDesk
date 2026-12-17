@@ -23,6 +23,7 @@
 index.html                  # App shell HTML (no external font CDNs)
 vite.config.ts              # Build, manualChunks, local engine asset copy plugin, Workbox PWA rules
 .github/workflows/deploy.yml # Test- & audit-gated GitHub Pages CI/CD pipeline
+.github/workflows/cleanup-runs-artifacts.yml # Daily scheduled + manual Actions run & artifact cleaner
 scripts/
   check-catalog.mjs         # Checks 0 duplicate IDs, 0 unmapped core routes, 0 missing icons
   prerender-seo.mjs         # Generates dist/tools/<slug>/index.html (zero redirect) + sitemap.xml
@@ -34,7 +35,7 @@ public/
 src/
   main.tsx                  # React mount, FileTrayProvider, @fontsource imports, root-safe sw.js registration
   App.tsx                   # Main shell, hash/path router, paste/drop handlers, Send-to & Workflow bars
-  index.css                 # Warm Editorial Paper theme, Tailwind v4, motion keyframes, 44px touch rules
+  index.css                 # Warm Editorial Paper theme, [data-accent] light/dark tokens, Tailwind v4, motion keyframes, 44px touch rules
   config/site.ts            # Single source of truth for SITE_URL / SITE_NAME
   types/tool.ts             # ToolCategory (14 categories), EngineConfig union, ToolDataKind, ToolDefinition
   data/
@@ -45,7 +46,7 @@ src/
     ToastContext.tsx        # Global toast provider + notifyToast() + auto publishOutput save toasts
   hooks/
     useTheme.ts             # Light/dark theme state
-    useUiSettings.ts        # Accent, radius, density, dot-grid, handwritten, sidebar, recent toggles, motionMode
+    useUiSettings.ts        # Accent (data-accent), radius, density, dot-grid, handwritten, sidebar, recent toggles, motionMode
     useToolUsage.ts         # Pinned tools & usage frequency/recency tracking
     useToolCollections.ts   # Custom user tool packs (paperdesk_collections_v1)
     useRecentFiles.ts       # Last 8 opened files metadata + in-memory sessionFileCache Map

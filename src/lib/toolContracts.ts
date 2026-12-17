@@ -22,6 +22,8 @@ const EXPLICIT_CONTRACTS: Record<string, ToolContract> = {
   'xlsx-viewer': { accepts: ['spreadsheet'], produces: ['spreadsheet'] },
   'docx-converter': { accepts: ['document'], produces: ['document', 'pdf', 'text'] },
   'csv-studio': { accepts: ['spreadsheet', 'text'], produces: ['spreadsheet', 'json', 'text'] },
+  'sql-on-csv': { accepts: ['spreadsheet', 'text'], produces: ['spreadsheet', 'json', 'text'] },
+  'csv-json-convert': { accepts: ['spreadsheet', 'text'], produces: ['spreadsheet', 'json', 'text'] },
   'heic-to-jpg': { accepts: ['image'], produces: ['image'] },
   'bg-remover': { accepts: ['image'], produces: ['image'] },
   'image-ocr': { accepts: ['image'], produces: ['text'] },

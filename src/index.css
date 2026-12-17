@@ -79,6 +79,51 @@
     --brand-accent-hover: #a5b5ff;
   }
 
+  [data-accent="indigo"] {
+    --brand-accent: #3554f5;
+    --brand-accent-hover: #2744dc;
+  }
+  .dark[data-accent="indigo"] {
+    --brand-accent: #8ea2ff;
+    --brand-accent-hover: #a5b5ff;
+  }
+
+  [data-accent="amber"] {
+    --brand-accent: #b45309;
+    --brand-accent-hover: #92400e;
+  }
+  .dark[data-accent="amber"] {
+    --brand-accent: #fbbf24;
+    --brand-accent-hover: #fcd34d;
+  }
+
+  [data-accent="emerald"] {
+    --brand-accent: #12804a;
+    --brand-accent-hover: #0e663b;
+  }
+  .dark[data-accent="emerald"] {
+    --brand-accent: #34d399;
+    --brand-accent-hover: #6ee7b7;
+  }
+
+  [data-accent="rose"] {
+    --brand-accent: #d4291b;
+    --brand-accent-hover: #b52115;
+  }
+  .dark[data-accent="rose"] {
+    --brand-accent: #fb7185;
+    --brand-accent-hover: #fda4af;
+  }
+
+  [data-accent="cyan"] {
+    --brand-accent: #0891b2;
+    --brand-accent-hover: #0e7490;
+  }
+  .dark[data-accent="cyan"] {
+    --brand-accent: #22d3ee;
+    --brand-accent-hover: #67e8f9;
+  }
+
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;

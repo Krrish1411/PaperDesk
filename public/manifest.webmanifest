@@ -5,7 +5,7 @@
   "display": "standalone",
   "background_color": "#f7f5f0",
   "theme_color": "#ffe766",
-  "description": "Private in-browser Office Studio (Alpha), Dual-Engine PDF ↔ Excel + OCR, and 242 client-side tools with zero server uploads.",
+  "description": "Private in-browser Office Studio (Alpha), Dual-Engine PDF ↔ Excel + OCR, and 220+ client-side tools with zero server uploads.",
   "icons": [
     {
       "src": "./icon-192.png",

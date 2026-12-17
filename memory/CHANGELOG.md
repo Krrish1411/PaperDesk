@@ -1,5 +1,9 @@
 # PaperDesk — Memory Changelog
 
+## 2026-12-16 — PaperDesk v2.1: Dark-Mode Accent Fix, SQL Studio Unification & Daily Actions Cleanup
+- **Dark-mode contrast, verifier copy & SQL Studio unification:** Moved `[data-accent]` light/dark WCAG AA tokens out of `useUiSettings.ts` inline styles into `src/index.css` (and boosted `GstInvoiceTool` `+ Add Item` contrast), updated `pdf-verify-sign` metadata & workflow label to match PKCS#7 Web Crypto verification, and unified `#tool=sql-on-csv` + `#tool=csv-json-convert` into 4-tab `CsvStudioTool` (`ToolRouter`, `toolsCatalog`, `toolContracts`).
+- **Meta copy, Safari sample clip, `bun.lock` cleanup & Actions auto-cleaner:** Aligned `index.html` and `manifest.webmanifest` tool copy to `220+`, added Safari-safe MIME fallback in `VideoEditorTool.createSampleVideo`, removed `bun.lock` (ignored in `.gitignore`), and added `.github/workflows/cleanup-runs-artifacts.yml` keeping max 10 total workflow runs across the entire repo (deleting older runs and their artifacts).
+
 ## 2026-12-16 — GitHub Actions Lockfile Fix & PaperDesk v2 Verification
 - **GitHub Actions `npm ci` fix:** Synced `package-lock.json` (`pkijs@4.0.1`, `asn1js@4.1.0`, `bytestreamjs`, `@peculiar/utils`, `@noble/hashes`) with `package.json` and verified the full CI sequence (`npm ci && npm audit --omit=dev && npm run check && npm test && npm run build`) passes cleanly with 0 vulnerabilities.
 

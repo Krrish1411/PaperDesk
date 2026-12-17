@@ -504,7 +504,12 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
       c.height = 360;
       const ctx = c.getContext('2d')!;
       const stream = c.captureStream(30);
-      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const preferredMime = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(
+        (m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m),
+      );
+      const rec = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const done = new Promise<void>((r) => (rec.onstop = () => r()));
@@ -523,7 +528,9 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
       }
       rec.stop();
       await done;
-      await addVideoFile(new File([new Blob(chunks, { type: 'video/webm' })], 'sample-greenscreen.webm', { type: 'video/webm' }));
+      const mimeType = rec.mimeType || preferredMime || 'video/webm';
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      await addVideoFile(new File([new Blob(chunks, { type: mimeType })], `sample-greenscreen.${ext}`, { type: mimeType }));
     } finally {
       setMakingSample(false);
     }

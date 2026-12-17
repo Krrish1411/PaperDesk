@@ -422,12 +422,12 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
   },
   {
     id: 'sql-on-csv',
-    name: 'SQL Query on CSV / JSON',
+    name: 'SQL Big-Data Studio (CSV / JSON)',
     category: 'spreadsheet',
-    description: 'Run full SQL SELECT, JOIN, and GROUP BY queries over local CSV/JSON files.',
-    details: 'Filter, group, sort, and summarize spreadsheet rows using familiar SQL commands without uploading data.',
+    description: 'Run multi-table SQL SELECT, JOIN, GROUP BY, and HAVING queries over local CSV/JSON files with Table Explorer & Column Profiler.',
+    details: 'Load multiple CSV/JSON tables, inspect column min/max/median/nulls, paginate large datasets, and export formula-safe CSV or JSON without uploading data.',
     icon: 'Database',
-    tags: ['sql', 'csv', 'json', 'query', 'duckdb'],
+    tags: ['sql', 'csv', 'json', 'query', 'duckdb', 'profiler', 'join', 'big data'],
     implemented: true,
   },
   {

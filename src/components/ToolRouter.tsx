@@ -135,7 +135,7 @@ export function ToolRouter({
       case 'csv-chart':
         return <SpreadsheetExtendedTools mode="csv-chart" initialFile={droppedFile} />;
       case 'sql-on-csv':
-        return <SpreadsheetExtendedTools mode="sql-csv" initialFile={droppedFile} />;
+        return <CsvStudioTool initialFile={droppedFile} initialTab="sql" />;
       case 'markdown-table':
         return <SpreadsheetExtendedTools mode="md-table" initialFile={droppedFile} />;
       case 'html-table-csv':
@@ -147,7 +147,7 @@ export function ToolRouter({
       case 'json-formatter':
         return <JsonFormatterTool initialFile={droppedFile} initialText={pastedText} />;
       case 'csv-json-convert':
-        return <CsvStudioTool initialFile={droppedFile} />;
+        return <CsvStudioTool initialFile={droppedFile} initialTab="table" />;
       case 'base64-file':
         return <DataDevTools mode="base64" />;
 

@@ -1,0 +1,142 @@
+name: Daily Cleanup (Workflow Runs & Artifacts)
+
+on:
+  schedule:
+    # Runs every day at 02:30 UTC (08:00 AM IST)
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      keep_runs:
+        description: 'Total latest workflow runs to keep across the entire repository (all workflows combined)'
+        required: false
+        default: '10'
+        type: string
+
+permissions:
+  actions: write
+
+concurrency:
+  group: 'daily-actions-cleanup'
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    name: Keep latest 10 runs repo-wide and clean older runs & artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete workflow runs beyond latest 10 repo-wide and their artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const currentRunId = context.runId;
+
+            const keepRuns = Math.max(
+              1,
+              parseInt('${{ github.event.inputs.keep_runs || 10 }}', 10) || 10
+            );
+
+            let deletedArtifacts = 0;
+            let keptArtifacts = 0;
+            let deletedRuns = 0;
+            let keptRuns = 0;
+            let failedDeletes = 0;
+
+            // 1. Fetch all workflow runs across ALL workflows/categories in the repo
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+
+            // Sort newest first across the entire repository
+            runs.sort((a, b) => {
+              const timeDiff =
+                new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+              return timeDiff !== 0 ? timeDiff : b.id - a.id;
+            });
+
+            const keptRunIds = new Set();
+            const runsToDelete = [];
+
+            // Always protect currently running/queued runs (including this cleanup run)
+            for (const run of runs) {
+              if (run.id === currentRunId || run.status !== 'completed') {
+                keptRunIds.add(run.id);
+              }
+            }
+
+            // Fill remaining quota up to `keepRuns` total runs across all workflows combined
+            for (const run of runs) {
+              if (keptRunIds.has(run.id)) continue;
+              if (keptRunIds.size < keepRuns) {
+                keptRunIds.add(run.id);
+              } else {
+                runsToDelete.push(run);
+              }
+            }
+
+            keptRuns = keptRunIds.size;
+
+            // 2. Delete expired artifacts and any artifacts belonging to runs outside the kept top 10
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+
+            for (const artifact of artifacts) {
+              const artifactRunId = artifact.workflow_run?.id;
+              const belongsToKeptRun = artifactRunId != null && keptRunIds.has(artifactRunId);
+
+              if (artifact.expired || !belongsToKeptRun) {
+                try {
+                  await github.rest.actions.deleteArtifact({
+                    owner,
+                    repo,
+                    artifact_id: artifact.id,
+                  });
+                  deletedArtifacts++;
+                } catch (err) {
+                  core.warning(`Failed to delete artifact ${artifact.id} (${artifact.name}): ${err.message}`);
+                  failedDeletes++;
+                }
+              } else {
+                keptArtifacts++;
+              }
+            }
+
+            // 3. Delete all older completed runs beyond the repo-wide cap
+            for (const run of runsToDelete) {
+              try {
+                await github.rest.actions.deleteWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id,
+                });
+                deletedRuns++;
+              } catch (err) {
+                core.warning(`Failed to delete run ${run.id} (${run.name ?? run.workflow_id}): ${err.message}`);
+                failedDeletes++;
+              }
+            }
+
+            await core.summary
+              .addHeading('PaperDesk Daily Actions Cleanup (Repo-Wide Cap)')
+              .addTable([
+                [
+                  { data: 'Metric', header: true },
+                  { data: 'Count', header: true },
+                ],
+                ['Repo-Wide Run Cap', String(keepRuns)],
+                ['Workflow Runs Kept (All Workflows)', String(keptRuns)],
+                ['Workflow Runs Deleted', String(deletedRuns)],
+                ['Artifacts Deleted', String(deletedArtifacts)],
+                ['Artifacts Kept', String(keptArtifacts)],
+                ['Errors / Skipped', String(failedDeletes)],
+              ])
+              .addRaw(`\nKept the latest **${keptRuns}** workflow runs across all workflows combined and deleted older runs + their artifacts.\n`)
+              .write();
+
+            core.info(
+              `Cleanup finished: kept ${keptRuns} runs repo-wide (cap ${keepRuns}), deleted ${deletedRuns} runs and ${deletedArtifacts} artifacts (${failedDeletes} errors).`
+            );
