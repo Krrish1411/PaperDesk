@@ -153,6 +153,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
   const [exportFps, setExportFps] = useState<24 | 30 | 60>(30);
   const [exportMbps, setExportMbps] = useState<2 | 5 | 8>(5);
   const [exportCodec, setExportCodec] = useState<'vp9' | 'vp8'>('vp9');
+  const [exportMp4, setExportMp4] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [statusMsg, setStatusMsg] = useState('');
@@ -244,10 +245,11 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
     };
   }, []);
 
-  const drawFrame = () => {
-    const v = videoRef.current;
+  const drawFrame = (sourceVideo?: HTMLVideoElement, clipOverride?: ClipSegment) => {
+    const v = sourceVideo ?? videoRef.current;
     const c = canvasRef.current;
-    if (!v || !c || !activeClip || v.videoWidth === 0) return;
+    const clip = clipOverride ?? activeClip;
+    if (!v || !c || !clip || v.videoWidth === 0) return;
 
     const swap = rotate === 90 || rotate === 270;
     const srcW = swap ? v.videoHeight : v.videoWidth;
@@ -283,7 +285,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
       ctx.fillRect(0, 0, cw, ch);
     }
 
-    const kf = interpolateKeyframes(activeClip, v.currentTime);
+    const kf = interpolateKeyframes(clip, v.currentTime);
     const curOffsetX = (kf.xPct / 100) * cw;
     const curOffsetY = (kf.yPct / 100) * ch;
     const baseScale = aspect === 'orig' ? Math.min(cw / srcW, ch / srcH) : Math.max(cw / srcW, ch / srcH);
@@ -528,63 +530,204 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
   };
 
   const exportWebm = async () => {
-    const v = videoRef.current;
     const c = canvasRef.current;
-    if (!v || !c || !activeClip) return;
+    if (!c || clips.length === 0 || !activeClip) return;
     setExporting(true);
     setExportProgress(0);
-    setStatusMsg(`Rendering ${exportRes === 'orig' ? 'Original' : `${exportRes}p`} @ ${exportFps}fps...`);
+    setStatusMsg(`Rendering ${clips.length} clip(s) @ ${exportRes === 'orig' ? 'Original' : `${exportRes}p`} ${exportFps}fps...`);
 
-    const start = activeClip.trimStart;
-    const end = activeClip.trimEnd;
-    const span = Math.max(0.2, end - start);
-    v.pause();
-    v.currentTime = start;
-    v.playbackRate = activeClip.speed;
-    v.muted = activeClip.muted;
+    const previewVid = videoRef.current;
+    if (previewVid) previewVid.pause();
+    setPlaying(false);
 
-    await new Promise<void>((res) => {
-      const onSeeked = () => { v.removeEventListener('seeked', onSeeked); res(); };
-      v.addEventListener('seeked', onSeeked);
-    });
+    const exportVid = document.createElement('video');
+    exportVid.playsInline = true;
+    exportVid.preload = 'auto';
 
-    const stream = c.captureStream(exportFps);
-    // Preserve clip audio track during export when the clip is not muted
-    if (!activeClip.muted) {
-      const videoWithCapture = v as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream };
-      const mediaStream = videoWithCapture.captureStream?.() ?? videoWithCapture.mozCaptureStream?.();
-      mediaStream?.getAudioTracks().forEach((track) => stream.addTrack(track));
-    }
-    const mime = MediaRecorder.isTypeSupported(`video/webm;codecs=${exportCodec}`)
-      ? `video/webm;codecs=${exportCodec}`
-      : 'video/webm';
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: exportMbps * 1_000_000 });
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    const finished = new Promise<void>((r) => (rec.onstop = () => r()));
+    let audioCtx: AudioContext | null = null;
+    const createdNodes: AudioNode[] = [];
+    const exportTrackEls: HTMLAudioElement[] = [];
 
-    rec.start(200);
-    await v.play();
-    setPlaying(true);
+    try {
+      const stream = c.captureStream(exportFps);
 
-    const monitor = setInterval(() => {
-      setExportProgress(Math.min(99, Math.round(((v.currentTime - start) / span) * 100)));
-      drawFrame();
-      if (v.currentTime >= end || v.ended) {
-        clearInterval(monitor);
-        v.pause();
-        setPlaying(false);
-        rec.stop();
+      // Mix video clip audio and user audio tracks cleanly via Web Audio API
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume().catch(() => {});
+        }
+        const dest = audioCtx.createMediaStreamDestination();
+        try {
+          const vidSource = audioCtx.createMediaElementSource(exportVid);
+          createdNodes.push(vidSource);
+          vidSource.connect(dest);
+        } catch {
+          // Ignore if browser restricts media element audio graph
+        }
+
+        for (const tr of audioTracks) {
+          if (tr.muted || tr.volume <= 0) continue;
+          try {
+            const aEl = new Audio(tr.url);
+            aEl.volume = Math.min(1, tr.volume / 100);
+            exportTrackEls.push(aEl);
+            const aSource = audioCtx.createMediaElementSource(aEl);
+            createdNodes.push(aSource);
+            aSource.connect(dest);
+          } catch {
+            // Skip invalid audio track
+          }
+        }
+        dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
       }
-    }, 35);
 
-    await finished;
-    v.muted = activeClip.muted;
-    const out = new Blob(chunks, { type: 'video/webm' });
-    triggerDownload(out, activeClip.name.replace(/\.\w+$/, '') + '-edited.webm');
-    setExportProgress(100);
-    setExporting(false);
-    setStatusMsg(`Exported ${(out.size / 1024 / 1024).toFixed(2)} MB WebM (${exportMbps} Mbps).`);
+      const candidateMimes = [
+        `video/webm;codecs=${exportCodec}`,
+        'video/webm',
+        'video/mp4',
+      ];
+      const mime = candidateMimes.find(
+        (m) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m),
+      );
+      const recOptions: MediaRecorderOptions = { videoBitsPerSecond: exportMbps * 1_000_000 };
+      if (mime) recOptions.mimeType = mime;
+
+      const rec = new MediaRecorder(stream, recOptions);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      const finished = new Promise<void>((r) => {
+        rec.onstop = () => r();
+      });
+
+      const totalTimelineSec = Math.max(
+        0.2,
+        clips.reduce((sum, cl) => sum + Math.max(0.2, cl.trimEnd - cl.trimStart) / Math.max(0.25, cl.speed), 0),
+      );
+
+      rec.start(200);
+      let elapsedTimelineSec = 0;
+
+      for (let i = 0; i < clips.length; i++) {
+        const cl = clips[i];
+        const start = cl.trimStart;
+        const end = Math.max(start + 0.2, cl.trimEnd);
+        const span = end - start;
+        const speed = Math.max(0.25, cl.speed);
+
+        await new Promise<void>((resolve, reject) => {
+          exportVid.onloadedmetadata = () => resolve();
+          exportVid.onerror = () => reject(new Error(`Could not load clip ${cl.name} for export.`));
+          exportVid.src = cl.url;
+        });
+
+        exportVid.playbackRate = speed;
+        exportVid.muted = cl.muted;
+        exportVid.volume = cl.muted ? 0 : Math.min(1, cl.volume / 100);
+        exportVid.currentTime = start;
+
+        await new Promise<void>((resolve) => {
+          const onSeeked = () => {
+            exportVid.removeEventListener('seeked', onSeeked);
+            resolve();
+          };
+          exportVid.addEventListener('seeked', onSeeked);
+        });
+
+        drawFrame(exportVid, cl);
+        await exportVid.play();
+
+        await new Promise<void>((resolve) => {
+          const monitor = setInterval(() => {
+            const clipElapsed = Math.max(0, (exportVid.currentTime - start) / speed);
+            const globalNow = elapsedTimelineSec + clipElapsed;
+            const maxPct = exportMp4 ? 65 : 98;
+            setExportProgress(Math.min(maxPct, Math.round((globalNow / totalTimelineSec) * maxPct)));
+
+            // Sync additional audio tracks to global timeline timestamp
+            audioTracks.forEach((tr, ti) => {
+              const aEl = exportTrackEls[ti];
+              if (!aEl) return;
+              const rel = globalNow - tr.startOffset;
+              if (rel >= 0 && !tr.muted) {
+                if (aEl.paused) {
+                  aEl.currentTime = rel;
+                  aEl.play().catch(() => {});
+                }
+              }
+            });
+
+            drawFrame(exportVid, cl);
+            if (exportVid.currentTime >= end || exportVid.ended) {
+              clearInterval(monitor);
+              exportVid.pause();
+              resolve();
+            }
+          }, 30);
+        });
+
+        elapsedTimelineSec += span / speed;
+      }
+
+      exportTrackEls.forEach((a) => a.pause());
+      rec.stop();
+      await finished;
+
+      const recordedMime = rec.mimeType || mime || 'video/webm';
+      let outBlob = new Blob(chunks, { type: recordedMime });
+      const baseName = clips[0].name.replace(/\.\w+$/, '');
+
+      if (exportMp4) {
+        setStatusMsg('Transcoding timeline to universal MP4 via local FFmpeg...');
+        const { buildVideoConvertArgs, runFFmpegJob } = await import('../lib/ffmpegEngine');
+        const ext = recordedMime.includes('mp4') ? 'mp4' : 'webm';
+        const tempFile = new File([outBlob], `${baseName}.${ext}`, { type: recordedMime });
+        outBlob = await runFFmpegJob({
+          inputFile: tempFile,
+          inputExt: ext,
+          outputName: 'output.mp4',
+          outputMime: 'video/mp4',
+          args: buildVideoConvertArgs({ inputName: '__INPUT__', outputName: 'output.mp4', format: 'mp4' }),
+          onProgress: (ratio) => setExportProgress(65 + Math.round(ratio * 34)),
+          onStatus: (msg) => setStatusMsg(msg),
+        });
+        triggerDownload(outBlob, `${baseName}-edited.mp4`);
+        setExportProgress(100);
+        setStatusMsg(`Exported ${(outBlob.size / 1024 / 1024).toFixed(2)} MB MP4 (${clips.length} clip${clips.length > 1 ? 's' : ''}).`);
+      } else {
+        const outExt = recordedMime.includes('mp4') ? 'mp4' : 'webm';
+        triggerDownload(outBlob, `${baseName}-edited.${outExt}`);
+        setExportProgress(100);
+        setStatusMsg(`Exported ${(outBlob.size / 1024 / 1024).toFixed(2)} MB ${outExt.toUpperCase()} (${exportMbps} Mbps, ${clips.length} clip${clips.length > 1 ? 's' : ''}).`);
+      }
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Video export failed.');
+    } finally {
+      exportTrackEls.forEach((a) => {
+        a.pause();
+        a.src = '';
+      });
+      exportVid.pause();
+      exportVid.src = '';
+      createdNodes.forEach((n) => {
+        try {
+          n.disconnect();
+        } catch {
+          // ignore disconnect errors
+        }
+      });
+      if (audioCtx) {
+        try {
+          await audioCtx.close();
+        } catch {
+          // ignore close errors
+        }
+      }
+      setExporting(false);
+    }
   };
 
   if (!activeClip) {
@@ -677,7 +820,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                 type="button"
                 onClick={() => setTab(id)}
                 className={`py-1.5 rounded-lg font-semibold inline-flex items-center justify-center gap-1 text-[11px] transition ${
-                  tab === id ? 'bg-[var(--brand-accent)] text-white dark:text-zinc-950' : 'opacity-70 hover:opacity-100'
+                  tab === id ? 'bg-[var(--brand-accent)] text-white dark:text-[var(--paper)]' : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 <Icon className="w-3 h-3" /> {lbl}
@@ -900,6 +1043,18 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   ]}
                 />
               </div>
+              <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] cursor-pointer">
+                <div>
+                  <span className="font-semibold block">Export as MP4 (FFmpeg)</span>
+                  <span className="text-[11px] opacity-65">Converts WebM timeline to H.264 MP4 locally</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={exportMp4}
+                  onChange={(e) => setExportMp4(e.target.checked)}
+                  className="accent-[var(--brand-accent)] w-4 h-4"
+                />
+              </label>
             </div>
           )}
         </div>
@@ -911,7 +1066,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
             const next = Math.max(50, Math.min(220, activeClip.zoom + (e.deltaY < 0 ? 5 : -5)));
             updateActiveClip({ zoom: next });
           }}
-          className="rounded-2xl border border-[var(--edge)] bg-zinc-950 flex items-center justify-center min-h-[340px] lg:h-[54vh] p-3 overflow-hidden"
+          className="rounded-2xl border border-[var(--edge)] bg-[#0c0c0e] flex items-center justify-center min-h-[340px] lg:h-[54vh] p-3 overflow-hidden"
         >
           <canvas
             ref={canvasRef}
@@ -953,7 +1108,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[var(--edge-strong)] bg-zinc-950 p-2">
+        <div className="overflow-x-auto rounded-xl border border-[var(--edge-strong)] bg-[#0c0c0e] p-2">
           <div style={{ width: `${timelineZoom * 100}%` }} className="relative space-y-1.5 min-w-full">
             {/* Time Ruler */}
             <div
@@ -973,7 +1128,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   acc += len;
                 }
               }}
-              className="flex justify-between text-[9px] font-mono text-zinc-400 border-b border-zinc-800 pb-1 cursor-pointer select-none"
+              className="flex justify-between text-[9px] font-mono text-white/60 border-b border-white/10 pb-1 cursor-pointer select-none"
             >
               {Array.from({ length: 9 }, (_, i) => (
                 <span key={i}>{((i / 8) * totalTimelineDur).toFixed(1)}s</span>
@@ -991,7 +1146,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                     onClick={() => { setPlaying(false); setActiveClipIdx(idx); setClipTime(cl.trimStart); }}
                     style={{ width: `${wPct}%` }}
                     className={`relative h-full rounded-lg border px-2 py-1 flex items-center justify-between gap-1 cursor-pointer overflow-hidden ${
-                      idx === activeClipIdx ? 'border-[var(--brand-accent)] bg-indigo-950/70 text-white' : 'border-zinc-700 bg-zinc-900 text-zinc-300'
+                      idx === activeClipIdx ? 'border-[var(--brand-accent)] bg-indigo-950/70 text-white' : 'border-white/15 bg-white/5 text-white/80'
                     }`}
                   >
                     <span className="truncate font-semibold text-[10px]">{idx + 1}. {cl.name}</span>
@@ -1002,7 +1157,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                         e.stopPropagation();
                         setClips((p) => p.map((x, i) => (i === idx ? { ...x, muted: !x.muted } : x)));
                       }}
-                      className={`p-1 rounded ${cl.muted ? 'bg-rose-500/30 text-rose-300' : 'bg-white/10 text-zinc-200'}`}
+                      className={`p-1 rounded ${cl.muted ? 'bg-rose-500/30 text-rose-300' : 'bg-white/10 text-white/90'}`}
                     >
                       {cl.muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
                     </button>
@@ -1022,7 +1177,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
 
             {/* T1 Overlays Track */}
             {overlays.length > 0 && (
-              <div className="relative h-6 rounded bg-zinc-900 border border-zinc-800">
+              <div className="relative h-6 rounded bg-white/5 border border-white/10">
                 {overlays.map((ov) => (
                   <div
                     key={ov.id}

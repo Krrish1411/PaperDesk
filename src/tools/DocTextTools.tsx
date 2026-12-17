@@ -200,7 +200,7 @@ export default function DocTextTools({
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <textarea rows={16} value={md} onChange={(e) => setMd(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
-          <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-5 text-sm leading-relaxed space-y-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_ul]:list-disc [&_ul]:ml-5 [&_pre]:bg-zinc-900 [&_pre]:text-zinc-100 [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:w-full [&_th]:border [&_th]:p-1.5 [&_td]:border [&_td]:p-1.5" dangerouslySetInnerHTML={{ __html: mdHtml }} />
+          <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-5 text-sm leading-relaxed space-y-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_ul]:list-disc [&_ul]:ml-5 [&_pre]:bg-[#141311] [&_pre]:text-[#f3f0ea] [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:w-full [&_th]:border [&_th]:p-1.5 [&_td]:border [&_td]:p-1.5" dangerouslySetInnerHTML={{ __html: mdHtml }} />
         </div>
       </div>
     );
@@ -227,11 +227,11 @@ export default function DocTextTools({
 
   return (
     <div className="space-y-3 max-w-md text-xs">
-      <input value={invNum} onChange={(e) => setInvNum(e.target.value)} placeholder="Invoice #" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-      <input value={invFrom} onChange={(e) => setInvFrom(e.target.value)} placeholder="From" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-      <input value={invTo} onChange={(e) => setInvTo(e.target.value)} placeholder="Bill To" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-      <input value={invDesc} onChange={(e) => setInvDesc(e.target.value)} placeholder="Line Item Description" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-      <input value={invAmount} onChange={(e) => setInvAmount(e.target.value)} placeholder="Amount ($)" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+      <input value={invNum} onChange={(e) => setInvNum(e.target.value)} placeholder="Invoice #" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
+      <input value={invFrom} onChange={(e) => setInvFrom(e.target.value)} placeholder="From" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
+      <input value={invTo} onChange={(e) => setInvTo(e.target.value)} placeholder="Bill To" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
+      <input value={invDesc} onChange={(e) => setInvDesc(e.target.value)} placeholder="Line Item Description" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
+      <input value={invAmount} onChange={(e) => setInvAmount(e.target.value)} placeholder="Amount ($)" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
       <button onClick={exportInvoicePdf} className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">
         <Download className="w-4 h-4" /> Generate Invoice PDF
       </button>

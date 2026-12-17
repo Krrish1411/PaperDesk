@@ -83,7 +83,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   const [sqlOut, setSqlOut] = useState('');
 
   // cURL
-  const [curlIn, setCurlIn] = useState('curl -X POST https://api.example.com/v1/items -H "Authorization: Bearer token" -H "Content-Type: application/json" -d \'{"name":"PaperDesk"}\'');
+  const [curlIn, setCurlIn] = useState('curl -X POST https://api.example.com/v1/items \\\n  -H "Authorization: Bearer token" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"name":"PaperDesk"}\'');
+  const [curlTab, setCurlTab] = useState<'fetch' | 'axios'>('fetch');
 
   // Stats & HTTP filter
   const [numsText, setNumsText] = useState('12, 18, 22, 22, 29, 34, 41, 55');
@@ -193,15 +194,98 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   }
 
   if (mode === 'curl-conv') {
-    const url = (curlIn.match(/https?:\/\/[^\s'"]+/) ?? ['https://api.example.com'])[0];
-    const method = (curlIn.match(/-X\s+(\w+)/i) ?? ['', 'GET'])[1].toUpperCase();
-    const headers = Array.from(curlIn.matchAll(/-H\s+['"]([^'"]+)['"]/g)).map((m) => m[1].split(/:\s*(.+)/));
-    const body = (curlIn.match(/-d\s+'([^']+)'/) ?? [])[1];
-    const fetchCode = `const res = await fetch(${JSON.stringify(url)}, {\n  method: ${JSON.stringify(method)},\n  headers: ${JSON.stringify(Object.fromEntries(headers.map(([k, v]) => [k, v])), null, 2)}${body ? `,\n  body: JSON.stringify(${body})` : ''}\n});\nconst data = await res.json();`;
+    const normalized = curlIn.replace(/\\\r?\n/g, ' ').trim();
+    const url = (normalized.match(/https?:\/\/[^\s'"]+/) ?? ['https://api.example.com'])[0];
+    const headerMatches = Array.from(normalized.matchAll(/(?:-H|--header)\s+(?:'([^']+)'|"([^"]+)")/g)).map((m) => {
+      const raw = m[1] ?? m[2] ?? '';
+      const sep = raw.indexOf(':');
+      return sep >= 0 ? [raw.slice(0, sep).trim(), raw.slice(sep + 1).trim()] : [raw.trim(), ''];
+    });
+    const bodyMatch = normalized.match(/(?:-d|--data-raw|--data-binary|--data)\s+(?:'([^']*)'|"([^"]*)")/);
+    const bodyRaw = bodyMatch ? (bodyMatch[1] ?? bodyMatch[2] ?? '') : undefined;
+    const explicitMethod = (normalized.match(/(?:-X|--request)\s+(\w+)/i) ?? [])[1];
+    const method = (explicitMethod || (bodyRaw !== undefined ? 'POST' : 'GET')).toUpperCase();
+    const headersObj = Object.fromEntries(headerMatches.filter(([k]) => Boolean(k)));
+
+    let parsedBody: unknown = bodyRaw;
+    let isJsonBody = false;
+    if (bodyRaw !== undefined) {
+      try {
+        parsedBody = JSON.parse(bodyRaw);
+        isJsonBody = true;
+      } catch {
+        isJsonBody = false;
+      }
+    }
+
+    const fetchLines = [
+      `const res = await fetch(${JSON.stringify(url)}, {`,
+      `  method: ${JSON.stringify(method)},`,
+    ];
+    if (Object.keys(headersObj).length > 0) {
+      fetchLines.push(`  headers: ${JSON.stringify(headersObj, null, 2).replace(/\n/g, '\n  ')},`);
+    }
+    if (bodyRaw !== undefined) {
+      fetchLines.push(
+        isJsonBody
+          ? `  body: JSON.stringify(${JSON.stringify(parsedBody, null, 2).replace(/\n/g, '\n  ')}),`
+          : `  body: ${JSON.stringify(bodyRaw)},`,
+      );
+    }
+    fetchLines.push(`});`, `const data = await res.json();`);
+    const fetchCode = fetchLines.join('\n');
+
+    const axiosLines = [
+      `const { data } = await axios({`,
+      `  method: ${JSON.stringify(method.toLowerCase())},`,
+      `  url: ${JSON.stringify(url)},`,
+    ];
+    if (Object.keys(headersObj).length > 0) {
+      axiosLines.push(`  headers: ${JSON.stringify(headersObj, null, 2).replace(/\n/g, '\n  ')},`);
+    }
+    if (bodyRaw !== undefined) {
+      axiosLines.push(
+        isJsonBody
+          ? `  data: ${JSON.stringify(parsedBody, null, 2).replace(/\n/g, '\n  ')},`
+          : `  data: ${JSON.stringify(bodyRaw)},`,
+      );
+    }
+    axiosLines.push(`});`);
+    const axiosCode = axiosLines.join('\n');
+
+    const activeOutput = curlTab === 'fetch' ? fetchCode : axiosCode;
+
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <textarea rows={9} value={curlIn} onChange={(e) => setCurlIn(e.target.value)} className={boxCls} />
-        <textarea readOnly rows={9} value={fetchCode} className={boxCls} />
+      <div className="space-y-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setCurlTab('fetch')}
+              className={`px-3 py-1 rounded-lg font-semibold transition ${curlTab === 'fetch' ? 'bg-[var(--brand-accent)] text-white' : 'opacity-70 hover:opacity-100'}`}
+            >
+              fetch()
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurlTab('axios')}
+              className={`px-3 py-1 rounded-lg font-semibold transition ${curlTab === 'axios' ? 'bg-[var(--brand-accent)] text-white' : 'opacity-70 hover:opacity-100'}`}
+            >
+              axios
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigator.clipboard?.writeText(activeOutput)}
+            className="btn-paper px-3 py-1.5 rounded-lg bg-[var(--surface)] font-semibold"
+          >
+            Copy {curlTab === 'fetch' ? 'fetch' : 'axios'}
+          </button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <textarea rows={10} value={curlIn} onChange={(e) => setCurlIn(e.target.value)} className={boxCls} />
+          <textarea readOnly rows={10} value={activeOutput} className={boxCls} />
+        </div>
       </div>
     );
   }

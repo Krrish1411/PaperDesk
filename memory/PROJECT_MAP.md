@@ -9,11 +9,11 @@
 ## Tech Stack
 
 - **App Shell & UI:** React 19, TypeScript 5.7, Vite 6.2, Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, self-hosted `@fontsource/*` fonts (`Inter`, `JetBrains Mono`, `Caveat`).
-- **PDF Engines:** `pdf-lib` (merge, split, sign, flatten, crop, N-up), `pdfjs-dist` (local `pdf.worker.min.mjs` for rendering/text extraction), `@neslinesli93/qpdf-wasm` (real AES-256 lock/unlock via `public/qpdf/qpdf.wasm`), `jspdf` + `jspdf-autotable` + self-hosted `public/fonts/NotoSans-{Regular,Bold}.ttf` (Unicode `₹` PDFs).
+- **PDF Engines:** `pdf-lib` (merge, split, sign, flatten, crop, N-up), `pdfjs-dist` (local `pdf.worker.min.mjs` for rendering/text extraction), `@neslinesli93/qpdf-wasm` (real AES-256 lock/unlock via `public/qpdf/qpdf.wasm`), `pkijs` + `asn1js` (lazy `engine-pki` chunk for PKCS#7/CMS + X.509 signature verification), `jspdf` + `jspdf-autotable` + self-hosted `public/fonts/NotoSans-{Regular,Bold}.ttf` (Unicode `₹` PDFs).
 - **Office & Data:** SheetJS `xlsx@0.20.3` (formulas/types/dates/sheets preserved via `excelPreserveEngine.ts`), `mammoth` (DOCX), `papaparse`, `js-yaml`, `fast-xml-parser`, `sql-formatter`, `marked`, `turndown`, `katex`, `diff`, `dompurify`.
 - **Image, OCR & Media:** HTML5 Canvas, `upng-js` (quantized PNGs), `libheif-js` (lazy HEIC/HEIF), `jsqr`, `jsbarcode`, `gifenc`, `jszip`, `tesseract.js` + `@tesseract.js-data/{eng,hin,spa,fra,deu}`, `@ffmpeg/ffmpeg` + `@ffmpeg/core` (lazy single-threaded WASM, no COOP/COEP headers needed).
-- **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW`, ~2.99 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (direct `/tools/<slug>/index.html` pages + `sitemap.xml`).
-- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
+- **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW` + `public/sw-share.js` Web Share Target handler, ~3.9 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (all `242` `/tools/<slug>/index.html` pages + `FAQPage` schemas + `sitemap.xml`).
+- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`, 34 test files / 127 tests), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
 
 ---
 
@@ -28,7 +28,7 @@ scripts/
   prerender-seo.mjs         # Generates dist/tools/<slug>/index.html (zero redirect) + sitemap.xml
   e2e-browser-audit.mjs     # Browser audit helper script
 public/
-  favicon.svg, 404.html, manifest.webmanifest, icon-192.png, icon-512.png, icon-512-maskable.png
+  favicon.svg, 404.html, manifest.webmanifest, sw-share.js, icon-192.png, icon-512.png, icon-512-maskable.png
   fonts/NotoSans-*.ttf      # Self-hosted ₹ Unicode fonts for jsPDF
   qpdf/qpdf.wasm            # Self-hosted qpdf WASM binary
 src/
@@ -66,10 +66,11 @@ src/
     ToolWorkspace.tsx       # Unified tool layout primitives (ToolSplitLayout, ToolStageLayout, ToolSectionCard, ToolDropzone w/ drag-over state)
     ToastContainer.tsx      # Top-right non-blocking aria-live global toast notifications
     CollectionPicker.tsx    # Active-tool popover to save/remove tool across custom collections
-    WorkflowsPage.tsx       # Built-in chained pipelines + custom workflow builder
+    WorkflowsPage.tsx       # Built-in chained pipelines + custom visual workflow builder & #workflow= share links
+    InlineNextStepBar.tsx   # Context-aware inline "Next Step" output chaining bar (max 3 contract tools)
     SettingsPage.tsx        # Theme, craft, privacy toggles, shortcuts, MyDetailsCard, OfflineEnginesCard
     MyDetailsCard.tsx       # Reusable business profile, client list & single-file JSON Backup export/import
-    OfflineEnginesCard.tsx  # Download/clear optional heavy offline engines (OCR, Video, PDF+Fonts)
+    OfflineEnginesCard.tsx  # Heavy offline engine downloader + 8 GB RAM & Storage Telemetry panel
     PrivacyPage.tsx         # Privacy guarantees, live browser capability probes, Wipe All Site Data
     IntroPage.tsx           # Editorial local-first overview page
     ToolGuideSection.tsx    # Collapsed <details> "How to use" footer below each tool
@@ -84,19 +85,22 @@ src/
     toolContracts.ts        # accepts/produces contracts + getSendToSuggestionsForOutput (max 3)
     workflowRunner.ts       # Step-by-step workflow state machine (running / review / retry / back)
     fileTrayStore.ts        # IndexedDB store + keepFiles toggle + oldest-first maxTotalMb eviction
+    shareInbox.ts           # IndexedDB paperdesk-share-inbox-v1 pop helper for PWA share_target
+    memoryTelemetry.ts      # Storage quota, WASM Cache size, Tray bytes, safe Chromium JS Heap & RAM unload
     myDetailsStore.ts       # Reusable business details & saved clients
     documentRegister.ts     # Saved quotes/invoices/receipts/credit notes/packing slips + Excel export
     backupManager.ts        # JSON export/restore for all paperdesk_* localStorage keys
     offlineManager.ts       # Heavy engine Cache Storage downloader (OCR ~16MB, Video ~31MB, PDF/Fonts ~3MB)
     pdfOperations.ts        # Lossless/recompressed PDF compress + AcroForm flatten
     pdfRedactEngine.ts      # Character-level PDF text search boxes + rasterized permanent redaction
-    pdfCryptoGuard.ts       # Encrypted PDF detection, qpdf-wasm lock/unlock, honest signature inspection
+    pdfCryptoGuard.ts       # Encrypted PDF detection, qpdf-wasm lock/unlock, signature tag inspection
+    pdfCryptoVerify.ts      # Cryptographic PKCS#7/CMS SignedData & X.509 CA trust chain verifier (pkijs/asn1js)
     pdfUnicodeFont.ts       # Registers self-hosted NotoSans Regular/Bold on jsPDF for ₹ support
     pdfWorker.ts            # Local bundled pdfjs-dist worker setup
     pdfToExcelEngine.ts     # Dual-engine (native XY clustering + Tesseract OCR) + triggerDownload alias
     excelToPdfEngine.ts     # Dual-engine (vector AutoTable + visual canvas grid)
     excelPreserveEngine.ts  # Preserves SheetJS workbook formulas, number types, dates, and sheets
-    csvSqlEngine.ts         # In-browser SQL query engine on CSV/JSON
+    csvSqlEngine.ts         # Multi-table pure-TS SQL query engine (JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT)
     heicDecoder.ts          # Lazy libheif-js HEIC/HEIF decoder
     ffmpegEngine.ts         # Lazy single-threaded ffmpeg.wasm w/ progress listener cleanup & 3-min idle auto-terminate
     tesseractLocal.ts       # Self-hosted Tesseract worker, LSTM core, and 5 traineddata paths
@@ -121,7 +125,7 @@ src/
     PasswordGeneratorTool.tsx, UuidGeneratorTool.tsx, QrGeneratorTool.tsx, JsonFormatterTool.tsx,
     ProExpansionTools.tsx, HighUtilityTools.tsx, ExtractorFontTools.tsx, SocialDesignTools.tsx,
     BusinessUtilityTools.tsx, UtilitiesStudioTools.tsx, DesignStudioTools.tsx, SecurityExtendedTools.tsx
-tests/                      # 32 Vitest files (117 tests): fixtures, T0-T13, phase1-4, new-tools-and-ux, live-user-journeys, audit-fixes, SSR mount audit
+tests/                      # 34 Vitest files (127 tests): fixtures, T0-T13, phase1-4, v2-upgrades, sql-studio, live journeys, SSR mount audit
 docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDING_FEATURES.md, DESIGN_SYSTEM.md
 ```
 
@@ -143,8 +147,8 @@ docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDI
 4. **Business Data & Backup:** `MyDetailsCard` + `InvoiceStudioTool` share `myDetailsStore` and `documentRegister` (Quote -> Invoice -> Receipt conversion + Excel export). `backupManager.ts` exports/restores all `paperdesk_*` / `paperdesk-*` `localStorage` keys as one `.json` file.
 
 ### Browser Storage & Databases (100% Local)
-- **IndexedDB:** Database `paperdesk-file-tray-v1`, object store `items` (`TrayItem` blobs, evicted oldest-first when exceeding `maxTotalMb`, disabled/cleared when `keepFiles` is off).
-- **Cache Storage (PWA):** Workbox precache (shell + light tools, `~2.99 MB`) + runtime cache `paperdesk-heavy-engines-v1` (OCR, `ffmpeg.wasm`, `qpdf.wasm`, `NotoSans` TTFs).
+- **IndexedDB:** `paperdesk-file-tray-v1` (object store `items` — evicted oldest-first when exceeding `maxTotalMb`) and `paperdesk-share-inbox-v1` (temporary Web Share Target inbox cleared on mount).
+- **Cache Storage (PWA):** Workbox precache (shell + light tools, `~3.9 MB`) + runtime cache `paperdesk-heavy-engines-v1` (OCR, `ffmpeg.wasm`, `qpdf.wasm`, `NotoSans` TTFs).
 - **In-Memory Session Cache:** `sessionFileCache` Map (`useRecentFiles.ts`) holds recent `File` objects for 1-click re-open without bloating `localStorage`.
 - **`localStorage` Keys:**
   - `paperdesk_ui_settings_v1`, `paperdesk_theme`, `paperdesk_tool_usage_v1`, `paperdesk_recent_files_v1` (all auto-read legacy `localbox_*` keys on first load)

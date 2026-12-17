@@ -398,7 +398,7 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
               {isScreen ? 'Start Screen Capture' : 'Start Mic Recording'}
             </button>
           ) : (
-            <button onClick={stopCapture} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 text-white font-semibold">
+            <button onClick={stopCapture} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--ink)] text-[var(--paper)] font-semibold">
               <Square className="w-4 h-4 text-rose-400" /> Stop Recording
             </button>
           )}
@@ -406,7 +406,7 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
         {errorMsg && <p className="text-rose-500 font-medium">{errorMsg}</p>}
         {recordedUrl && (
           <div className="space-y-3">
-            {isScreen ? <video controls src={recordedUrl} className="max-h-72 rounded-xl border" /> : <audio controls src={recordedUrl} />}
+            {isScreen ? <video controls src={recordedUrl} className="max-h-72 rounded-xl border border-[var(--edge)]" /> : <audio controls src={recordedUrl} />}
             <button onClick={() => recordedBlob && triggerDownload(recordedBlob, isScreen ? 'screen.webm' : 'voice.webm')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">
               <Download className="w-4 h-4" /> Download Recording
             </button>
@@ -437,11 +437,11 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
     return (
       <div className="space-y-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <input type="number" value={shiftMs} onChange={(e) => setShiftMs(Number(e.target.value))} className="w-28 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-1.5" />
+          <input type="number" value={shiftMs} onChange={(e) => setShiftMs(Number(e.target.value))} className="w-28 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-1.5" />
           <button onClick={shiftAll} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">Shift Timestamps (ms)</button>
-          <button onClick={toVtt} className="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700">SRT → VTT</button>
+          <button onClick={toVtt} className="px-3.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">SRT → VTT</button>
         </div>
-        <textarea rows={9} value={srtText} onChange={(e) => setSrtText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={9} value={srtText} onChange={(e) => setSrtText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
       </div>
     );
   }
@@ -459,7 +459,7 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
 
   return (
     <div className="space-y-4 text-xs">
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-2xl p-6 cursor-pointer hover:border-indigo-500 transition">
+      <label className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--edge-strong)] rounded-2xl p-6 cursor-pointer hover:border-indigo-500 transition bg-[var(--paper-2)]">
         <Video className="w-6 h-6 text-purple-400 mb-1.5" />
         <span className="text-sm font-medium">
           {mode === 'audio-merge'
@@ -500,9 +500,9 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
           <label className="flex items-center gap-2">
             <span>Quality (CRF {crf}):</span>
             <input type="range" min={18} max={38} value={crf} onChange={(e) => setCrf(Number(e.target.value))} className="accent-indigo-500" />
-            <span className="text-zinc-500">{crf <= 23 ? 'High' : crf <= 30 ? 'Balanced' : 'Smaller'}</span>
+            <span className="text-[var(--ink-3)]">{crf <= 23 ? 'High' : crf <= 30 ? 'Balanced' : 'Smaller'}</span>
           </label>
-          <span className="text-zinc-500">Audio track is preserved (AAC 128k).</span>
+          <span className="text-[var(--ink-3)]">Audio track is preserved (AAC 128k).</span>
         </div>
       )}
 
@@ -541,8 +541,8 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
 
       {(mode === 'video-trim' || mode === 'audio-trim') && (
         <div className="flex items-center gap-3">
-          <label>Start (s): <input type="number" min={0} value={trimStart} onChange={(e) => setTrimStart(Number(e.target.value))} className="w-20 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1" /></label>
-          <label>End (s): <input type="number" min={0} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.target.value))} className="w-20 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1" /></label>
+          <label>Start (s): <input type="number" min={0} value={trimStart} onChange={(e) => setTrimStart(Number(e.target.value))} className="w-20 rounded border border-[var(--edge)] bg-[var(--surface)] px-2 py-1" /></label>
+          <label>End (s): <input type="number" min={0} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.target.value))} className="w-20 rounded border border-[var(--edge)] bg-[var(--surface)] px-2 py-1" /></label>
         </div>
       )}
 
@@ -572,14 +572,14 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
         </button>
 
         {busy && !isWavAudioMode && (
-          <button onClick={cancelJob} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 font-medium">
+          <button onClick={cancelJob} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-medium">
             <X className="w-3.5 h-3.5" /> Cancel
           </button>
         )}
       </div>
 
       {busy && progress > 0 && (
-        <div className="w-full max-w-md h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+        <div className="w-full max-w-md h-2 rounded-full bg-[var(--edge)] overflow-hidden">
           <div className="h-full bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
         </div>
       )}
@@ -588,8 +588,8 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
       {errorMsg && <p className="text-rose-500 font-medium">{errorMsg}</p>}
 
       {result && (
-        <div className="space-y-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-600 dark:text-zinc-300">
+        <div className="space-y-3 rounded-2xl border border-[var(--edge)] bg-[var(--surface)] p-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--ink-2)]">
             {sizeSummary && (
               <span>
                 Size: <strong>{formatBytes(sizeSummary.inputBytes)}</strong> → <strong>{formatBytes(sizeSummary.outputBytes)}</strong>{' '}
@@ -610,9 +610,9 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
             </div>
           )}
 
-          {result.kind === 'video' && <video controls src={result.url} className="max-h-72 rounded-xl border border-zinc-200 dark:border-zinc-800" />}
+          {result.kind === 'video' && <video controls src={result.url} className="max-h-72 rounded-xl border border-[var(--edge)]" />}
           {result.kind === 'audio' && <audio controls src={result.url} className="w-full max-w-md" />}
-          {result.kind === 'image' && <img src={result.url} alt="Processed" className="max-h-72 rounded-xl border border-zinc-200 dark:border-zinc-800" />}
+          {result.kind === 'image' && <img src={result.url} alt="Processed" className="max-h-72 rounded-xl border border-[var(--edge)]" />}
 
           <button
             onClick={() => triggerDownload(result.blob, result.filename)}

@@ -30,22 +30,22 @@ export default function QrGeneratorTool() {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
       <div className="space-y-4 text-xs">
         <label className="block">
-          <span className="text-zinc-500 block mb-1">URL, Text, or Wi-Fi String</span>
+          <span className="text-[var(--ink-3)] block mb-1">URL, Text, or Wi-Fi String</span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
-            className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-2.5 text-sm outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-2.5 text-sm outline-none focus:border-indigo-500"
           />
         </label>
 
         <div className="flex gap-4">
           <label className="flex items-center gap-2">
-            <span className="text-zinc-500">Foreground</span>
+            <span className="text-[var(--ink-3)]">Foreground</span>
             <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} className="h-8 w-10 rounded cursor-pointer" />
           </label>
           <label className="flex items-center gap-2">
-            <span className="text-zinc-500">Background</span>
+            <span className="text-[var(--ink-3)]">Background</span>
             <input type="color" value={bg} onChange={(e) => setBg(e.target.value)} className="h-8 w-10 rounded cursor-pointer" />
           </label>
         </div>
@@ -60,14 +60,14 @@ export default function QrGeneratorTool() {
           </a>
           <button
             onClick={() => triggerDownload(new Blob([svgStr], { type: 'image/svg+xml' }), 'qrcode.svg')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-xs font-medium"
           >
             <Download className="w-3.5 h-3.5" /> SVG
           </button>
         </div>
       </div>
 
-      <div className="flex justify-center p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40">
+      <div className="flex justify-center p-6 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
         {pngUrl && <img src={pngUrl} alt="QR Code" className="w-56 h-56 rounded-xl shadow-sm" />}
       </div>
     </div>

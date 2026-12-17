@@ -14,11 +14,18 @@ import {
 } from '../lib/fileTrayStore';
 import { registerOutputSink } from '../lib/publishOutput';
 
+export interface LatestTrayOutput {
+  id: string;
+  toolId: string;
+  file: File;
+}
+
 interface FileTrayContextValue {
   items: TrayItem[];
   settings: TraySettings;
   isOpen: boolean;
   lastAddedId: string | null;
+  latestOutput: LatestTrayOutput | null;
   setIsOpen: (open: boolean) => void;
   addFile: (file: File | Blob, name?: string, sourceToolId?: string) => Promise<TrayItem | null>;
   removeItem: (id: string) => Promise<void>;
@@ -34,6 +41,7 @@ export function FileTrayProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<TraySettings>(loadTraySettings);
   const [isOpen, setIsOpen] = useState(false);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
+  const [latestOutput, setLatestOutput] = useState<LatestTrayOutput | null>(null);
 
   useEffect(() => {
     if (!settings.keepFiles) return;
@@ -66,6 +74,17 @@ export function FileTrayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return registerOutputSink((blob, filename, sourceToolId) => {
       void addFile(blob, filename, sourceToolId);
+      if (sourceToolId) {
+        const file =
+          blob instanceof File
+            ? blob
+            : new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+        setLatestOutput({
+          id: `${sourceToolId}-${filename}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          toolId: sourceToolId,
+          file,
+        });
+      }
     });
   }, [addFile]);
 
@@ -76,6 +95,7 @@ export function FileTrayProvider({ children }: { children: ReactNode }) {
 
   const clearTray = useCallback(async () => {
     setItems([]);
+    setLatestOutput(null);
     await idbClearTray();
   }, []);
 
@@ -97,6 +117,7 @@ export function FileTrayProvider({ children }: { children: ReactNode }) {
         settings,
         isOpen,
         lastAddedId,
+        latestOutput,
         setIsOpen,
         addFile,
         removeItem,
@@ -118,6 +139,7 @@ export function useFileTray(): FileTrayContextValue {
       settings: { keepFiles: true, maxTotalMb: 50 },
       isOpen: false,
       lastAddedId: null,
+      latestOutput: null,
       setIsOpen: () => {},
       addFile: async () => null,
       removeItem: async () => {},

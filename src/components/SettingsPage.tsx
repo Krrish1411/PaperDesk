@@ -347,15 +347,15 @@ export function SettingsPage({
           <MyDetailsCard />
         </div>
 
-        {/* Offline engines */}
+        {/* Offline engines & RAM telemetry */}
         <div
           style={getAssembleStyle('settings-offline', 175, 220)}
           className={`${getAssembleClass('settings-offline')} card-paper p-5 space-y-3`}
         >
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-tight">Offline engines</h2>
+            <h2 className="text-sm font-bold uppercase tracking-tight">Offline Engines &amp; RAM Telemetry</h2>
             <p className="text-xs opacity-65 mt-0.5">
-              Core app tools are precached automatically. Download heavy OCR and Video engines once to use them completely offline.
+              Monitor browser quota, IndexedDB tray usage, and live JS heap, unload heavy WASM workers to free 8 GB RAM headroom, or cache OCR and Video engines for full offline mode.
             </p>
           </div>
           <OfflineEnginesCard />

@@ -46,7 +46,8 @@ import { ToolCard } from './components/ToolCard';
 import { ToolGuideSection } from './components/ToolGuideSection';
 import { ToolRouter } from './components/ToolRouter';
 import { LandingPage } from './components/LandingPage';
-import { WorkflowsPage } from './components/WorkflowsPage';
+import { decodeWorkflowShareHash, WorkflowsPage } from './components/WorkflowsPage';
+import { InlineNextStepBar } from './components/InlineNextStepBar';
 import { SettingsPage } from './components/SettingsPage';
 import { PrivacyPage } from './components/PrivacyPage';
 import { PageView, Sidebar } from './components/Sidebar';
@@ -58,7 +59,8 @@ import { CollectionPicker } from './components/CollectionPicker';
 import { useToolCollections } from './hooks/useToolCollections';
 import { notifyToast } from './context/ToastContext';
 import { useFileTray } from './context/FileTrayContext';
-import { getSendToSuggestionsForOutput } from './lib/toolContracts';
+import { detectFileDataKind, getToolContract } from './lib/toolContracts';
+import { popSharedInboxFile } from './lib/shareInbox';
 import { scoreSearchAlias } from './lib/searchAliases';
 import {
   bumpMotionEpoch,
@@ -157,7 +159,7 @@ export default function App() {
   const [openTabs, setOpenTabs] = useState<ToolDefinition[]>([]);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [pastedText, setPastedText] = useState<string | null>(null);
-  const [latestOutput, setLatestOutput] = useState<{ toolId: string; file: File } | null>(null);
+  const [sharedWorkflow, setSharedWorkflow] = useState<WorkflowDef | null>(null);
   const [workflowRun, setWorkflowRun] = useState<WorkflowRunState | null>(null);
   const { addFile: addToTray } = useFileTray();
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -200,6 +202,14 @@ export default function App() {
           setPage(pv);
           return;
         }
+      } else if (h.startsWith('#workflow=')) {
+        const decoded = decodeWorkflowShareHash(h);
+        if (decoded) {
+          setSharedWorkflow(decoded);
+        }
+        setActiveTool(null);
+        setPage('workflows');
+        return;
       }
       if (!h) {
         const initSlug =
@@ -226,6 +236,27 @@ export default function App() {
   useEffect(() => {
     const t = setTimeout(() => markStartupDone(), 1600);
     return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.search.includes('shared=1')) return;
+    let cancelled = false;
+    void popSharedInboxFile().then((sharedFile) => {
+      try {
+        const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+        window.history.replaceState(null, '', cleanUrl);
+      } catch {
+        // ignore history errors
+      }
+      if (!cancelled && sharedFile) {
+        handleSmartDropRoute(sharedFile);
+        notifyToast(`Received shared file: ${sharedFile.name}`, { tone: 'success' });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openTool = useCallback(
@@ -318,7 +349,6 @@ export default function App() {
     return registerOutputSink((blob, filename, sourceToolId) => {
       if (!sourceToolId) return;
       const outFile = blob instanceof File ? blob : new File([blob], filename, { type: blob.type || 'application/octet-stream' });
-      setLatestOutput({ toolId: sourceToolId, file: outFile });
       setWorkflowRun((prev) => {
         if (!prev) return null;
         const activeStep = prev.workflow.steps[prev.stepIndex];
@@ -359,10 +389,27 @@ export default function App() {
       if (tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement)?.isContentEditable) {
         return;
       }
-      const pastedFile = e.clipboardData?.files?.[0];
+      const itemFile = Array.from(e.clipboardData?.items ?? [])
+        .filter((i) => i.kind === 'file')
+        .map((i) => i.getAsFile())
+        .find((f): f is File => Boolean(f));
+      const pastedFile = e.clipboardData?.files?.[0] ?? itemFile;
       if (pastedFile) {
         e.preventDefault();
-        handleSmartDropRoute(pastedFile);
+        const pastedKind = detectFileDataKind(pastedFile);
+        const activeAccepts = activeTool
+          ? getToolContract(activeTool).accepts
+          : [];
+        if (
+          activeTool &&
+          !activeAccepts.includes('none') &&
+          (activeAccepts.includes(pastedKind) || activeAccepts.includes('any-file'))
+        ) {
+          openTool(activeTool, pastedFile);
+        } else {
+          handleSmartDropRoute(pastedFile);
+        }
+        notifyToast(`Pasted ${pastedFile.name || 'clipboard file'} from clipboard`, { tone: 'success' });
         return;
       }
       const text = e.clipboardData?.getData('text')?.trim();
@@ -726,32 +773,11 @@ export default function App() {
                     <ToolRouter tool={activeTool} droppedFile={droppedFile} pastedText={pastedText} initialPresetId={activePresetId} onBack={exitActiveTool} />
                   </div>
 
-                  {(() => {
-                    const currentOutput =
-                      latestOutput && latestOutput.toolId === activeTool.id ? latestOutput.file : null;
-                    const suggestions = getSendToSuggestionsForOutput(activeTool, currentOutput, liveTools, 3);
-                    if (!currentOutput || suggestions.length === 0) return null;
-                    return (
-                      <div className="space-y-2 pt-1 pb-12">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider opacity-55 mr-1">
-                            Send {currentOutput.name} to:
-                          </span>
-                          {suggestions.map((rt) => (
-                            <button
-                              key={rt.id}
-                              type="button"
-                              onClick={() => openTool(rt, currentOutput)}
-                              className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1.5 min-h-[36px]"
-                            >
-                              <DynamicIcon name={rt.icon} className="w-3.5 h-3.5 opacity-75" />
-                              <span>{rt.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  <InlineNextStepBar
+                    activeTool={activeTool}
+                    toolsPool={liveTools}
+                    onOpenTool={(rt, outputFile) => openTool(rt, outputFile)}
+                  />
 
                   <ToolGuideSection tool={activeTool} />
                 </div>
@@ -793,6 +819,13 @@ export default function App() {
           ) : page === 'workflows' ? (
             <div key={settings.motionMode === 'every-page' ? `page-workflows-${navEpoch}` : 'page-workflows'} className="animate-page-in">
               <WorkflowsPage
+                sharedWorkflow={sharedWorkflow}
+                onClearSharedWorkflow={() => {
+                  setSharedWorkflow(null);
+                  if (window.location.hash.startsWith('#workflow=')) {
+                    window.history.replaceState(null, '', '#page=workflows');
+                  }
+                }}
                 onOpenTool={(t) => openTool(t)}
                 onStartWorkflow={(wf: WorkflowDef, file: File | null) => {
                   const runState = startWorkflowRun(wf, file);

@@ -71,14 +71,14 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
           className={`text-left p-3.5 rounded-xl border transition ${
             engine === 'vector'
               ? 'border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/40'
-              : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+              : 'border-[var(--edge)] hover:border-[var(--edge-strong)] bg-[var(--surface)]'
           }`}
         >
           <div className="flex items-center gap-2 font-medium text-sm mb-1">
-            <TableProperties className={`w-4 h-4 ${engine === 'vector' ? 'text-indigo-400' : 'text-zinc-400'}`} />
+            <TableProperties className={`w-4 h-4 ${engine === 'vector' ? 'text-indigo-400' : 'text-[var(--ink-3)]'}`} />
             Engine A: Vector Table PDF
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[var(--ink-3)]">
             Searchable selectable text, automatic column wrapping, multi-page headers (`jsPDF AutoTable`).
           </p>
         </button>
@@ -88,23 +88,23 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
           className={`text-left p-3.5 rounded-xl border transition ${
             engine === 'visual'
               ? 'border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/40'
-              : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+              : 'border-[var(--edge)] hover:border-[var(--edge-strong)] bg-[var(--surface)]'
           }`}
         >
           <div className="flex items-center gap-2 font-medium text-sm mb-1">
-            <LayoutGrid className={`w-4 h-4 ${engine === 'visual' ? 'text-indigo-400' : 'text-zinc-400'}`} />
+            <LayoutGrid className={`w-4 h-4 ${engine === 'visual' ? 'text-indigo-400' : 'text-[var(--ink-3)]'}`} />
             Engine B: Visual Grid Sheet
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[var(--ink-3)]">
             Preserves classic Excel grid appearance with A/B/C column headers and row numbers.
           </p>
         </button>
       </div>
 
       {/* Layout Options */}
-      <div className="flex flex-wrap items-center gap-4 text-xs bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
+      <div className="flex flex-wrap items-center gap-4 text-xs bg-[var(--paper-2)] border border-[var(--edge)] rounded-xl p-3">
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500">Orientation:</span>
+          <span className="text-[var(--ink-3)]">Orientation:</span>
           <CustomSelect
             size="sm"
             value={orientation}
@@ -118,7 +118,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500">Paper:</span>
+          <span className="text-[var(--ink-3)]">Paper:</span>
           <CustomSelect
             size="sm"
             value={pageSize}
@@ -132,7 +132,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500">Style:</span>
+          <span className="text-[var(--ink-3)]">Style:</span>
           <CustomSelect
             size="sm"
             value={theme}
@@ -161,7 +161,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
 
       {/* Dropzone */}
       <label
-        className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-8 cursor-pointer transition bg-zinc-50/50 dark:bg-zinc-900/20"
+        className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--edge-strong)] hover:border-indigo-500 rounded-2xl p-8 cursor-pointer transition bg-[var(--paper-2)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -173,7 +173,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
         <p className="text-sm font-medium">
           {fileName || 'Drop an Excel (.xlsx / .xls) or CSV file here'}
         </p>
-        <p className="text-xs text-zinc-500 mt-1">All sheets converted locally in browser RAM</p>
+        <p className="text-xs text-[var(--ink-3)] mt-1">All sheets converted locally in browser RAM</p>
         <input
           type="file"
           accept=".xlsx,.xls,.csv"
@@ -196,7 +196,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
                   className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
                     idx === activeSheet
                       ? 'bg-indigo-600 text-white'
-                      : 'border border-zinc-200 dark:border-zinc-800 text-zinc-500'
+                      : 'border border-[var(--edge)] text-[var(--ink-3)]'
                   }`}
                 >
                   {s.name} ({s.rows.length} rows)
@@ -220,7 +220,7 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
           </div>
 
           {previewSheet && (
-            <div className="max-h-72 overflow-auto border border-zinc-200 dark:border-zinc-800 rounded-xl">
+            <div className="max-h-72 overflow-auto border border-[var(--edge)] rounded-xl">
               <table className="w-full text-xs border-collapse">
                 <tbody>
                   {previewSheet.rows.slice(0, 60).map((row, rIdx) => (
@@ -229,13 +229,13 @@ export default function ExcelToPdfTool({ initialFile }: { initialFile?: File | n
                       className={
                         rIdx === 0
                           ? 'bg-indigo-500/10 font-semibold'
-                          : 'border-t border-zinc-200 dark:border-zinc-800/80'
+                          : 'border-t border-[var(--edge)]'
                       }
                     >
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
-                          className="px-2.5 py-1.5 border-r border-zinc-200 dark:border-zinc-800/70 max-w-[200px] truncate"
+                          className="px-2.5 py-1.5 border-r border-[var(--edge)] max-w-[200px] truncate"
                         >
                           {cell}
                         </td>

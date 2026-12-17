@@ -543,9 +543,9 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
         </div>
 
         {/* CENTER COLUMN: Live Paper Preview */}
-        <div className="rounded-2xl border border-[var(--edge)] bg-zinc-900/90 dark:bg-zinc-950 p-4 sm:p-6 flex justify-center overflow-auto">
+        <div className="rounded-2xl border border-[var(--edge)] bg-[#141311] p-4 sm:p-6 flex justify-center overflow-auto">
           <div
-            className="relative w-full max-w-[680px] bg-white text-zinc-900 rounded-md shadow-2xl p-8 sm:p-10 space-y-6"
+            className="relative w-full max-w-[680px] bg-white text-[#18181b] rounded-md shadow-2xl p-8 sm:p-10 space-y-6"
             style={{
               minHeight: state.paper === 'a4' ? '820px' : '780px',
               borderTop: state.template === 'modern' ? `10px solid ${state.accent}` : undefined,
@@ -558,7 +558,7 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
             )}
 
             {/* Header */}
-            <div className="flex justify-between items-start gap-4 pb-5 border-b-2 border-zinc-900">
+            <div className="flex justify-between items-start gap-4 pb-5 border-b-2 border-[#18181b]">
               <div className="flex items-center gap-3">
                 {state.logoDataUrl && (
                   <img src={state.logoDataUrl} alt="Logo" className="w-12 h-12 object-contain rounded" />
@@ -567,22 +567,22 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
               </div>
               <div className="text-right text-xs leading-relaxed">
                 <div className="font-bold text-sm">{state.fromName}</div>
-                <div className="text-zinc-600 whitespace-pre-line">{state.fromAddress}</div>
+                <div className="text-[#52525b] whitespace-pre-line">{state.fromAddress}</div>
               </div>
             </div>
 
             {/* Parties & Dates */}
             <div className="flex flex-wrap justify-between gap-4 text-xs">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Bill To</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#71717a] mb-1">Bill To</div>
                 <div className="font-bold text-sm">{state.toName}</div>
-                <div className="text-zinc-600 whitespace-pre-line">{state.toAddress}</div>
+                <div className="text-[#52525b] whitespace-pre-line">{state.toAddress}</div>
               </div>
               <div className="text-right space-y-1 font-mono text-[11px]">
-                <div><span className="text-zinc-500">{docTitle} NO. </span><span className="font-bold">{state.docNo}</span></div>
-                <div><span className="text-zinc-500">DATE </span><span className="font-semibold">{state.date}</span></div>
-                <div><span className="text-zinc-500">DUE DATE </span><span className="font-semibold">{state.dueDate}</span></div>
-                {state.poNumber && <div><span className="text-zinc-500">PO / REF </span><span className="font-semibold">{state.poNumber}</span></div>}
+                <div><span className="text-[#71717a]">{docTitle} NO. </span><span className="font-bold">{state.docNo}</span></div>
+                <div><span className="text-[#71717a]">DATE </span><span className="font-semibold">{state.date}</span></div>
+                <div><span className="text-[#71717a]">DUE DATE </span><span className="font-semibold">{state.dueDate}</span></div>
+                {state.poNumber && <div><span className="text-[#71717a]">PO / REF </span><span className="font-semibold">{state.poNumber}</span></div>}
               </div>
             </div>
 
@@ -592,8 +592,8 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
                 <tr
                   className={
                     state.template === 'classic'
-                      ? 'bg-zinc-950 text-white'
-                      : 'bg-zinc-100 text-zinc-900 border-y border-zinc-300'
+                      ? 'bg-[#09090b] text-white'
+                      : 'bg-[#f4f4f5] text-[#18181b] border-y border-[#d4d4d8]'
                   }
                 >
                   <th className="text-left py-2 px-3 font-bold uppercase tracking-wider text-[10px]">Description</th>
@@ -604,7 +604,7 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
               </thead>
               <tbody>
                 {state.items.map((it) => (
-                  <tr key={it.id} className="border-b border-zinc-200">
+                  <tr key={it.id} className="border-b border-[#e4e4e7]">
                     <td className="py-2.5 px-3 font-medium">{it.description || '—'}</td>
                     <td className="py-2.5 px-3 text-right font-mono">{it.qty}</td>
                     <td className="py-2.5 px-3 text-right font-mono">{fmt(Number(it.price) || 0)}</td>
@@ -620,7 +620,7 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
             <div className="flex justify-end">
               <div className="w-64 space-y-1.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-zinc-600">Subtotal</span>
+                  <span className="text-[#52525b]">Subtotal</span>
                   <span className="font-mono">{fmt(subtotal)}</span>
                 </div>
                 {state.discountRate > 0 && (
@@ -630,11 +630,11 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-zinc-600">Tax ({state.taxRate}%)</span>
+                  <span className="text-[#52525b]">Tax ({state.taxRate}%)</span>
                   <span className="font-mono">{fmt(taxAmt)}</span>
                 </div>
                 <div
-                  className="flex justify-between items-center px-3 py-2 font-extrabold text-sm border-2 border-zinc-900"
+                  className="flex justify-between items-center px-3 py-2 font-extrabold text-sm border-2 border-[#18181b]"
                   style={{ backgroundColor: state.template === 'minimal' ? '#f4f4f5' : state.accent }}
                 >
                   <span>Total</span>
@@ -644,22 +644,22 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
             </div>
 
             {/* Footer Notes */}
-            <div className="pt-4 space-y-3 text-xs text-zinc-700">
+            <div className="pt-4 space-y-3 text-xs text-[#3f3f46]">
               {state.paymentDetails.trim() && (
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Payment Details</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#71717a]">Payment Details</div>
                   <div className="whitespace-pre-line">{state.paymentDetails}</div>
                 </div>
               )}
               {state.notes.trim() && (
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Notes</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#71717a]">Notes</div>
                   <div className="whitespace-pre-line">{state.notes}</div>
                 </div>
               )}
               {state.terms.trim() && (
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Terms</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#71717a]">Terms</div>
                   <div className="whitespace-pre-line">{state.terms}</div>
                 </div>
               )}
@@ -680,7 +680,7 @@ export default function InvoiceStudioTool({ docType = 'invoice' }: { docType?: B
                 type="button"
                 onClick={() => setInspectorTab(id)}
                 className={`py-1.5 rounded-lg font-semibold transition ${
-                  inspectorTab === id ? 'bg-[var(--brand-accent)] text-white dark:text-zinc-950' : 'opacity-70 hover:opacity-100'
+                  inspectorTab === id ? 'bg-[var(--brand-accent)] text-white dark:text-[var(--paper)]' : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 {lbl}

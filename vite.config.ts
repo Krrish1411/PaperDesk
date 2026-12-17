@@ -90,6 +90,7 @@ export default defineConfig({
       injectRegister: null,
       manifest: false,
       workbox: {
+        importScripts: ['sw-share.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: [
           'ffmpeg/**',
@@ -165,6 +166,7 @@ export default defineConfig({
           'engine-jspdf': ['jspdf', 'jspdf-autotable'],
           'engine-ocr': ['tesseract.js'],
           'engine-docx': ['mammoth'],
+          'engine-pki': ['pkijs', 'asn1js'],
         },
       },
     },

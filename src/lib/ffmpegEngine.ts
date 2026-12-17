@@ -156,7 +156,10 @@ export async function getFFmpeg(): Promise<FFmpegInstance> {
       });
       ffmpegInstance = instance;
       return instance;
-    })();
+    })().catch((err) => {
+      loadPromise = null;
+      throw err;
+    });
   }
 
   return loadPromise;
@@ -194,14 +197,14 @@ export async function runFFmpegJob(opts: {
   opts.onStatus?.('Loading local ffmpeg.wasm engine...');
   const ffmpeg = await getFFmpeg();
 
+  const ext = opts.inputExt || opts.inputFile.name.split('.').pop()?.toLowerCase() || 'mp4';
+  const inputName = `input.${ext}`;
+  const inputBytes = new Uint8Array(await opts.inputFile.arrayBuffer());
+
   const handleProgress = ({ progress }: { progress: number }) => {
     opts.onProgress?.(Math.max(0, Math.min(1, progress || 0)));
   };
   ffmpeg.on('progress', handleProgress);
-
-  const ext = opts.inputExt || opts.inputFile.name.split('.').pop()?.toLowerCase() || 'mp4';
-  const inputName = `input.${ext}`;
-  const inputBytes = new Uint8Array(await opts.inputFile.arrayBuffer());
 
   opts.onStatus?.('Processing locally in your browser...');
   try {

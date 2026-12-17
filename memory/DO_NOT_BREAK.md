@@ -19,7 +19,7 @@
    - `pdf-compress` must preserve selectable text and return the original file when compression does not shrink it.
    - `pdf-flatten` must report `"No form fields found"` instead of emitting a blank flattened PDF.
    - `pdf-redact` must locate character-level boxes across split text runs and rasterize redacted regions so text cannot be extracted.
-   - `pdf-verify-sign` must stay labeled `Beta` and report `"Signature present, not verified"` (never a fake `"Signature Valid"` stamp).
+   - `pdf-verify-sign` (`src/lib/pdfCryptoVerify.ts`) must cryptographically verify `/ByteRange` digests and PKCS#7/CMS `SignedData` locally via Web Crypto without falsely claiming OS Root CA trust (`"Cryptographically Intact (Root CA Not Verified)"` unless matching `.pem`/`.cer` CA passes), and its optional visual signature stamp must stay labeled non-cryptographic.
 7. **Unicode `₹` PDFs, Excel Formula Preservation & Indian Defaults (`T1`, `T2`, `T3`, `T11`):**
    - `ensureUnicodePdfFont` (`src/lib/pdfUnicodeFont.ts`) must embed self-hosted `NotoSans-Regular.ttf` / `NotoSans-Bold.ttf` so `₹` renders properly in Invoice, Quote, Receipt, Credit Note, Packing Slip, Excel, and Doc PDFs.
    - `OfficeStudio` (`src/lib/excelPreserveEngine.ts`) must preserve existing formulas (`=B2*5`), numeric values, dates, and all workbook sheets on `.xlsx` save.
@@ -34,7 +34,7 @@
     - Sidebar keeps exactly 5 category groups (`PDF`, `Sheets & Docs`, `Images & Media`, `Business`, `More`); Home keeps dropzone + 5 common tasks; `ToolGuideSection` stays collapsed by default (`<details>`).
     - Touch devices (`(pointer: coarse)`) hide `"Also press Ctrl+V anywhere."` and enforce `44px` minimum touch targets.
     - `scripts/prerender-seo.mjs` must NEVER emit `window.location.replace`; `/tools/<slug>/index.html` must boot SPA directly with canonical URL, `<h1>`, and `../../assets/`.
-    - Workbox precache in `vite.config.ts` must keep heavy engines excluded (`~2.99 MB` first-visit precache, `maximumFileSizeToCacheInBytes: 3 MB`) and runtime-cached in `paperdesk-heavy-engines-v1`.
+    - Workbox precache in `vite.config.ts` must keep heavy engines excluded (`~3–4 MB` precache, `maximumFileSizeToCacheInBytes: 3 MB`) and runtime-cached in `paperdesk-heavy-engines-v1`.
 11. **Local Storage Migration & Backup Safety:**
     - `paperdesk_*` `localStorage` hooks must keep their `localbox_*` read fallbacks, and `backupManager.ts` must continue backing up/restoring `paperdesk_*` / `paperdesk-*` keys cleanly without touching non-PaperDesk data.
 12. **CustomSelect UI Consistency, Keyboard/Paste Handoff & File Modal Integrity:**
@@ -56,7 +56,13 @@
 17. **Master Fix Hardening, Deep-Link Assets & Zero-FOUC PWA Invariants (`tests/audit-fixes.test.ts`):**
     - `resolveRootAsset` (`src/lib/assetUrl.ts`) must resolve `ffmpeg/`, `tesseract/`, `fonts/`, `qpdf/`, and `sw.js` from app root even on prerendered `/tools/<slug>/` routes.
     - `ImageOcrZipTools` (`sanitizeZipEntryName`, 500-entry / 250 MB caps), `csvSafe.ts` (`neutralizeCsvRows` CWE-1236 guard), and strict local-only `Content-Security-Policy` + blocking `paperdesk_theme` inline script (zero hardcoded `class="dark"` on `<html>`) must remain intact in `index.html` and `scripts/prerender-seo.mjs`.
-    - `ffmpegEngine.ts` must detach per-job progress listeners and keep its 3-min idle auto-terminate timer; `public/manifest.webmanifest` must keep valid `192x192` and `512x512` PNG icons; `AppHeader`, `LockedPdfModal`, and `ShortcutsHelpModal` remain cleanly modularized from `App.tsx`.
+    - `ffmpegEngine.ts` must detach per-job progress listeners, clear rejected `loadPromise` on failure, and keep its 3-min idle auto-terminate timer; `public/manifest.webmanifest` must keep valid `192x192` and `512x512` PNG icons; `AppHeader`, `LockedPdfModal`, and `ShortcutsHelpModal` remain cleanly modularized from `App.tsx`.
+18. **In-Browser SQL Studio & Export Safety (`tests/sql-studio.test.ts`):**
+    - `csvSqlEngine.ts` (`runCsvSql`, `runMultiTableSql`) must support quoted RFC-4180 CSVs, multi-table `INNER`/`LEFT JOIN`, `WHERE` (`AND`/`OR`/parentheses/`IN`/`LIKE`/`IS NULL`), `GROUP BY` + `HAVING`, numeric `ORDER BY`, and `LIMIT`/`OFFSET`; `CsvStudioTool` CSV downloads must route through `neutralizeCsvRows` and `publishOutput`.
+19. **Custom Workflow Share Links & Inline Next Step Chaining:**
+    - `InlineNextStepBar.tsx` must only render when `latestOutput.toolId === activeTool.id` and suggest at most `3` contract-compatible tools; `WorkflowsPage.tsx` `#workflow=` share-link decoder must validate every tool ID against `ALL_TOOLS`.
+20. **8 GB RAM Telemetry, PWA Share Target & Clipboard File Paste (`tests/v2-upgrades.test.ts`):**
+    - `memoryTelemetry.ts` (`getJsHeapTelemetry`, `getStorageTelemetry`, `freeBrowserMemory`) must degrade safely in non-Chromium / Node environments without throwing; `public/sw-share.js` + `shareInbox.ts` (`?shared=1`) and global `Ctrl+V` file paste must preserve active-tool contract routing without external uploads.
 
 ---
 

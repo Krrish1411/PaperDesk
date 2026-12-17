@@ -98,7 +98,7 @@ export default function ExtractorFontTools({
     };
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent p-3 font-mono" />
+        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
         <div className="flex items-center justify-between">
           <span className="font-bold">Found {matches.length} unique match(es)</span>
           <button
@@ -110,7 +110,7 @@ export default function ExtractorFontTools({
             {copied ? 'Copied!' : 'Copy All'}
           </button>
         </div>
-        <textarea readOnly rows={6} value={matches.join('\n')} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent p-3 font-mono" />
+        <textarea readOnly rows={6} value={matches.join('\n')} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
       </div>
     );
   }
@@ -118,7 +118,7 @@ export default function ExtractorFontTools({
   if (mode === 'gif-frames') {
     return (
       <div className="space-y-4 text-xs">
-        <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-2xl p-6 cursor-pointer hover:border-[var(--brand-accent)] transition">
+        <label className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--edge-strong)] rounded-2xl p-6 cursor-pointer hover:border-[var(--brand-accent)] transition bg-[var(--paper-2)]">
           <Upload className="w-6 h-6 text-amber-500 mb-1" />
           <span className="font-semibold">Select an animated .gif to split into PNG frames</span>
           <input type="file" accept=".gif,image/gif" className="hidden" onChange={(e) => e.target.files?.[0] && void extractFrames(e.target.files[0])} />
@@ -164,7 +164,7 @@ export default function ExtractorFontTools({
             <input type="range" min={24} max={64} value={headSize} onChange={(e) => setHeadSize(Number(e.target.value))} className="mt-3 w-full accent-indigo-500" />
           </label>
         </div>
-        <div className="p-8 rounded-2xl border border-zinc-300 dark:border-zinc-700 space-y-3">
+        <div className="p-8 rounded-2xl border border-[var(--edge)] bg-[var(--surface)] space-y-3">
           <h2 style={{ fontFamily: headFont, fontSize: headSize, lineHeight: 1.05 }} className="font-bold tracking-tight">
             Editorial Design Meets Private Browser Craft
           </h2>
@@ -220,7 +220,7 @@ export default function ExtractorFontTools({
   return (
     <div className="space-y-3 max-w-lg text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_130px] gap-2">
-        <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+        <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" />
         <CustomSelect
           value={expCurrency}
           onChange={(v) => setExpCurrency(v as '₹' | '$' | '€' | '£')}
@@ -234,7 +234,7 @@ export default function ExtractorFontTools({
           ]}
         />
       </div>
-      <textarea rows={6} value={expLines} onChange={(e) => setExpLines(e.target.value)} placeholder="Item,Amount" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-transparent p-3 font-mono" />
+      <textarea rows={6} value={expLines} onChange={(e) => setExpLines(e.target.value)} placeholder="Item,Amount" className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
       <button type="button" onClick={exportExpense} className="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold">
         <Download className="w-4 h-4" /> Generate Expense PDF
       </button>

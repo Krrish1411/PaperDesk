@@ -13,20 +13,120 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function extractCoreTools() {
-  const catalogSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/data/toolsCatalog.ts'), 'utf-8');
-  const startIdx = catalogSrc.indexOf('export const TOOLS_CATALOG');
-  const body = startIdx >= 0 ? catalogSrc.slice(startIdx) : catalogSrc;
-  const tools = [];
-  const seen = new Set();
+const FLAGSHIP_FAQS = {
+  'gst-invoice': [
+    {
+      q: 'Does the GST Tax Invoice Builder upload my business or buyer GSTIN?',
+      a: 'No. Your invoice, GSTIN, HSN/SAC codes, and totals are generated completely locally in your browser with zero server uploads.',
+    },
+    {
+      q: 'How does CGST/SGST vs IGST calculation work?',
+      a: 'Comparing the seller state and Place of Supply automatically splits tax into CGST + SGST for intra-state supply or IGST for inter-state billing.',
+    },
+    {
+      q: 'Can I export the GST invoice directly to PDF?',
+      a: 'Yes, click Export PDF to download a crisp A4 GST Tax Invoice with Indian Rupee formatting and amount in words.',
+    },
+  ],
+  'form-photo-kb': [
+    {
+      q: 'Which Indian exam photo and signature presets are built in?',
+      a: 'Includes SSC, UPSC, Aadhaar/PAN, IBPS, GATE, and Passport presets with exact pixel dimensions and KB file-size caps.',
+    },
+    {
+      q: 'How does it hit an exact target KB size like 20 KB or 50 KB?',
+      a: 'Binary search over JPEG compression quality guarantees the exported file sits safely below your chosen KB limit.',
+    },
+    {
+      q: 'Can I stamp Name and Date of Photo (DOP) for SSC forms?',
+      a: 'Yes, toggle the Name + Date banner to imprint a crisp white strip at the bottom of your passport photograph.',
+    },
+  ],
+  'pdf-to-excel': [
+    {
+      q: 'Does PDF to Excel work on scanned bank statements?',
+      a: 'Yes. Select OCR Table mode to run local Tesseract optical character recognition with English, Hindi, and European language packs.',
+    },
+    {
+      q: 'Are formulas or data preserved across multiple PDF pages?',
+      a: 'You can keep each page on its own worksheet tab or combine all detected rows into one unified Excel (.xlsx) or CSV sheet.',
+    },
+    {
+      q: 'Is my financial PDF ever uploaded?',
+      a: 'No. Both PDF.js parsing and Tesseract OCR execute 100% inside local browser RAM.',
+    },
+  ],
+  'searchable-pdf': [
+    {
+      q: 'What does Searchable Scanned PDF create?',
+      a: 'It embeds an invisible OCR text layer aligned behind each scanned page image so Ctrl+F search and copy-paste work in any PDF viewer.',
+    },
+    {
+      q: 'Does it support Hindi and bilingual English + Hindi documents?',
+      a: 'Yes. Choose English, Hindi, or English + Hindi bundled local OCR models to recognize mixed-language documents.',
+    },
+    {
+      q: 'Can I send a scanned PDF straight from Document Scanner?',
+      a: 'Yes. After scanning pages in Document Scanner, click Send to Searchable Scanned PDF directly.',
+    },
+  ],
+  'doc-scanner': [
+    {
+      q: 'How do I straighten angled photos of documents or receipts?',
+      a: 'Upload or snap a photo, drag the 4 corner handles onto the page corners, and apply perspective warp + B&W scan enhancement.',
+    },
+    {
+      q: 'Can I combine multiple scanned pages into one PDF?',
+      a: 'Yes. Add as many pages as you want, reorder them, and export a single multi-page PDF locally.',
+    },
+    {
+      q: 'Do scanned ID cards or receipts touch any server?',
+      a: 'Never. Perspective warp, image filtering, and PDF assembly run offline inside your browser.',
+    },
+  ],
+  'pdf-verify-sign': [
+    {
+      q: 'What does the PDF Digital Signature Verifier inspect?',
+      a: 'It parses ByteRange and PKCS#7 / CMS SignedData dictionaries to verify SHA-256/SHA-512 integrity, CMS signature math, and X.509 certificate details.',
+    },
+    {
+      q: 'Can I check a PDF signature against my organization Root CA?',
+      a: 'Yes. Upload a local .pem or .cer Root/Intermediate CA certificate to validate the certificate chain completely offline.',
+    },
+    {
+      q: 'Why does it say Root CA Not Verified if no CA file is uploaded?',
+      a: 'Browsers do not expose OS trust stores to web pages, so PaperDesk honestly distinguishes cryptographic integrity from chain verification.',
+    },
+  ],
+};
 
+function extractToolsFromSource(src, tools, seen) {
   const blockRe = /\{\s*id:\s*'([^']+)'[\s\S]*?name:\s*'([^']+)'[\s\S]*?category:\s*'([^']+)'[\s\S]*?description:\s*'([^']+)'/g;
   let m;
-  while ((m = blockRe.exec(body)) !== null) {
+  while ((m = blockRe.exec(src)) !== null) {
     const [, id, name, category, description] = m;
     if (seen.has(id)) continue;
     seen.add(id);
     tools.push({ id, name, category, description });
+  }
+}
+
+function extractAllTools() {
+  const tools = [];
+  const seen = new Set();
+
+  const catalogSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/data/toolsCatalog.ts'), 'utf-8');
+  const startIdx = catalogSrc.indexOf('export const TOOLS_CATALOG');
+  const body = startIdx >= 0 ? catalogSrc.slice(startIdx) : catalogSrc;
+  extractToolsFromSource(body, tools, seen);
+
+  const batchDir = path.resolve(process.cwd(), 'src/tools/batches');
+  if (fs.existsSync(batchDir)) {
+    const batchFiles = fs.readdirSync(batchDir).filter((f) => f.endsWith('.ts')).sort();
+    for (const file of batchFiles) {
+      const batchSrc = fs.readFileSync(path.join(batchDir, file), 'utf-8');
+      extractToolsFromSource(batchSrc, tools, seen);
+    }
   }
   return tools;
 }
@@ -49,27 +149,44 @@ function extractBuiltHeadAssets(distHtml) {
 function buildToolPageHtml({ id, name, category, description }, headAssetsHtml) {
   const url = `${SITE_URL}/tools/${id}/`;
   const title = `${name} — Free Zero-Upload Tool | ${SITE_NAME}`;
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      name: `${name} — ${SITE_NAME}`,
+      url,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any (modern web browser)',
+      description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: category, item: `${SITE_URL}/#${category}` },
+        { '@type': 'ListItem', position: 3, name, item: url },
+      ],
+    },
+  ];
+
+  const faqs = FLAGSHIP_FAQS[id];
+  if (faqs && faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    });
+  }
+
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebApplication',
-        name: `${name} — ${SITE_NAME}`,
-        url,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Any (modern web browser)',
-        description,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: category, item: `${SITE_URL}/#${category}` },
-          { '@type': 'ListItem', position: 3, name, item: url },
-        ],
-      },
-    ],
+    '@graph': graph,
   };
 
   return `<!doctype html>
@@ -131,7 +248,7 @@ function main() {
   }
   const distHtml = fs.readFileSync(distIndexPath, 'utf-8');
   const headAssetsHtml = extractBuiltHeadAssets(distHtml);
-  const tools = extractCoreTools();
+  const tools = extractAllTools();
   const toolsDir = path.join(DIST_DIR, 'tools');
   for (const tool of tools) {
     const outDir = path.join(toolsDir, tool.id);

@@ -261,7 +261,7 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       <div className="space-y-4 text-xs">
         <input type="file" multiple onChange={(e) => scanFiles(e.target.files)} />
         {dups.length === 0 ? (
-          <div className="text-zinc-500">Select 2+ files to scan for identical SHA-256 byte duplicates.</div>
+          <div className="text-[var(--ink-3)]">Select 2+ files to scan for identical SHA-256 byte duplicates.</div>
         ) : (
           dups.map((g) => (
             <div key={g.hash} className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/5 space-y-1">
@@ -348,7 +348,7 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       <div className="space-y-4 text-xs">
         <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && inspectAudio(e.target.files[0])} />
         {audioMeta && <div className="font-mono font-bold text-indigo-500 flex items-center gap-1.5"><Volume2 className="w-4 h-4" /> {audioMeta}</div>}
-        <canvas ref={waveCanvasRef} width={680} height={150} className="w-full h-36 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+        <canvas ref={waveCanvasRef} width={680} height={150} className="w-full h-36 rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)]" />
       </div>
     );
   }
@@ -363,12 +363,12 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     });
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={6} value={csvIn} onChange={(e) => setCsvIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={6} value={csvIn} onChange={(e) => setCsvIn(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {stats.map((s) => (
-            <div key={s.col} className="p-3 rounded-xl border border-zinc-300 dark:border-zinc-700">
+            <div key={s.col} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
               <div className="font-bold">{s.col}</div>
-              <div className="text-zinc-500 mt-1">Missing: <strong className={s.missing ? 'text-rose-500' : 'text-emerald-500'}>{s.missing}</strong> / {s.total} ({s.completeness}% full)</div>
+              <div className="text-[var(--ink-3)] mt-1">Missing: <strong className={s.missing ? 'text-rose-500' : 'text-emerald-500'}>{s.missing}</strong> / {s.total} ({s.completeness}% full)</div>
             </div>
           ))}
         </div>
@@ -401,8 +401,8 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
           <button onClick={convertDelim} className="btn-3d px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">Convert Delimiter</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={8} value={csvIn} onChange={(e) => setCsvIn(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
-          <textarea readOnly rows={8} value={textB} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
+          <textarea rows={8} value={csvIn} onChange={(e) => setCsvIn(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
+          <textarea readOnly rows={8} value={textB} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
         </div>
       </div>
     );
@@ -413,11 +413,11 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       <div className="space-y-3 text-xs">
         <div className="flex gap-2">
           <button onClick={() => setTextB(encodeBase32(textA))} className="btn-3d px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">Encode Base32</button>
-          <button onClick={() => setTextB(decodeBase32(textA))} className="btn-3d px-3.5 py-1.5 rounded-xl bg-white dark:bg-zinc-900 font-bold">Decode Base32</button>
+          <button onClick={() => setTextB(decodeBase32(textA))} className="btn-3d px-3.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--edge)] font-bold">Decode Base32</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={6} value={textA} onChange={(e) => setTextA(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
-          <textarea readOnly rows={6} value={textB} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
+          <textarea rows={6} value={textA} onChange={(e) => setTextA(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
+          <textarea readOnly rows={6} value={textB} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
         </div>
       </div>
     );
@@ -427,8 +427,8 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     const fmt = gqlIn.replace(/\{/g, ' {\n  ').replace(/\}/g, '\n}\n').replace(/\s{3,}/g, '  ');
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <textarea rows={9} value={gqlIn} onChange={(e) => setGqlIn(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
-        <textarea readOnly rows={9} value={fmt} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
+        <textarea rows={9} value={gqlIn} onChange={(e) => setGqlIn(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
+        <textarea readOnly rows={9} value={fmt} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
       </div>
     );
   }
@@ -455,8 +455,8 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     return (
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={7} value={schemaIn} onChange={(e) => setSchemaIn(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
-          <textarea rows={7} value={jsonTest} onChange={(e) => setJsonTest(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
+          <textarea rows={7} value={schemaIn} onChange={(e) => setSchemaIn(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
+          <textarea rows={7} value={jsonTest} onChange={(e) => setJsonTest(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
         </div>
         <button onClick={validate} className="btn-3d px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Validate Against Schema</button>
         {schemaMsg && <div className="font-semibold text-sm">{schemaMsg}</div>}
@@ -469,12 +469,12 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs items-center">
         <div className="space-y-3">
-          <input value={btnLabel} onChange={(e) => setBtnLabel(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+          <input value={btnLabel} onChange={(e) => setBtnLabel(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
           <label className="inline-flex items-center gap-2"><input type="color" value={btnBg} onChange={(e) => setBtnBg(e.target.value)} /> Button Color</label>
-          <pre className="p-3 rounded-xl border font-mono overflow-auto">{css}</pre>
+          <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono overflow-auto">{css}</pre>
         </div>
-        <div className="flex justify-center p-8 rounded-2xl border border-zinc-200 dark:border-zinc-800">
-          <button className="btn-3d px-6 py-3 rounded-xl font-bold text-zinc-900" style={{ backgroundColor: btnBg }}>{btnLabel}</button>
+        <div className="flex justify-center p-8 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
+          <button className="btn-3d px-6 py-3 rounded-xl font-bold text-[#18181b]" style={{ backgroundColor: btnBg }}>{btnLabel}</button>
         </div>
       </div>
     );
@@ -496,9 +496,9 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     };
     return (
       <div className="space-y-3 max-w-md text-xs">
-        <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
-        <input value={cnClient} onChange={(e) => setCnClient(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
-        <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+        <input value={cnNum} onChange={(e) => setCnNum(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
+        <input value={cnClient} onChange={(e) => setCnClient(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
+        <input value={cnAmt} onChange={(e) => setCnAmt(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
         <button onClick={exportCn} className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"><Download className="w-4 h-4" /> Export Credit Note PDF</button>
       </div>
     );
@@ -518,7 +518,7 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <textarea rows={9} value={textA} onChange={(e) => setTextA(e.target.value)} className="w-full rounded-xl border p-3 font-mono bg-zinc-50 dark:bg-zinc-950" />
+      <textarea rows={9} value={textA} onChange={(e) => setTextA(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] p-3 font-mono bg-[var(--paper-2)]" />
       <button onClick={exportMdPdf} className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"><Download className="w-4 h-4" /> Export Markdown to PDF</button>
     </div>
   );

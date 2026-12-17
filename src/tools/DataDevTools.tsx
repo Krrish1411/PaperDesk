@@ -12,6 +12,15 @@ export type DataDevMode =
   | 'chmod'
   | 'base';
 
+export function decodeBase64Url(s: string): string {
+  const base64 = s.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = base64.length % 4;
+  const padded = pad ? base64 + '='.repeat(4 - pad) : base64;
+  const bin = atob(padded);
+  const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
 export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   const [textA, setTextA] = useState('');
   const [textB, setTextB] = useState('');
@@ -43,11 +52,24 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   const jwtDecoded = useMemo(() => {
     if (mode !== 'jwt') return null;
     try {
-      const [h, p] = jwtToken.split('.');
-      const dec = (s: string) => JSON.stringify(JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/'))), null, 2);
-      return { header: dec(h), payload: dec(p), error: '' };
+      const parts = jwtToken.trim().split('.');
+      if (parts.length < 2) return { header: '', payload: '', error: 'JWT must contain at least header and payload segments.' };
+      const headerObj = JSON.parse(decodeBase64Url(parts[0])) as Record<string, unknown>;
+      const payloadObj = JSON.parse(decodeBase64Url(parts[1])) as Record<string, unknown>;
+      const iat = typeof payloadObj.iat === 'number' ? new Date(payloadObj.iat * 1000).toLocaleString() : null;
+      const expMs = typeof payloadObj.exp === 'number' ? payloadObj.exp * 1000 : null;
+      const expStr = expMs !== null ? new Date(expMs).toLocaleString() : null;
+      const isExpired = expMs !== null ? expMs < Date.now() : null;
+      return {
+        header: JSON.stringify(headerObj, null, 2),
+        payload: JSON.stringify(payloadObj, null, 2),
+        iat,
+        expStr,
+        isExpired,
+        error: '',
+      };
     } catch {
-      return { header: '', payload: '', error: 'Invalid JWT format' };
+      return { header: '', payload: '', iat: null, expStr: null, isExpired: null, error: 'Invalid JWT format' };
     }
   }, [mode, jwtToken]);
 
@@ -55,35 +77,34 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   const inputCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono text-sm';
 
   if (mode === 'csv-json') {
-    const csvToJson = () => {
-      const lines = textA.trim().split('\n').map((l) => l.split(',').map((c) => c.trim()));
-      if (lines.length < 2) return;
-      const headers = lines[0];
-      const out = lines.slice(1).map((row) =>
-        Object.fromEntries(headers.map((h, i) => [h, row[i] ?? ''])),
-      );
-      setTextB(JSON.stringify(out, null, 2));
+    const csvToJson = async () => {
+      const Papa = (await import('papaparse')).default;
+      const parsed = Papa.parse<Record<string, unknown>>(textA.trim(), {
+        header: true,
+        skipEmptyLines: true,
+        dynamicTyping: true,
+      });
+      setTextB(JSON.stringify(parsed.data, null, 2));
     };
-    const jsonToCsv = () => {
+    const jsonToCsv = async () => {
       try {
         const arr = JSON.parse(textB) as Record<string, unknown>[];
         if (!Array.isArray(arr) || arr.length === 0) return;
-        const keys = Object.keys(arr[0]);
-        const rows = [keys.join(','), ...arr.map((o) => keys.map((k) => String(o[k] ?? '')).join(','))];
-        setTextA(rows.join('\n'));
+        const Papa = (await import('papaparse')).default;
+        setTextA(Papa.unparse(arr));
       } catch {
-        // ignore
+        // ignore invalid JSON input
       }
     };
     return (
       <div className="space-y-3 text-xs">
         <div className="flex gap-2">
-          <button onClick={csvToJson} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">CSV → JSON</button>
-          <button onClick={jsonToCsv} className="px-3.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-medium">JSON → CSV</button>
+          <button onClick={() => void csvToJson()} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">CSV → JSON</button>
+          <button onClick={() => void jsonToCsv()} className="px-3.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-medium">JSON → CSV</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={12} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="name,role&#10;Alice,Admin&#10;Bob,Editor" className={boxCls} />
-          <textarea rows={12} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder='[{"name":"Alice","role":"Admin"}]' className={boxCls} />
+          <textarea rows={12} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder='name,role&#10;"Alice, Jr.",Admin&#10;Bob,Editor' className={boxCls} />
+          <textarea rows={12} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder='[{"name":"Alice, Jr.","role":"Admin"}]' className={boxCls} />
         </div>
       </div>
     );
@@ -143,9 +164,38 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
         {jwtDecoded?.error ? (
           <div className="text-rose-400">{jwtDecoded.error}</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.header}</pre>
-            <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.payload}</pre>
+          <div className="space-y-3">
+            {(jwtDecoded?.iat || jwtDecoded?.expStr) && (
+              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
+                {jwtDecoded?.isExpired !== null && (
+                  <span
+                    className={`px-2 py-0.5 rounded font-bold ${
+                      jwtDecoded.isExpired
+                        ? 'bg-rose-500/15 text-rose-500'
+                        : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {jwtDecoded.isExpired ? 'Expired' : 'Valid'}
+                  </span>
+                )}
+                {jwtDecoded?.iat && (
+                  <span className="font-mono text-[11px]">
+                    <span className="opacity-65">Issued (iat): </span>
+                    {jwtDecoded.iat}
+                  </span>
+                )}
+                {jwtDecoded?.expStr && (
+                  <span className="font-mono text-[11px]">
+                    <span className="opacity-65">Expires (exp): </span>
+                    {jwtDecoded.expStr}
+                  </span>
+                )}
+              </div>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.header}</pre>
+              <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.payload}</pre>
+            </div>
           </div>
         )}
       </div>

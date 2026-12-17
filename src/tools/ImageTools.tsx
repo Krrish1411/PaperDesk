@@ -358,23 +358,23 @@ export default function ImageTools({
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <label>
-                      <span className="text-zinc-500 block mb-1">Width (px)</span>
+                      <span className="text-[var(--ink-3)] block mb-1">Width (px)</span>
                       <input
                         type="number"
                         min={1}
                         value={width}
                         onChange={(e) => handleWidthChange(Number(e.target.value))}
-                        className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                        className="w-full rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-1.5"
                       />
                     </label>
                     <label>
-                      <span className="text-zinc-500 block mb-1">Height (px)</span>
+                      <span className="text-[var(--ink-3)] block mb-1">Height (px)</span>
                       <input
                         type="number"
                         min={1}
                         value={height}
                         onChange={(e) => handleHeightChange(Number(e.target.value))}
-                        className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5"
+                        className="w-full rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-1.5"
                       />
                     </label>
                   </div>
@@ -387,7 +387,7 @@ export default function ImageTools({
               )}
 
               <div className="block">
-                <span className="text-zinc-500 block mb-1">Output Format</span>
+                <span className="text-[var(--ink-3)] block mb-1">Output Format</span>
                 <CustomSelect
                   value={format}
                   onChange={(v) => {
@@ -407,7 +407,7 @@ export default function ImageTools({
 
               {format !== 'image/png' && (
                 <label className="block">
-                  <span className="text-zinc-500">Quality ({quality}%)</span>
+                  <span className="text-[var(--ink-3)]">Quality ({quality}%)</span>
                   <input
                     type="range"
                     min={15}
@@ -469,7 +469,7 @@ export default function ImageTools({
               {previewUrl ? (
                 <img src={previewUrl} alt="Preview" className="max-h-[70vh] max-w-full rounded object-contain shadow-xl" />
               ) : (
-                <ImageDown className="w-8 h-8 text-zinc-400" />
+                <ImageDown className="w-8 h-8 text-[var(--ink-3)]" />
               )}
             </div>
           </div>

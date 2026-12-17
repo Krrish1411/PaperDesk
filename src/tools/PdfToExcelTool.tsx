@@ -87,23 +87,23 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
               className={`text-left p-3.5 rounded-xl border transition ${
                 active
                   ? 'border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/40'
-                  : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                  : 'border-[var(--edge)] hover:border-[var(--edge-strong)] bg-[var(--surface)]'
               }`}
             >
               <div className="flex items-center gap-2 font-medium text-sm mb-1">
-                <Icon className={`w-4 h-4 ${active ? 'text-indigo-400' : 'text-zinc-400'}`} />
+                <Icon className={`w-4 h-4 ${active ? 'text-indigo-400' : 'text-[var(--ink-3)]'}`} />
                 {item.title}
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.desc}</p>
+              <p className="text-xs text-[var(--ink-3)]">{item.desc}</p>
             </button>
           );
         })}
       </div>
 
       {/* Options + Dropzone */}
-      <div className="flex flex-wrap items-center gap-4 text-xs bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3">
+      <div className="flex flex-wrap items-center gap-4 text-xs bg-[var(--paper-2)] border border-[var(--edge)] rounded-xl p-3">
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500">OCR Language:</span>
+          <span className="text-[var(--ink-3)]">OCR Language:</span>
           <CustomSelect
             size="sm"
             value={ocrLang}
@@ -141,7 +141,7 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
       </div>
 
       <label
-        className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-8 cursor-pointer transition bg-zinc-50/50 dark:bg-zinc-900/20"
+        className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--edge-strong)] hover:border-indigo-500 rounded-2xl p-8 cursor-pointer transition bg-[var(--paper-2)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -156,7 +156,7 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
         <p className="text-sm font-medium">
           {file ? file.name : 'Drop a PDF file here or click to select'}
         </p>
-        <p className="text-xs text-zinc-500 mt-1">
+        <p className="text-xs text-[var(--ink-3)] mt-1">
           Runs 100% inside your browser — financial statements & scans never leave your device
         </p>
         <input
@@ -195,7 +195,7 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
               </button>
               <button
                 onClick={() => exportSheetsToDownload(pages, file.name, 'csv', true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-medium transition"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-sm font-medium transition"
               >
                 <Download className="w-4 h-4" />
                 Download CSV
@@ -220,8 +220,8 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
 
       {/* Live Preview Table */}
       {pages.length > 0 && currentPage && (
-        <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="border border-[var(--edge)] rounded-xl overflow-hidden bg-[var(--surface)]">
+          <div className="flex items-center justify-between px-3 py-2 bg-[var(--paper-2)] border-b border-[var(--edge)]">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {pages.map((p, idx) => (
                 <button
@@ -230,7 +230,7 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                     idx === activePageIdx
                       ? 'bg-indigo-600 text-white'
-                      : 'text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+                      : 'text-[var(--ink-3)] hover:bg-[var(--surface-2)]'
                   }`}
                 >
                   Page {p.pageNumber}{' '}
@@ -240,7 +240,7 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
                 </button>
               ))}
             </div>
-            <span className="text-xs text-zinc-500 shrink-0 ml-2">
+            <span className="text-xs text-[var(--ink-3)] shrink-0 ml-2">
               {currentPage.rows.length} rows detected
             </span>
           </div>
@@ -254,13 +254,13 @@ export default function PdfToExcelTool({ initialFile }: { initialFile?: File | n
                     className={
                       rIdx === 0
                         ? 'bg-indigo-500/10 font-semibold'
-                        : 'border-t border-zinc-200 dark:border-zinc-800/80'
+                        : 'border-t border-[var(--edge)]'
                     }
                   >
                     {row.map((cell, cIdx) => (
                       <td
                         key={cIdx}
-                        className="px-2.5 py-1.5 border-r border-zinc-200 dark:border-zinc-800/70 max-w-[240px] truncate"
+                        className="px-2.5 py-1.5 border-r border-[var(--edge)] max-w-[240px] truncate"
                       >
                         {cell}
                       </td>

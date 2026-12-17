@@ -47,6 +47,19 @@ export default function BusinessUtilityTools({ mode }: { mode: BusinessUtilMode 
   );
   const [copied, setCopied] = useState(false);
 
+  // Interactive CSP Builder
+  const [cspPreset, setCspPreset] = useState<'strict' | 'static-fonts' | 'wasm-pwa'>('strict');
+  const [cspDirectives, setCspDirectives] = useState<Record<string, { self: boolean; unsafeInline: boolean; wasm: boolean; data: boolean; blob: boolean; none: boolean; custom: string }>>({
+    'default-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+    'script-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+    'style-src': { self: true, unsafeInline: true, wasm: false, data: false, blob: false, none: false, custom: '' },
+    'img-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: true, none: false, custom: '' },
+    'font-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: false, none: false, custom: '' },
+    'connect-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: true, none: false, custom: '' },
+    'object-src': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+    'frame-ancestors': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+  });
+
   // Metronome / Tone
   const [bpm, setBpm] = useState(110);
   const [freq, setFreq] = useState(440);
@@ -252,14 +265,152 @@ export default function BusinessUtilityTools({ mode }: { mode: BusinessUtilMode 
   }
 
   if (mode === 'csp-gen') {
-    const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; object-src 'none';";
+    const applyCspPreset = (preset: 'strict' | 'static-fonts' | 'wasm-pwa') => {
+      setCspPreset(preset);
+      if (preset === 'strict') {
+        setCspDirectives({
+          'default-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'script-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'style-src': { self: true, unsafeInline: true, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'img-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: false, none: false, custom: '' },
+          'font-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: false, none: false, custom: '' },
+          'connect-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'object-src': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+          'frame-ancestors': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+        });
+      } else if (preset === 'static-fonts') {
+        setCspDirectives({
+          'default-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'script-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'style-src': { self: true, unsafeInline: true, wasm: false, data: false, blob: false, none: false, custom: 'https://fonts.googleapis.com' },
+          'img-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: true, none: false, custom: '' },
+          'font-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: false, none: false, custom: 'https://fonts.gstatic.com' },
+          'connect-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'object-src': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+          'frame-ancestors': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+        });
+      } else {
+        setCspDirectives({
+          'default-src': { self: true, unsafeInline: false, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'script-src': { self: true, unsafeInline: false, wasm: true, data: false, blob: true, none: false, custom: '' },
+          'style-src': { self: true, unsafeInline: true, wasm: false, data: false, blob: false, none: false, custom: '' },
+          'img-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: true, none: false, custom: '' },
+          'font-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: false, none: false, custom: '' },
+          'connect-src': { self: true, unsafeInline: false, wasm: false, data: true, blob: true, none: false, custom: '' },
+          'object-src': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+          'frame-ancestors': { self: false, unsafeInline: false, wasm: false, data: false, blob: false, none: true, custom: '' },
+        });
+      }
+    };
+
+    const policy = Object.entries(cspDirectives)
+      .map(([dir, cfg]) => {
+        if (cfg.none) return `${dir} 'none'`;
+        const tokens: string[] = [];
+        if (cfg.self) tokens.push("'self'");
+        if (cfg.unsafeInline) tokens.push("'unsafe-inline'");
+        if (cfg.wasm) tokens.push("'wasm-unsafe-eval'");
+        if (cfg.data) tokens.push('data:');
+        if (cfg.blob) tokens.push('blob:');
+        if (cfg.custom.trim()) tokens.push(cfg.custom.trim());
+        return tokens.length ? `${dir} ${tokens.join(' ')}` : `${dir} 'none'`;
+      })
+      .join('; ') + ';';
+
+    const metaSnippet = `<meta http-equiv="Content-Security-Policy" content="${policy}" />`;
+
     return (
       <div className="space-y-4 text-xs">
-        <pre className="p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono whitespace-pre-wrap">{`Content-Security-Policy: ${policy}`}</pre>
-        <button type="button" onClick={() => copyText(policy)} className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold">
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'Copied Policy' : 'Copy CSP Header'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold opacity-75">Presets:</span>
+          {(
+            [
+              ['strict', 'Strict SPA'],
+              ['static-fonts', 'Static + Fonts'],
+              ['wasm-pwa', 'WASM + Offline PWA'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => applyCspPreset(id)}
+              className={`px-3 py-1.5 rounded-lg border font-semibold transition ${
+                cspPreset === id
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]'
+                  : 'border-[var(--edge)] bg-[var(--surface)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {Object.entries(cspDirectives).map(([dir, cfg]) => (
+            <div key={dir} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-bold text-sm">{dir}</span>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={cfg.none}
+                    onChange={(e) =>
+                      setCspDirectives((p) => ({ ...p, [dir]: { ...p[dir], none: e.target.checked } }))
+                    }
+                    className="accent-[var(--brand-accent)]"
+                  />
+                  <span>&apos;none&apos;</span>
+                </label>
+              </div>
+              {!cfg.none && (
+                <>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                    {(
+                      [
+                        ['self', "'self'"],
+                        ['unsafeInline', "'unsafe-inline'"],
+                        ['wasm', "'wasm-unsafe-eval'"],
+                        ['data', 'data:'],
+                        ['blob', 'blob:'],
+                      ] as const
+                    ).map(([flag, lbl]) => (
+                      <label key={flag} className="inline-flex items-center gap-1 cursor-pointer font-mono text-[11px]">
+                        <input
+                          type="checkbox"
+                          checked={cfg[flag]}
+                          onChange={(e) =>
+                            setCspDirectives((p) => ({ ...p, [dir]: { ...p[dir], [flag]: e.target.checked } }))
+                          }
+                          className="accent-[var(--brand-accent)]"
+                        />
+                        <span>{lbl}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <input
+                    value={cfg.custom}
+                    onChange={(e) =>
+                      setCspDirectives((p) => ({ ...p, [dir]: { ...p[dir], custom: e.target.value } }))
+                    }
+                    placeholder="Custom origins (e.g. https://api.example.com)"
+                    className="w-full rounded-lg border border-[var(--edge)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px]"
+                  />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <pre className="p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono whitespace-pre-wrap break-all">{`Content-Security-Policy: ${policy}`}</pre>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => copyText(`Content-Security-Policy: ${policy}`)} className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold">
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied!' : 'Copy HTTP Header'}
+          </button>
+          <button type="button" onClick={() => copyText(metaSnippet)} className="btn-paper inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--surface)] font-semibold">
+            <Copy className="w-3.5 h-3.5" /> Copy &lt;meta&gt; Tag
+          </button>
+        </div>
       </div>
     );
   }
