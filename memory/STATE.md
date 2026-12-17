@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-16 (PaperDesk v2 Master Upgrade Phases A–F Complete)
+**Last Synced:** 2026-12-16 (GitHub Actions `package-lock.json` synced for `npm ci` + PaperDesk v2 Phases A–F Complete)
 
 ## Done
 
@@ -15,13 +15,14 @@
   - `PdfSignTool.tsx` (honest non-DSC visual signature + paper-white scan removal), `gst-invoice`, `form-photo-kb`, `pdf-form-filler`, `doc-scanner`, `searchable-pdf`, and `bulk-rename`.
 - **4-Phase Master Audit Fix (Deep-Link, Security, RAM & Tokens):**
   - `resolveRootAsset`, zip-bomb/zip-slip guards, `csvSafe.ts` CWE-1236 guard, strict CSP, zero-FOUC theme bootstrap, instant LCP, Chromium PWA PNG icons + `file_handlers`, FFmpeg listener/timer hygiene, ObjectURL leak fixes, and `AppHeader`/`LockedPdfModal`/`ShortcutsHelpModal` split.
-- **PaperDesk v2 Master Upgrade (Phases A–F Complete):**
+- **PaperDesk v2 Master Upgrade (Phases A–F Complete) & CI Lockfile Fix:**
   - **Phase A (Hardening & Token Sweep):** Fixed `ffmpegEngine.ts` rejected `loadPromise` recovery + listener ordering; upgraded `VideoEditorTool.tsx` with multi-clip sequential export, Web Audio `createMediaStreamDestination` background music mixing, Safari MIME fallback, and FFmpeg MP4 export; upgraded `csp-gen` interactive builder, `jwt` UTF-8 base64url + exp badge, `csv-json` PapaParse, and `curl-conv` multiline `fetch`/`axios` tabs; swept remaining `zinc-*` drift and expanded `prerender-seo.mjs` to all `242` tools + `FAQPage` schemas.
   - **Phase B (Real Cryptographic PDF Verifier):** Installed lazy `pkijs` + `asn1js` (`engine-pki` chunk), created `src/lib/pdfCryptoVerify.ts`, and upgraded `PdfVerifySignTool.tsx` to cryptographically verify `/ByteRange` hashes and PKCS#7/CMS `SignedData` signatures with optional Root/CA `.pem`/`.cer` trust verification while preserving honest visual stamp disclosures.
   - **Phase C (In-Browser SQL Big-Data Studio):** Replaced `CsvStudioTool.tsx` render-body load with `useEffect`, multi-file `.csv`/`.tsv`/`.json`/`.xlsx` table loading, and 100-row paginated `SQL Studio` + `Table Explorer` + `Column Profiler` + CWE-1236 safe `publishOutput` export; upgraded `csvSqlEngine.ts` with `INNER JOIN`, `LEFT JOIN`, parenthesized `AND`/`OR`/`IN`/`LIKE`/`IS NULL`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`/`OFFSET`, and `tests/sql-studio.test.ts`.
   - **Phase D (Visual Workflow Builder & Inline Next Step Bar):** Upgraded `WorkflowsPage.tsx` with step reorder/remove, contract compatibility badges, compatible-first `CustomSelect`, and zero-server `#workflow=` Base64url share links; exposed `latestOutput` in `FileTrayContext` and created `InlineNextStepBar.tsx`.
   - **Phase E (8 GB RAM & Browser Storage Telemetry):** Created `src/lib/memoryTelemetry.ts` (`getStorageTelemetry`, `getJsHeapTelemetry`, `freeBrowserMemory`) and added the **RAM & Browser Storage** panel inside `OfflineEnginesCard.tsx` (`SettingsPage`) with 1-click WASM unload and cache clear actions.
-  - **Phase F (Mobile PWA Share Target & Clipboard File Paste):** Added `share_target` to `manifest.webmanifest`, created `public/sw-share.js` + `src/lib/shareInbox.ts` (consuming `?shared=1` on boot into `FileOpenWithModal`), upgraded global `Ctrl+V` file paste routing in `App.tsx`, and added `tests/v2-upgrades.test.ts` (`34` test files, `127` tests passing, `npm run build` clean with `242` prerendered tool pages).
+  - **Phase F (Mobile PWA Share Target & Clipboard File Paste):** Added `share_target` to `manifest.webmanifest`, created `public/sw-share.js` + `src/lib/shareInbox.ts` (consuming `?shared=1` on boot into `FileOpenWithModal`), upgraded global `Ctrl+V` file paste routing in `App.tsx`, and added `tests/v2-upgrades.test.ts`.
+  - **CI Lockfile Sync:** Regenerated `package-lock.json` (`pkijs`, `asn1js`, `bytestreamjs`, `@peculiar/utils`, `@noble/hashes`) and verified `npm ci && npm audit --omit=dev && npm run check && npm test && npm run build` passes cleanly (`0` vulnerabilities, `34` test files, `127` tests).
 
 ## Known Issues & Limitations
 

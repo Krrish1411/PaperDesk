@@ -1,5 +1,8 @@
 # PaperDesk — Memory Changelog
 
+## 2026-12-16 — GitHub Actions Lockfile Fix & PaperDesk v2 Verification
+- **GitHub Actions `npm ci` fix:** Synced `package-lock.json` (`pkijs@4.0.1`, `asn1js@4.1.0`, `bytestreamjs`, `@peculiar/utils`, `@noble/hashes`) with `package.json` and verified the full CI sequence (`npm ci && npm audit --omit=dev && npm run check && npm test && npm run build`) passes cleanly with 0 vulnerabilities.
+
 ## 2026-12-16 — PaperDesk v2 Master Upgrade: Crypto PDF Verify, SQL Studio, Workflow Builder, RAM Telemetry & PWA Share
 - **Phase A & B (Media, Dev Hardening & Cryptographic PDF Verification):** Fixed `ffmpegEngine` load retries, added multi-clip audio mixing + MP4 export in `VideoEditorTool`, interactive CSP builder, Unicode JWT + PapaParse CSV tools, and expanded SEO prerendering to all `242` tools + `FAQPage` schemas; added `pdfCryptoVerify.ts` (`pkijs` + `asn1js`) for real PKCS#7/CMS ByteRange & X.509 CA verification in `PdfVerifySignTool`.
 - **Phase C & D (Multi-Table SQL Studio & Workflow Chaining):** Upgraded `csvSqlEngine.ts` and `CsvStudioTool.tsx` with multi-file `INNER`/`LEFT JOIN`, `GROUP BY`/`HAVING`, parenthesized `WHERE`, pagination, and safe exports; added workflow step reorder, contract compatibility badges, `#workflow=` share links (`WorkflowsPage.tsx`), and `InlineNextStepBar.tsx`.
