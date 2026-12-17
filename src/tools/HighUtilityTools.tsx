@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Play, Square, Volume2 } from 'lucide-react';
 import { CustomSelect } from '../components/CustomSelect';
+import { neutralizeCsvRows } from '../lib/csvSafe';
 
 export type HighUtilMode =
   | 'binaural'
@@ -288,10 +289,12 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
       ctx.fillStyle = '#f8f6f0';
       ctx.fillRect(0, 0, c.width, c.height);
       for (let i = 0; i < list.length; i++) {
-        const img = await new Promise<HTMLImageElement>((res) => {
+        const img = await new Promise<HTMLImageElement>((res, rej) => {
           const im = new Image();
-          im.onload = () => res(im);
-          im.src = URL.createObjectURL(list[i]);
+          const u = URL.createObjectURL(list[i]);
+          im.onload = () => { URL.revokeObjectURL(u); res(im); };
+          im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Failed to load image')); };
+          im.src = u;
         });
         const x = (i % cols) * cw + 12;
         const y = Math.floor(i / cols) * ch + 12;
@@ -377,7 +380,7 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
     const convertDelim = async () => {
       const Papa = (await import('papaparse')).default;
       const parsed = Papa.parse<string[]>(csvIn.trim());
-      setTextB(Papa.unparse(parsed.data, { delimiter: delimOut }));
+      setTextB(Papa.unparse(neutralizeCsvRows(parsed.data), { delimiter: delimOut }));
     };
     return (
       <div className="space-y-3 text-xs">

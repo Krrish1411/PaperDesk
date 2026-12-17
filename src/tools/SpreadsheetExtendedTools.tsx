@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runCsvSql } from '../lib/csvSqlEngine';
+import { neutralizeCsvRows } from '../lib/csvSafe';
 import { CustomSelect } from '../components/CustomSelect';
 import {
   ToolDropzone,
@@ -214,7 +215,7 @@ export default function SpreadsheetExtendedTools({
           cleanedRows.push(trimmed);
         }
       }
-      setTextA(Papa.unparse(cleanedRows));
+      setTextA(Papa.unparse(neutralizeCsvRows(cleanedRows)));
       setMsg(`Cleaned to ${cleanedRows.length} unique rows (RFC 4180 quote-safe).`);
     };
     return (

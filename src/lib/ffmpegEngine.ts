@@ -4,6 +4,8 @@
  * `node_modules/@ffmpeg/core/dist/esm/`.
  */
 
+import { resolveRootAsset } from './assetUrl';
+
 export type MaxHeightOption = 'original' | 1080 | 720 | 480;
 export type VideoFormatOption = 'mp4' | 'webm';
 export type AudioFormatOption = 'mp3' | 'wav' | 'm4a';
@@ -132,19 +134,15 @@ type FFmpegInstance = import('@ffmpeg/ffmpeg').FFmpeg;
 
 let ffmpegInstance: FFmpegInstance | null = null;
 let loadPromise: Promise<FFmpegInstance> | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+const IDLE_TERMINATE_MS = 180_000;
 
 function resolveFfmpegAssetUrl(filename: string): string {
-  const base = import.meta.env.BASE_URL || './';
-  return new URL(`${base}ffmpeg/${filename}`, window.location.href).href;
+  return resolveRootAsset(`ffmpeg/${filename}`);
 }
 
-export async function getFFmpeg(onProgress?: (ratio: number) => void): Promise<FFmpegInstance> {
+export async function getFFmpeg(): Promise<FFmpegInstance> {
   if (ffmpegInstance) {
-    if (onProgress) {
-      ffmpegInstance.on('progress', ({ progress }) => {
-        onProgress(Math.max(0, Math.min(1, progress || 0)));
-      });
-    }
     return ffmpegInstance;
   }
 
@@ -161,16 +159,14 @@ export async function getFFmpeg(onProgress?: (ratio: number) => void): Promise<F
     })();
   }
 
-  const instance = await loadPromise;
-  if (onProgress) {
-    instance.on('progress', ({ progress }) => {
-      onProgress(Math.max(0, Math.min(1, progress || 0)));
-    });
-  }
-  return instance;
+  return loadPromise;
 }
 
 export function terminateFFmpeg(): void {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
   if (ffmpegInstance) {
     try {
       ffmpegInstance.terminate();
@@ -191,16 +187,25 @@ export async function runFFmpegJob(opts: {
   onProgress?: (ratio: number) => void;
   onStatus?: (msg: string) => void;
 }): Promise<Blob> {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
   opts.onStatus?.('Loading local ffmpeg.wasm engine...');
-  const ffmpeg = await getFFmpeg(opts.onProgress);
+  const ffmpeg = await getFFmpeg();
+
+  const handleProgress = ({ progress }: { progress: number }) => {
+    opts.onProgress?.(Math.max(0, Math.min(1, progress || 0)));
+  };
+  ffmpeg.on('progress', handleProgress);
 
   const ext = opts.inputExt || opts.inputFile.name.split('.').pop()?.toLowerCase() || 'mp4';
   const inputName = `input.${ext}`;
   const inputBytes = new Uint8Array(await opts.inputFile.arrayBuffer());
 
   opts.onStatus?.('Processing locally in your browser...');
-  await ffmpeg.writeFile(inputName, inputBytes);
   try {
+    await ffmpeg.writeFile(inputName, inputBytes);
     const resolvedArgs = opts.args.map((a) => (a === '__INPUT__' ? inputName : a));
     const exitCode = await ffmpeg.exec(resolvedArgs);
     if (exitCode !== 0) {
@@ -212,6 +217,7 @@ export async function runFFmpegJob(opts: {
     }
     return new Blob([new Uint8Array(data)], { type: opts.outputMime });
   } finally {
+    ffmpeg.off('progress', handleProgress);
     try {
       await ffmpeg.deleteFile(inputName);
     } catch {
@@ -222,5 +228,6 @@ export async function runFFmpegJob(opts: {
     } catch {
       // ignore cleanup error
     }
+    idleTimer = setTimeout(() => terminateFFmpeg(), IDLE_TERMINATE_MS);
   }
 }

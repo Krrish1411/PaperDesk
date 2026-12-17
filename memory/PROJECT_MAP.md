@@ -8,10 +8,10 @@
 
 ## Tech Stack
 
-- **App Shell & UI:** React 19, TypeScript 5.7, Vite 6.2, Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, self-hosted `@fontsource/*` fonts (`Inter`, `JetBrains Mono`, `Caveat`, `Space Grotesk`).
+- **App Shell & UI:** React 19, TypeScript 5.7, Vite 6.2, Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, self-hosted `@fontsource/*` fonts (`Inter`, `JetBrains Mono`, `Caveat`).
 - **PDF Engines:** `pdf-lib` (merge, split, sign, flatten, crop, N-up), `pdfjs-dist` (local `pdf.worker.min.mjs` for rendering/text extraction), `@neslinesli93/qpdf-wasm` (real AES-256 lock/unlock via `public/qpdf/qpdf.wasm`), `jspdf` + `jspdf-autotable` + self-hosted `public/fonts/NotoSans-{Regular,Bold}.ttf` (Unicode `₹` PDFs).
 - **Office & Data:** SheetJS `xlsx@0.20.3` (formulas/types/dates/sheets preserved via `excelPreserveEngine.ts`), `mammoth` (DOCX), `papaparse`, `js-yaml`, `fast-xml-parser`, `sql-formatter`, `marked`, `turndown`, `katex`, `diff`, `dompurify`.
-- **Image, OCR & Media:** HTML5 Canvas, `upng-js` (quantized PNGs), `libheif-js` (lazy HEIC/HEIF), `exifr`, `jsqr`, `jsbarcode`, `gifenc`, `jszip`, `tesseract.js` + `@tesseract.js-data/{eng,hin,spa,fra,deu}`, `@ffmpeg/ffmpeg` + `@ffmpeg/core` (lazy single-threaded WASM, no COOP/COEP headers needed).
+- **Image, OCR & Media:** HTML5 Canvas, `upng-js` (quantized PNGs), `libheif-js` (lazy HEIC/HEIF), `jsqr`, `jsbarcode`, `gifenc`, `jszip`, `tesseract.js` + `@tesseract.js-data/{eng,hin,spa,fra,deu}`, `@ffmpeg/ffmpeg` + `@ffmpeg/core` (lazy single-threaded WASM, no COOP/COEP headers needed).
 - **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW`, ~2.99 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (direct `/tools/<slug>/index.html` pages + `sitemap.xml`).
 - **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
 
@@ -28,11 +28,11 @@ scripts/
   prerender-seo.mjs         # Generates dist/tools/<slug>/index.html (zero redirect) + sitemap.xml
   e2e-browser-audit.mjs     # Browser audit helper script
 public/
-  favicon.svg, 404.html, manifest.webmanifest
+  favicon.svg, 404.html, manifest.webmanifest, icon-192.png, icon-512.png, icon-512-maskable.png
   fonts/NotoSans-*.ttf      # Self-hosted ₹ Unicode fonts for jsPDF
   qpdf/qpdf.wasm            # Self-hosted qpdf WASM binary
 src/
-  main.tsx                  # React mount, FileTrayProvider, @fontsource imports, ./sw.js registration
+  main.tsx                  # React mount, FileTrayProvider, @fontsource imports, root-safe sw.js registration
   App.tsx                   # Main shell, hash/path router, paste/drop handlers, Send-to & Workflow bars
   index.css                 # Warm Editorial Paper theme, Tailwind v4, motion keyframes, 44px touch rules
   config/site.ts            # Single source of truth for SITE_URL / SITE_NAME
@@ -53,14 +53,17 @@ src/
   utils/
     motion.ts               # 4-variant kinetic assembly + 2x speedup after first motion
   components/
+    AppHeader.tsx           # Extracted sticky top bar (mobile drawer trigger, search, shortcuts, Office Studio, theme)
+    LockedPdfModal.tsx      # Extracted encrypted-PDF qpdf-wasm unlock prompt
+    ShortcutsHelpModal.tsx  # Extracted keyboard shortcuts cheat-sheet modal
     Sidebar.tsx             # 5-group simplified sidebar (PDF, Sheets & Docs, Images & Media, Business, More)
-    LandingPage.tsx         # Focused Home: hero, dropzone, 5 common tasks, recent files, pinned/top tools
+    LandingPage.tsx         # Focused Home: instant hero LCP, dropzone, 5 common tasks, recent files, pinned/top tools
     ToolRouter.tsx          # React.lazy switcher for all core modules + ParameterizedEngines
     CommandPalette.tsx      # Ctrl+K search across ALL_TOOLS + ALL_PRESET_TOOLS + Hinglish aliases
     FileOpenWithModal.tsx   # Drop/paste smart file preview & recommended tool picker
     FileTrayBar.tsx         # Bottom-right persistent File Tray drawer (never overlaps sidebar or bottom nav)
     MobileBottomNav.tsx     # Mobile-only fixed bottom navigation bar (Home · Tools · Search · Tray)
-    ToolWorkspace.tsx       # Unified tool layout primitives (ToolSplitLayout, ToolStageLayout, ToolSectionCard, ToolDropzone)
+    ToolWorkspace.tsx       # Unified tool layout primitives (ToolSplitLayout, ToolStageLayout, ToolSectionCard, ToolDropzone w/ drag-over state)
     ToastContainer.tsx      # Top-right non-blocking aria-live global toast notifications
     CollectionPicker.tsx    # Active-tool popover to save/remove tool across custom collections
     WorkflowsPage.tsx       # Built-in chained pipelines + custom workflow builder
@@ -75,6 +78,8 @@ src/
     ToolCard.tsx, ToolVisual.tsx, PdfPagePreviews.tsx, DynamicIcon.tsx, BrandLogo.tsx,
     BuyMeCoffeeButton.tsx, RollingCounter.tsx, ScrollReveal.tsx
   lib/
+    assetUrl.ts             # resolveRootAsset() for root & prerendered /tools/<slug>/ deep links
+    csvSafe.ts              # CWE-1236 CSV formula-injection cell/row sanitizer
     publishOutput.ts        # Central export helper: browser download + File Tray + Send-to + Workflow sink
     toolContracts.ts        # accepts/produces contracts + getSendToSuggestionsForOutput (max 3)
     workflowRunner.ts       # Step-by-step workflow state machine (running / review / retry / back)
@@ -93,7 +98,7 @@ src/
     excelPreserveEngine.ts  # Preserves SheetJS workbook formulas, number types, dates, and sheets
     csvSqlEngine.ts         # In-browser SQL query engine on CSV/JSON
     heicDecoder.ts          # Lazy libheif-js HEIC/HEIF decoder
-    ffmpegEngine.ts         # Lazy single-threaded ffmpeg.wasm arg builders & size summary
+    ffmpegEngine.ts         # Lazy single-threaded ffmpeg.wasm w/ progress listener cleanup & 3-min idle auto-terminate
     tesseractLocal.ts       # Self-hosted Tesseract worker, LSTM core, and 5 traineddata paths
     indiaFormat.ts          # en-IN currency (₹), number formatting & amountToIndianWords helpers
     gstInvoiceEngine.ts     # Indian GSTIN validation, CGST+SGST/IGST split, HSN summary & Unicode PDF builder
@@ -116,7 +121,7 @@ src/
     PasswordGeneratorTool.tsx, UuidGeneratorTool.tsx, QrGeneratorTool.tsx, JsonFormatterTool.tsx,
     ProExpansionTools.tsx, HighUtilityTools.tsx, ExtractorFontTools.tsx, SocialDesignTools.tsx,
     BusinessUtilityTools.tsx, UtilitiesStudioTools.tsx, DesignStudioTools.tsx, SecurityExtendedTools.tsx
-tests/                      # 31 Vitest files (113 tests): fixtures, T0-T13, phase1-4, new-tools-and-ux, live-user-journeys, SSR mount audit
+tests/                      # 32 Vitest files (117 tests): fixtures, T0-T13, phase1-4, new-tools-and-ux, live-user-journeys, audit-fixes, SSR mount audit
 docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDING_FEATURES.md, DESIGN_SYSTEM.md
 ```
 

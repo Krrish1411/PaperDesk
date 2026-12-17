@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Delete, Equal } from 'lucide-react';
+import { ToolSectionCard } from '../components/ToolWorkspace';
 
 export type CalcToolMode =
   | 'scientific'
@@ -81,6 +82,8 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
   const [resH, setResH] = useState(1440);
   const [diagIn, setDiagIn] = useState(27);
 
+  const inputCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] px-3 py-2 text-sm';
+
   if (mode === 'scientific') {
     const keys = [
       'sin(', 'cos(', 'tan(', 'sqrt(', 'log(', 'ln(', '(', ')',
@@ -101,7 +104,7 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
               value={expr}
               onChange={(e) => setExpr(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && evaluate()}
-              className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3.5 py-3 font-mono text-base outline-none focus:border-indigo-500"
+              className="flex-1 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] px-3.5 py-3 font-mono text-base outline-none focus:border-[var(--brand-accent)]"
             />
             <button onClick={evaluate} className="px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">
               <Equal className="w-5 h-5" />
@@ -116,25 +119,24 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
                   else if (k === 'DEL') setExpr((p) => p.slice(0, -1));
                   else setExpr((p) => p + k);
                 }}
-                className="py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-indigo-500/10 font-mono text-xs font-semibold transition flex items-center justify-center"
+                className="py-2.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] hover:bg-[var(--brand-accent)]/10 font-mono text-xs font-semibold transition flex items-center justify-center"
               >
                 {k === 'DEL' ? <Delete className="w-4 h-4" /> : k}
               </button>
             ))}
           </div>
         </div>
-        <div className="md:col-span-5 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 text-xs space-y-2">
-          <div className="font-semibold text-zinc-500 uppercase tracking-wider text-[10px]">Tape History</div>
+        <ToolSectionCard title="Tape History" className="md:col-span-5 text-xs">
           {history.length === 0 ? (
-            <p className="text-zinc-400">Press = or Enter to evaluate</p>
+            <p className="text-[var(--ink-2)]">Press = or Enter to evaluate</p>
           ) : (
             history.map((item, i) => (
-              <div key={i} className="font-mono py-1 border-b border-zinc-100 dark:border-zinc-800/80">
+              <div key={i} className="font-mono py-1 border-b border-[var(--edge)]">
                 {item}
               </div>
             ))
           )}
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -146,25 +148,25 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl text-xs">
         <div className="space-y-3">
-          <label className="block"><span className="text-zinc-500">Amount</span>
-            <input type="number" value={taxBase} onChange={(e) => setTaxBase(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <label className="block"><span className="text-[var(--ink-2)]">Amount</span>
+            <input type="number" value={taxBase} onChange={(e) => setTaxBase(Number(e.target.value))} className={`mt-1 ${inputCls}`} />
           </label>
           <div className="flex gap-1.5">
             {[5, 12, 18, 28].map((r) => (
-              <button key={r} onClick={() => setTaxRate(r)} className={`px-3 py-1.5 rounded-lg border ${taxRate === r ? 'bg-indigo-600 text-white border-indigo-600' : 'border-zinc-300 dark:border-zinc-700'}`}>{r}%</button>
+              <button key={r} onClick={() => setTaxRate(r)} className={`px-3 py-1.5 rounded-lg border ${taxRate === r ? 'bg-indigo-600 text-white border-indigo-600' : 'border-[var(--edge)] bg-[var(--surface)]'}`}>{r}%</button>
             ))}
-            <input type="number" value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} className="w-20 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2" />
+            <input type="number" value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} className="w-20 rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-2" />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={taxInclusive} onChange={(e) => setTaxInclusive(e.target.checked)} className="accent-indigo-500" />
             <span>Amount is Tax-Inclusive (Extract Tax)</span>
           </label>
         </div>
-        <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2.5">
-          <div className="flex justify-between"><span className="text-zinc-500">Net Price</span><strong>{net.toFixed(2)}</strong></div>
-          <div className="flex justify-between"><span className="text-zinc-500">Tax ({taxRate}%)</span><strong className="text-amber-500">{tax.toFixed(2)}</strong></div>
-          <div className="flex justify-between text-base pt-2 border-t border-zinc-200 dark:border-zinc-800"><span>Total</span><strong className="text-indigo-500">{gross.toFixed(2)}</strong></div>
-        </div>
+        <ToolSectionCard muted className="space-y-2.5">
+          <div className="flex justify-between"><span className="text-[var(--ink-2)]">Net Price</span><strong>{net.toFixed(2)}</strong></div>
+          <div className="flex justify-between"><span className="text-[var(--ink-2)]">Tax ({taxRate}%)</span><strong className="text-amber-500">{tax.toFixed(2)}</strong></div>
+          <div className="flex justify-between text-base pt-2 border-t border-[var(--edge)]"><span>Total</span><strong className="text-indigo-500">{gross.toFixed(2)}</strong></div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -174,11 +176,11 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="space-y-4 max-w-xl text-xs">
         <div className="grid grid-cols-2 gap-3">
-          <label><span className="text-zinc-500">Hourly Rate ($)</span>
-            <input type="number" value={hourly} onChange={(e) => setHourly(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <label><span className="text-[var(--ink-2)]">Hourly Rate ($)</span>
+            <input type="number" value={hourly} onChange={(e) => setHourly(Number(e.target.value))} className={`mt-1 ${inputCls}`} />
           </label>
-          <label><span className="text-zinc-500">Hours / Week</span>
-            <input type="number" value={hrsPerWeek} onChange={(e) => setHrsPerWeek(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <label><span className="text-[var(--ink-2)]">Hours / Week</span>
+            <input type="number" value={hrsPerWeek} onChange={(e) => setHrsPerWeek(Number(e.target.value))} className={`mt-1 ${inputCls}`} />
           </label>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -188,8 +190,8 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
             ['Monthly', annual / 12],
             ['Annual', annual],
           ].map(([lbl, val]) => (
-            <div key={String(lbl)} className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
-              <div className="text-zinc-500">{lbl}</div>
+            <div key={String(lbl)} className="p-3.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
+              <div className="text-[var(--ink-2)]">{lbl}</div>
               <div className="text-base font-bold text-emerald-500">${Math.round(Number(val)).toLocaleString()}</div>
             </div>
           ))}
@@ -204,21 +206,21 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl text-xs">
         <div className="space-y-3">
-          <label className="block"><span className="text-zinc-500">Bill Subtotal</span>
-            <input type="number" value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <label className="block"><span className="text-[var(--ink-2)]">Bill Subtotal</span>
+            <input type="number" value={bill} onChange={(e) => setBill(Number(e.target.value))} className={`mt-1 ${inputCls}`} />
           </label>
-          <label className="block"><span className="text-zinc-500">Tip ({tipPct}%)</span>
+          <label className="block"><span className="text-[var(--ink-2)]">Tip ({tipPct}%)</span>
             <input type="range" min={0} max={35} value={tipPct} onChange={(e) => setTipPct(Number(e.target.value))} className="w-full accent-indigo-500" />
           </label>
-          <label className="block"><span className="text-zinc-500">Split Between (People)</span>
-            <input type="number" min={1} value={people} onChange={(e) => setPeople(Math.max(1, Number(e.target.value)))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <label className="block"><span className="text-[var(--ink-2)]">Split Between (People)</span>
+            <input type="number" min={1} value={people} onChange={(e) => setPeople(Math.max(1, Number(e.target.value)))} className={`mt-1 ${inputCls}`} />
           </label>
         </div>
-        <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2.5">
-          <div className="flex justify-between"><span className="text-zinc-500">Tip Amount</span><strong>${tipAmt.toFixed(2)}</strong></div>
-          <div className="flex justify-between"><span className="text-zinc-500">Total Bill</span><strong>${total.toFixed(2)}</strong></div>
-          <div className="flex justify-between text-base pt-2 border-t border-zinc-200 dark:border-zinc-800"><span>Per Person</span><strong className="text-indigo-500">${(total / people).toFixed(2)}</strong></div>
-        </div>
+        <ToolSectionCard muted className="space-y-2.5">
+          <div className="flex justify-between"><span className="text-[var(--ink-2)]">Tip Amount</span><strong>${tipAmt.toFixed(2)}</strong></div>
+          <div className="flex justify-between"><span className="text-[var(--ink-2)]">Total Bill</span><strong>${total.toFixed(2)}</strong></div>
+          <div className="flex justify-between text-base pt-2 border-t border-[var(--edge)]"><span>Per Person</span><strong className="text-indigo-500">${(total / people).toFixed(2)}</strong></div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -232,14 +234,14 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="space-y-4 max-w-lg text-xs">
         <div className="grid grid-cols-2 gap-3">
-          <input type="date" value={dateA} onChange={(e) => setDateA(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-          <input type="date" value={dateB} onChange={(e) => setDateB(e.target.value)} className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+          <input type="date" value={dateA} onChange={(e) => setDateA(e.target.value)} className={inputCls} />
+          <input type="date" value={dateB} onChange={(e) => setDateB(e.target.value)} className={inputCls} />
         </div>
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5 text-sm">
+        <ToolSectionCard muted className="space-y-1.5 text-sm">
           <div>Total Days: <strong className="text-indigo-500">{days.toLocaleString()} days</strong></div>
           <div>Weeks: <strong>{(days / 7).toFixed(1)} weeks</strong></div>
           <div>Approximate Years: <strong>{years} years</strong></div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -256,7 +258,7 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="space-y-4 max-w-xl text-xs">
         <label className="block">
-          <span className="text-zinc-500">UTC Reference Hour ({String(tzHour).padStart(2, '0')}:00 UTC)</span>
+          <span className="text-[var(--ink-2)]">UTC Reference Hour ({String(tzHour).padStart(2, '0')}:00 UTC)</span>
           <input type="range" min={0} max={23} value={tzHour} onChange={(e) => setTzHour(Number(e.target.value))} className="w-full accent-indigo-500 mt-1" />
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -266,8 +268,8 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
             const mm = String(totalMin % 60).padStart(2, '0');
             const work = totalMin >= 9 * 60 && totalMin <= 18 * 60;
             return (
-              <div key={c.name} className={`p-3 rounded-xl border ${work ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-zinc-200 dark:border-zinc-800'}`}>
-                <div className="text-zinc-500">{c.name}</div>
+              <div key={c.name} className={`p-3 rounded-xl border ${work ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-[var(--edge)] bg-[var(--surface)]'}`}>
+                <div className="text-[var(--ink-2)]">{c.name}</div>
                 <div className="text-lg font-mono font-bold mt-0.5">{hh}:{mm}</div>
               </div>
             );
@@ -283,15 +285,15 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl text-xs">
         <div className="space-y-3">
-          <label className="block"><span className="text-zinc-500">Weight (kg)</span><input type="number" value={weightKg} onChange={(e) => setWeightKg(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
-          <label className="block"><span className="text-zinc-500">Height (cm)</span><input type="number" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
-          <label className="block"><span className="text-zinc-500">Age</span><input type="number" value={ageYrs} onChange={(e) => setAgeYrs(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
+          <label className="block"><span className="text-[var(--ink-2)]">Weight (kg)</span><input type="number" value={weightKg} onChange={(e) => setWeightKg(Number(e.target.value))} className={`mt-1 ${inputCls}`} /></label>
+          <label className="block"><span className="text-[var(--ink-2)]">Height (cm)</span><input type="number" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} className={`mt-1 ${inputCls}`} /></label>
+          <label className="block"><span className="text-[var(--ink-2)]">Age</span><input type="number" value={ageYrs} onChange={(e) => setAgeYrs(Number(e.target.value))} className={`mt-1 ${inputCls}`} /></label>
         </div>
-        <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2.5 text-sm">
+        <ToolSectionCard muted className="space-y-2.5 text-sm">
           <div>BMI: <strong className="text-indigo-500 text-xl">{bmi.toFixed(1)}</strong></div>
           <div>Basal Metabolic Rate (BMR): <strong>{Math.round(bmr)} kcal/day</strong></div>
           <div>Moderate Active TDEE: <strong>{Math.round(bmr * 1.55)} kcal/day</strong></div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -301,14 +303,14 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="space-y-4 max-w-lg text-xs">
         <div className="grid grid-cols-2 gap-3">
-          <label><span className="text-zinc-500">Size (MB)</span><input type="number" value={mbVal} onChange={(e) => setMbVal(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
-          <label><span className="text-zinc-500">Speed (Mbps)</span><input type="number" value={mbps} onChange={(e) => setMbps(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
+          <label><span className="text-[var(--ink-2)]">Size (MB)</span><input type="number" value={mbVal} onChange={(e) => setMbVal(Number(e.target.value))} className={`mt-1 ${inputCls}`} /></label>
+          <label><span className="text-[var(--ink-2)]">Speed (Mbps)</span><input type="number" value={mbps} onChange={(e) => setMbps(Number(e.target.value))} className={`mt-1 ${inputCls}`} /></label>
         </div>
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5 font-mono">
+        <ToolSectionCard muted className="space-y-1.5 font-mono">
           <div>Bytes: {(mbVal * 1024 * 1024).toLocaleString()}</div>
           <div>Gigabytes (GiB): {(mbVal / 1024).toFixed(4)}</div>
           <div>Estimated Transfer Time: <strong className="text-indigo-400">{sec.toFixed(1)} seconds</strong></div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -318,14 +320,14 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     return (
       <div className="space-y-4 max-w-lg text-xs">
         <div className="grid grid-cols-3 gap-3">
-          <label><span className="text-zinc-500">Distance (km)</span><input type="number" value={distKm} onChange={(e) => setDistKm(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
-          <label><span className="text-zinc-500">Efficiency (km/L)</span><input type="number" value={kmPerL} onChange={(e) => setKmPerL(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
-          <label><span className="text-zinc-500">Fuel Price / L</span><input type="number" step="0.1" value={fuelPrice} onChange={(e) => setFuelPrice(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
+          <label><span className="text-[var(--ink-2)]">Distance (km)</span><input type="number" value={distKm} onChange={(e) => setDistKm(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
+          <label><span className="text-[var(--ink-2)]">Efficiency (km/L)</span><input type="number" value={kmPerL} onChange={(e) => setKmPerL(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
+          <label><span className="text-[var(--ink-2)]">Fuel Price / L</span><input type="number" step="0.1" value={fuelPrice} onChange={(e) => setFuelPrice(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
         </div>
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm space-y-1">
+        <ToolSectionCard muted className="text-sm space-y-1">
           <div>Fuel Needed: <strong>{liters.toFixed(2)} L</strong></div>
           <div>Trip Cost: <strong className="text-emerald-500">{(liters * fuelPrice).toFixed(2)}</strong></div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -340,15 +342,15 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
   return (
     <div className="space-y-4 max-w-lg text-xs">
       <div className="grid grid-cols-3 gap-3">
-        <label><span className="text-zinc-500">Width (px)</span><input type="number" value={resW} onChange={(e) => setResW(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
-        <label><span className="text-zinc-500">Height (px)</span><input type="number" value={resH} onChange={(e) => setResH(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
-        <label><span className="text-zinc-500">Screen (in)</span><input type="number" step="0.1" value={diagIn} onChange={(e) => setDiagIn(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2" /></label>
+        <label><span className="text-[var(--ink-2)]">Width (px)</span><input type="number" value={resW} onChange={(e) => setResW(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
+        <label><span className="text-[var(--ink-2)]">Height (px)</span><input type="number" value={resH} onChange={(e) => setResH(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
+        <label><span className="text-[var(--ink-2)]">Screen (in)</span><input type="number" step="0.1" value={diagIn} onChange={(e) => setDiagIn(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2" /></label>
       </div>
-      <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm space-y-1 font-mono">
+      <ToolSectionCard muted className="text-sm space-y-1 font-mono">
         <div>Aspect Ratio: <strong className="text-indigo-400">{resW / gcd}:{resH / gcd}</strong></div>
         <div>Pixel Density: <strong className="text-emerald-400">{ppi.toFixed(1)} PPI</strong></div>
         <div>Total Pixels: {(resW * resH).toLocaleString()}</div>
-      </div>
+      </ToolSectionCard>
     </div>
   );
 }

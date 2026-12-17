@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ToolSectionCard } from '../components/ToolWorkspace';
 
 export type DevExtMode =
   | 'code-minify'
@@ -51,12 +52,12 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
     return (
       <div className="space-y-3 text-xs">
         <div className="flex gap-2">
-          <button onClick={beautify} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">Beautify</button>
-          <button onClick={minify} className="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 font-medium">Minify</button>
+          <button onClick={beautify} className="btn-primary px-3.5 py-1.5 rounded-xl font-medium">Beautify</button>
+          <button onClick={minify} className="btn-paper px-3.5 py-1.5 rounded-xl bg-[var(--surface)] font-medium">Minify</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={10} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea readOnly rows={10} value={codeOut} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+          <textarea rows={10} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+          <textarea readOnly rows={10} value={codeOut} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
         </div>
       </div>
     );
@@ -65,15 +66,15 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
   if (mode === 'cron') {
     return (
       <div className="space-y-4 max-w-lg text-xs">
-        <input value={cron} onChange={(e) => setCron(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2.5 font-mono text-base" />
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2">
-          <div className="font-semibold text-indigo-400">{cronSummary}</div>
+        <input value={cron} onChange={(e) => setCron(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2.5 font-mono text-base" />
+        <ToolSectionCard muted className="space-y-2">
+          <div className="font-semibold text-[var(--brand-accent)]">{cronSummary}</div>
           <div className="flex flex-wrap gap-1.5 pt-2">
             {['*/5 * * * *', '0 9 * * 1-5', '0 0 1 * *', '30 23 * * 0'].map((p) => (
-              <button key={p} onClick={() => setCron(p)} className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 font-mono">{p}</button>
+              <button key={p} onClick={() => setCron(p)} className="px-2 py-1 rounded-lg border border-[var(--edge)] bg-[var(--surface)] font-mono">{p}</button>
             ))}
           </div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -87,11 +88,11 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
         <div className="space-y-3">
           <label className="flex items-center gap-3"><input type="color" value={fgHex} onChange={(e) => setFgHex(e.target.value)} /> <span>Foreground: <code>{fgHex}</code></span></label>
           <label className="flex items-center gap-3"><input type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} /> <span>Background: <code>{bgHex}</code></span></label>
-          <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1">
+          <ToolSectionCard muted className="p-3 space-y-1">
             <div>WCAG Contrast Ratio: <strong className="text-base">{ratio.toFixed(2)}:1</strong></div>
             <div>AA Normal Text: <strong className={ratio >= 4.5 ? 'text-emerald-500' : 'text-rose-500'}>{ratio >= 4.5 ? 'PASS' : 'FAIL'}</strong></div>
             <div>AAA Normal Text: <strong className={ratio >= 7 ? 'text-emerald-500' : 'text-rose-500'}>{ratio >= 7 ? 'PASS' : 'FAIL'}</strong></div>
-          </div>
+          </ToolSectionCard>
         </div>
         <div className="rounded-2xl p-6 flex items-center justify-center font-bold text-lg" style={{ color: fgHex, backgroundColor: bgHex }}>
           Preview Contrast Sample
@@ -109,11 +110,11 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
             <label className="flex items-center gap-2"><input type="color" value={gradA} onChange={(e) => setGradA(e.target.value)} /> Stop A</label>
             <label className="flex items-center gap-2"><input type="color" value={gradB} onChange={(e) => setGradB(e.target.value)} /> Stop B</label>
           </div>
-          <label className="block">Angle ({gradAngle}°)<input type="range" min={0} max={360} value={gradAngle} onChange={(e) => setGradAngle(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-          <label className="block">Shadow Blur ({shadowBlur}px)<input type="range" min={0} max={60} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} className="w-full accent-indigo-500" /></label>
-          <pre className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 font-mono overflow-auto">{cssText}</pre>
+          <label className="block">Angle ({gradAngle}°)<input type="range" min={0} max={360} value={gradAngle} onChange={(e) => setGradAngle(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" /></label>
+          <label className="block">Shadow Blur ({shadowBlur}px)<input type="range" min={0} max={60} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" /></label>
+          <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono overflow-auto">{cssText}</pre>
         </div>
-        <div className="flex items-center justify-center p-8 rounded-2xl border border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center justify-center p-8 rounded-2xl border border-[var(--edge)] bg-[var(--surface)]">
           <div className="w-48 h-32 rounded-2xl" style={{ background: `linear-gradient(${gradAngle}deg, ${gradA}, ${gradB})`, boxShadow: `0 12px ${shadowBlur}px -4px rgba(0,0,0,0.35)` }} />
         </div>
       </div>
@@ -125,12 +126,12 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
     const decode = (s: string) => { const d = document.createElement('textarea'); d.innerHTML = s; return d.value; };
     return (
       <div className="space-y-3 text-xs">
-        <textarea rows={5} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={5} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
         <div className="flex gap-2">
-          <button onClick={() => setCodeOut(encode(code))} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white">Encode Entities</button>
-          <button onClick={() => setCodeOut(decode(code))} className="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700">Decode Entities</button>
+          <button onClick={() => setCodeOut(encode(code))} className="btn-primary px-3.5 py-1.5 rounded-xl">Encode Entities</button>
+          <button onClick={() => setCodeOut(decode(code))} className="btn-paper px-3.5 py-1.5 rounded-xl bg-[var(--surface)]">Decode Entities</button>
         </div>
-        <textarea readOnly rows={5} value={codeOut} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea readOnly rows={5} value={codeOut} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
       </div>
     );
   }
@@ -147,13 +148,13 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
     const hosts = prefix >= 31 ? Math.pow(2, 32 - prefix) : Math.max(0, Math.pow(2, 32 - prefix) - 2);
     return (
       <div className="space-y-4 max-w-lg text-xs">
-        <input value={cidr} onChange={(e) => setCidr(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5 font-mono">
+        <input value={cidr} onChange={(e) => setCidr(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
+        <ToolSectionCard muted className="space-y-1.5 font-mono">
           <div>Network: <strong>{fmt(net)}</strong></div>
           <div>Broadcast: <strong>{fmt(bcast)}</strong></div>
           <div>Netmask: <strong>{fmt(mask)}</strong></div>
-          <div>Usable Hosts: <strong className="text-indigo-400">{hosts.toLocaleString()}</strong></div>
-        </div>
+          <div>Usable Hosts: <strong className="text-[var(--brand-accent)]">{hosts.toLocaleString()}</strong></div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -186,15 +187,15 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {rows.map(([k, v]) => (
-            <div key={k} className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
-              <div className="text-zinc-500">{k}</div>
+            <ToolSectionCard key={k} className="p-3.5 space-y-0.5">
+              <div className="text-[var(--ink-2)]">{k}</div>
               <div className="font-semibold text-sm mt-0.5">{v}</div>
-            </div>
+            </ToolSectionCard>
           ))}
-          <div className="sm:col-span-2 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 break-all">
-            <div className="text-zinc-500 mb-1">User Agent</div>
+          <ToolSectionCard muted className="sm:col-span-2 p-3.5 break-all space-y-1">
+            <div className="text-[var(--ink-2)]">User Agent</div>
             {navigator.userAgent}
-          </div>
+          </ToolSectionCard>
         </div>
       </div>
     );
@@ -206,8 +207,8 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
     .replace(/([a-z]+)-([a-z]+)=/g, (_, a, b) => `${a}${b[0].toUpperCase()}${b.slice(1)}=`);
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-      <textarea rows={10} value={svgInput} onChange={(e) => setSvgInput(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-      <textarea readOnly rows={10} value={`export function Icon() {\n  return (\n    ${jsx}\n  );\n}`} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+      <textarea rows={10} value={svgInput} onChange={(e) => setSvgInput(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+      <textarea readOnly rows={10} value={`export function Icon() {\n  return (\n    ${jsx}\n  );\n}`} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
     </div>
   );
 }

@@ -22,6 +22,17 @@ import {
 
 export type ImageSecMode = 'ocr' | 'exif-strip' | 'zip' | 'encrypt' | 'pomodoro';
 
+const MAX_ZIP_ENTRIES = 500;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 250 * 1024 * 1024; // 250 MB safety cap for 8 GB RAM tabs
+
+export function sanitizeZipEntryName(rawName: string): string {
+  const parts = rawName
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((seg) => seg && seg !== '.' && seg !== '..');
+  return parts.join('/') || 'unnamed_file';
+}
+
 export default function ImageOcrZipTools({
   mode,
   initialFile,
@@ -152,17 +163,29 @@ export default function ImageOcrZipTools({
 
   const runOpenZip = async (file: File) => {
     setBusy(true);
+    setMsg('');
     try {
       const JSZip = (await import('jszip')).default;
       const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const entries = Object.entries(zip.files).filter(([, entry]) => !entry.dir);
+      if (entries.length > MAX_ZIP_ENTRIES) {
+        throw new Error(`Archive contains ${entries.length} files (limit: ${MAX_ZIP_ENTRIES}). Extract smaller archives to protect browser memory.`);
+      }
       const list: { name: string; blob: Blob }[] = [];
-      for (const [name, entry] of Object.entries(zip.files)) {
-        if (!entry.dir) {
-          const blob = await entry.async('blob');
-          list.push({ name, blob });
+      let totalBytes = 0;
+      for (const [rawName, entry] of entries) {
+        const blob = await entry.async('blob');
+        totalBytes += blob.size;
+        if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+          throw new Error('Archive exceeds the 250 MB uncompressed safety limit (possible zip bomb). Extraction aborted.');
         }
+        list.push({ name: sanitizeZipEntryName(rawName), blob });
       }
       setExtractedList(list);
+      setMsg(`Extracted ${list.length} file(s) safely (${(totalBytes / (1024 * 1024)).toFixed(2)} MB).`);
+    } catch (e) {
+      setExtractedList([]);
+      setMsg(e instanceof Error ? e.message : 'Failed to extract ZIP archive.');
     } finally {
       setBusy(false);
     }

@@ -1,9 +1,10 @@
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Download, RefreshCw } from 'lucide-react';
 import { EngineConfig, ToolDefinition } from '../types/tool';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
 import { CustomSelect } from '../components/CustomSelect';
+import { ToolDropzone, ToolSectionCard } from '../components/ToolWorkspace';
 
 export type AmountWordsMode = 'indian-inr' | 'international';
 
@@ -86,11 +87,26 @@ function ImagePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'image-pr
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
+  const updatePreviewUrl = (blob: Blob) => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const next = URL.createObjectURL(blob);
+    previewUrlRef.current = next;
+    setPreviewUrl(next);
+  };
 
   const handleFile = (f: File) => {
     setFile(f);
     const img = new Image();
+    const srcUrl = URL.createObjectURL(f);
+    img.onerror = () => URL.revokeObjectURL(srcUrl);
     img.onload = () => {
+      URL.revokeObjectURL(srcUrl);
       const c = document.createElement('canvas');
       const swap = cfg.rotateDeg === 90 || cfg.rotateDeg === 270;
       c.width = swap ? img.height : img.width;
@@ -125,34 +141,34 @@ function ImagePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'image-pr
         (b) => {
           if (!b) return;
           setOutBlob(b);
-          setPreviewUrl(URL.createObjectURL(b));
+          updatePreviewUrl(b);
         },
         cfg.toMime,
         (cfg.quality ?? 90) / 100,
       );
     };
-    img.src = URL.createObjectURL(f);
+    img.src = srcUrl;
   };
 
   const ext = cfg.toMime.split('/')[1];
 
   return (
     <div className="space-y-4 text-xs">
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition">
-        <Upload className="w-6 h-6 text-amber-500 mb-1.5" />
-        <span className="text-sm font-semibold">{file ? file.name : `Drop image to convert/process (.${ext})`}</span>
-        <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
-      </label>
+      <ToolDropzone
+        accept="image/*"
+        title={file ? file.name : `Drop image to convert/process (.${ext})`}
+        onFiles={(files) => files[0] && handleFile(files[0])}
+      />
       {previewUrl && outBlob && (
-        <div className="space-y-3">
-          <img src={previewUrl} alt="Result" className="max-h-72 rounded-xl border border-zinc-300 dark:border-zinc-700" />
+        <ToolSectionCard className="space-y-3">
+          <img src={previewUrl} alt="Result" className="max-h-72 rounded-xl border border-[var(--edge)]" />
           <button
             onClick={() => triggerDownload(outBlob, (file?.name.replace(/\.\w+$/, '') || 'output') + `.${ext}`)}
             className="btn-3d inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
           >
             <Download className="w-4 h-4" /> Download .{ext.toUpperCase()} ({(outBlob.size / 1024).toFixed(1)} KB)
           </button>
-        </div>
+        </ToolSectionCard>
       )}
     </div>
   );
@@ -171,8 +187,8 @@ function UnitPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'unit-pres
   return (
     <div className="max-w-lg space-y-4 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="block p-4 rounded-xl border border-zinc-300 dark:border-zinc-700">
-          <span className="text-zinc-500 block mb-1 font-semibold">{cfg.fromLabel}</span>
+        <label className="block p-4 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
+          <span className="text-[var(--ink-2)] block mb-1 font-semibold">{cfg.fromLabel}</span>
           <input
             type="number"
             value={val}
@@ -180,12 +196,12 @@ function UnitPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'unit-pres
             className="w-full text-xl font-mono font-bold bg-transparent outline-none"
           />
         </label>
-        <div className="p-4 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900">
-          <span className="text-zinc-500 block mb-1 font-semibold">{cfg.toLabel}</span>
-          <div className="text-xl font-mono font-bold text-indigo-600 dark:text-amber-300">
+        <ToolSectionCard muted>
+          <span className="text-[var(--ink-2)] block mb-1 font-semibold">{cfg.toLabel}</span>
+          <div className="text-xl font-mono font-bold text-[var(--brand-accent)]">
             {Number(convert(val).toFixed(6))}
           </div>
-        </div>
+        </ToolSectionCard>
       </div>
     </div>
   );
@@ -261,22 +277,22 @@ function TextTransformView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-t
           <button
             type="button"
             onClick={() => setAmountMode('indian-inr')}
-            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'indian-inr' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent' : 'border-zinc-300 dark:border-zinc-700'}`}
+            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'indian-inr' ? 'btn-primary border-transparent' : 'border-[var(--edge)] bg-[var(--surface)]'}`}
           >
             Indian (Lakh / Crore + Paise)
           </button>
           <button
             type="button"
             onClick={() => setAmountMode('international')}
-            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'international' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent' : 'border-zinc-300 dark:border-zinc-700'}`}
+            className={`px-3 py-1.5 rounded-lg border font-medium ${amountMode === 'international' ? 'btn-primary border-transparent' : 'border-[var(--edge)] bg-[var(--surface)]'}`}
           >
             International (Million / Billion)
           </button>
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <textarea readOnly rows={8} value={output} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono" />
+        <textarea readOnly rows={8} value={output} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono" />
       </div>
       <button
         onClick={async () => {
@@ -284,7 +300,7 @@ function TextTransformView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'text-t
           setCopied(true);
           setTimeout(() => setCopied(false), 1200);
         }}
-        className="btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-200 text-zinc-900 font-bold"
+        className="btn-paper inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--surface)] font-bold"
       >
         {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
         {copied ? 'Copied' : 'Copy Output'}
@@ -340,18 +356,18 @@ function CalcPresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'calc-pres
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl text-xs">
       <div className="space-y-3">
-        <label className="block"><span className="text-zinc-500">{la}</span><input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
-        <label className="block"><span className="text-zinc-500">{lb}</span><input type="number" value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
-        <label className="block"><span className="text-zinc-500">{lc}</span><input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" /></label>
+        <label className="block"><span className="text-[var(--ink-2)]">{la}</span><input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" /></label>
+        <label className="block"><span className="text-[var(--ink-2)]">{lb}</span><input type="number" value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" /></label>
+        <label className="block"><span className="text-[var(--ink-2)]">{lc}</span><input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm" /></label>
       </div>
-      <div className="p-5 rounded-2xl border border-zinc-300 dark:border-zinc-700 space-y-3">
+      <ToolSectionCard muted className="p-5 space-y-3">
         {results.map(([k, v]) => (
           <div key={k} className="flex justify-between items-center text-sm">
-            <span className="text-zinc-500">{k}</span>
-            <strong className="text-lg font-mono text-indigo-600 dark:text-amber-300">{v}</strong>
+            <span className="text-[var(--ink-2)]">{k}</span>
+            <strong className="text-lg font-mono text-[var(--brand-accent)]">{v}</strong>
           </div>
         ))}
-      </div>
+      </ToolSectionCard>
     </div>
   );
 }
@@ -377,10 +393,10 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
           ).map(([v, fn, l]) => (
             <label key={l} className="block">{l} ({v}%)<input type="range" min={10} max={90} value={v} onChange={(e) => fn(Number(e.target.value))} className="w-full" /></label>
           ))}
-          <pre className="p-3 rounded-xl border font-mono">border-radius: {br};</pre>
+          <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">border-radius: {br};</pre>
         </div>
         <div className="flex justify-center p-8">
-          <div className="w-44 h-44 bg-amber-300 border-2 border-zinc-900" style={{ borderRadius: br }} />
+          <div className="w-44 h-44 bg-amber-300 border-2 border-[var(--ink)]" style={{ borderRadius: br }} />
         </div>
       </div>
     );
@@ -394,7 +410,7 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
       <div className="space-y-4 max-w-lg text-xs">
         <label className="block">Min px ({minPx}px)<input type="range" min={12} max={48} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
         <label className="block">Max px ({maxPx}px)<input type="range" min={20} max={96} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
-        <pre className="p-3 rounded-xl border font-mono">{css}</pre>
+        <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">{css}</pre>
       </div>
     );
   }
@@ -404,8 +420,8 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
     <div className="space-y-3 max-w-lg text-xs">
       <label className="block">Dot Size<input type="range" min={20} max={80} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
       <label className="block">Grid Spacing<input type="range" min={16} max={80} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
-      <div className="h-32 rounded-xl border border-zinc-300 bg-white" style={{ backgroundImage: `radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px)`, backgroundSize: `${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px` }} />
-      <pre className="p-3 rounded-xl border font-mono">{pat}</pre>
+      <div className="h-32 rounded-xl border border-[var(--edge)] bg-white" style={{ backgroundImage: `radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px)`, backgroundSize: `${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px` }} />
+      <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">{pat}</pre>
     </div>
   );
 }
@@ -430,7 +446,7 @@ function CodeToImageView() {
   };
   return (
     <div className="space-y-3 text-xs max-w-2xl">
-      <textarea rows={6} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-950 text-zinc-100 p-4 font-mono" />
+      <textarea rows={6} value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-zinc-950 text-zinc-100 p-4 font-mono" />
       <div className="flex items-center gap-3">
         <label className="inline-flex items-center gap-2"><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} /> Frame Color</label>
         <button onClick={exportPng} className="btn-primary px-4 py-2 rounded-xl font-bold">Export PNG</button>
@@ -452,13 +468,18 @@ function BatchRenamerView() {
     triggerDownload(await zip.generateAsync({ type: 'blob' }), 'renamed_files.zip');
   };
   return (
-    <div className="space-y-3 text-xs max-w-lg">
-      <input type="file" multiple onChange={(e) => e.target.files && setFiles(Array.from(e.target.files))} />
-      <input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Prefix" className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+    <ToolSectionCard className="max-w-lg text-xs">
+      <ToolDropzone
+        multiple
+        compact
+        title={files.length > 0 ? `${files.length} file(s) queued` : 'Drop multiple files to rename & zip'}
+        onFiles={(list) => setFiles(list)}
+      />
+      <input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Prefix" className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
       <button disabled={files.length === 0} onClick={packRenamed} className="btn-3d px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold disabled:opacity-40">
         Rename {files.length} File(s) &amp; Download ZIP
       </button>
-    </div>
+    </ToolSectionCard>
   );
 }
 
@@ -468,7 +489,7 @@ function ConventionalCommitView() {
   const [msg, setMsg] = useState('add virtualized Excel AutoFilter dropdown');
   const full = `${type}${scope ? `(${scope})` : ''}: ${msg}`;
   return (
-    <div className="space-y-3 max-w-lg text-xs">
+    <ToolSectionCard className="max-w-lg text-xs">
       <div className="grid grid-cols-2 gap-2">
         <CustomSelect
           value={type}
@@ -477,11 +498,11 @@ function ConventionalCommitView() {
           className="w-full"
           options={['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'chore']}
         />
-        <input value={scope} onChange={(e) => setScope(e.target.value)} placeholder="scope" className="rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+        <input value={scope} onChange={(e) => setScope(e.target.value)} placeholder="scope" className="rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
       </div>
-      <input value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
-      <div className="p-3 rounded-xl border font-mono font-bold select-all">{full}</div>
-    </div>
+      <input value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] px-3 py-2 bg-[var(--surface)]" />
+      <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono font-bold select-all">{full}</div>
+    </ToolSectionCard>
   );
 }
 
@@ -499,10 +520,25 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
   const [bg, setBg] = useState('#18181b');
   const [previewUrl, setPreviewUrl] = useState('');
   const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
+  const updatePreviewUrl = (blob: Blob) => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const next = URL.createObjectURL(blob);
+    previewUrlRef.current = next;
+    setPreviewUrl(next);
+  };
 
   const render = (f: File, fitMode: 'cover' | 'contain', bgColor: string) => {
     const img = new Image();
+    const srcUrl = URL.createObjectURL(f);
+    img.onerror = () => URL.revokeObjectURL(srcUrl);
     img.onload = () => {
+      URL.revokeObjectURL(srcUrl);
       const c = document.createElement('canvas');
       c.width = cfg.width;
       c.height = cfg.height;
@@ -519,10 +555,10 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
       c.toBlob((b) => {
         if (!b) return;
         setOutBlob(b);
-        setPreviewUrl(URL.createObjectURL(b));
+        updatePreviewUrl(b);
       }, mime, isPngPreset ? undefined : 0.92);
     };
-    img.src = URL.createObjectURL(f);
+    img.src = srcUrl;
   };
 
   return (
@@ -557,21 +593,16 @@ function SocialResizePresetView({ cfg }: { cfg: Extract<EngineConfig, { kind: 's
         )}
       </div>
 
-      <label className="dropzone-warm flex flex-col items-center justify-center rounded-2xl p-6 cursor-pointer">
-        <Upload className="w-6 h-6 text-[var(--brand-accent)] mb-1.5" />
-        <span className="text-sm font-semibold">{file ? file.name : `Drop photo to fit ${cfg.platform} (${cfg.width}×${cfg.height})`}</span>
-        <input
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            setFile(f);
-            render(f, fit, bg);
-          }}
-        />
-      </label>
+      <ToolDropzone
+        accept="image/*"
+        title={file ? file.name : `Drop photo to fit ${cfg.platform} (${cfg.width}×${cfg.height})`}
+        onFiles={(files) => {
+          const f = files[0];
+          if (!f) return;
+          setFile(f);
+          render(f, fit, bg);
+        }}
+      />
 
       {previewUrl && outBlob && (
         <div className="space-y-3">

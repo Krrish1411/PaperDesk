@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-14 (Unified Tool Layout Standard + Mobile/Tablet/PC Responsive Fixes + MobileBottomNav + Live User Journey Suite)
+**Last Synced:** 2026-12-16 (4-Phase Master Fix Complete: Deep-Link Assets, Security Hardening, RAM/WASM Hygiene, Zero-FOUC & PWA Icons, Token Refactor & App Split)
 
 ## Done
 
@@ -27,7 +27,12 @@
   - `PdfSignTool.tsx` (honest non-DSC banner, Draw/Type/Upload Scan with paper-white removal, transparent caption, live page placement), upgraded `pdf-rotate-reorder`, `pdf-crop`, `bg-remover`, `csv-chart`, and shipped `gst-invoice`, `form-photo-kb`, `pdf-form-filler`, `doc-scanner`, `searchable-pdf`, and `bulk-rename`.
 - **Real Interactive User Journey Tests & Automated Checks:**
   - Added `tests/live-user-journeys.test.tsx` mounting the real `<App />` in `jsdom` to execute interactive clicks, mobile drawer & bottom nav checks, CustomSelect dropdown flows (`gst-invoice` CGST+SGST -> IGST, `form-photo-kb` preset switch), real AcroForm PDF upload & detection (`pdf-form-filler`), multi-file collision-safe rename (`bulk-rename`), collections persistence, and unified-layout tool mount sweeps.
-  - Verified live HTTP 200 on `http://localhost:3000` (`/`, `/favicon.svg`, `/fonts/NotoSans-Regular.ttf`, `/qpdf/qpdf.wasm`), `grep -rn '<select' src/` = `0`, `npm run check` clean, and `npm test` (`31` test files, `113` tests passing).
+  - Verified live HTTP 200 on `http://localhost:3000` (`/`, `/favicon.svg`, `/fonts/NotoSans-Regular.ttf`, `/qpdf/qpdf.wasm`), `grep -rn '<select' src/` = `0`, `npm run check` clean, and `npm test` (`32` test files, `117` tests passing).
+- **4-Phase Master Fix Complete (Phases 1–4):**
+  - **Phase 1 (Deep-Link Assets & Security):** Created `src/lib/assetUrl.ts` (`resolveRootAsset`) and wired it across `ffmpegEngine.ts`, `tesseractLocal.ts`, `pdfUnicodeFont.ts`, `offlineManager.ts`, and `main.tsx` (`sw.js`) so `/tools/<slug>/` prerendered pages never 404; added zip-bomb (500 entries / 250 MB) and zip-slip guards (`sanitizeZipEntryName`) in `ImageOcrZipTools.tsx`; created `src/lib/csvSafe.ts` (CWE-1236 guard) for `HighUtilityTools.tsx` and `SpreadsheetExtendedTools.tsx`; enforced strict local-only Content Security Policy meta tag in `index.html` and `scripts/prerender-seo.mjs`.
+  - **Phase 2 (8 GB RAM & WASM Hygiene):** Fixed FFmpeg progress listener accumulation and added 3-minute idle WASM auto-termination in `ffmpegEngine.ts`; eliminated `URL.createObjectURL` leaks across `VideoEditorTool.tsx`, `ParameterizedEngines.tsx`, `SecurityExtendedTools.tsx`, `HighUtilityTools.tsx`, `ScreenshotStudioTool.tsx`, and `MediaStudioTools.tsx`; pruned unused `@fontsource/space-grotesk`, `exifr`, and `workbox-window` dependencies.
+  - **Phase 3 (Zero-FOUC, Instant LCP, PWA & Icons):** Removed hardcoded `class="dark"` and added blocking theme script before `</head>` in `index.html` and `scripts/prerender-seo.mjs`; removed hero typewriter timer in `LandingPage.tsx` for frame-1 LCP; switched KaTeX preview in `ProExpansionTools.tsx` to semantic tokens; added drag-over state to `ToolDropzone`; generated `public/icon-192.png`, `public/icon-512.png`, and `public/icon-512-maskable.png`, added Chromium PWA `file_handlers`, and synced `242` tool counts.
+  - **Phase 4 (Design-System Tokens, App Decomposition & Regression Tests):** Replaced hardcoded `zinc-*` drift with semantic CSS tokens and adopted `ToolSectionCard`/`ToolDropzone` across all 8 tool files (`CalculatorsSuite`, `ProExpansionTools`, `DataDevTools`, `ParameterizedEngines`, `DocExtendedTools`, `DevExtendedTools`, `QuickCalcTool`, `GstInvoiceTool`); extracted `AppHeader.tsx`, `LockedPdfModal.tsx`, and `ShortcutsHelpModal.tsx` from `App.tsx`; added `tests/audit-fixes.test.ts` and verified `npm run check && npm test && npm run build`.
 
 ## Known Issues & Limitations
 

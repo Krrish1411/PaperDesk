@@ -23,6 +23,8 @@ export default function SecurityExtendedTools({ mode }: { mode: SecurityExtMode 
 
   const encodeStego = (f: File) => {
     const img = new Image();
+    const srcUrl = URL.createObjectURL(f);
+    img.onerror = () => URL.revokeObjectURL(srcUrl);
     img.onload = () => {
       const c = document.createElement('canvas');
       c.width = img.width;
@@ -43,12 +45,15 @@ export default function SecurityExtendedTools({ mode }: { mode: SecurityExtMode 
       }
       ctx.putImageData(imgData, 0, 0);
       setStegoImgUrl(c.toDataURL('image/png'));
+      URL.revokeObjectURL(srcUrl);
     };
-    img.src = URL.createObjectURL(f);
+    img.src = srcUrl;
   };
 
   const decodeStego = (f: File) => {
     const img = new Image();
+    const srcUrl = URL.createObjectURL(f);
+    img.onerror = () => URL.revokeObjectURL(srcUrl);
     img.onload = () => {
       const c = document.createElement('canvas');
       c.width = img.width;
@@ -66,8 +71,9 @@ export default function SecurityExtendedTools({ mode }: { mode: SecurityExtMode 
         outBytes.push(ch);
       }
       setDecodedMsg(new TextDecoder().decode(new Uint8Array(outBytes)));
+      URL.revokeObjectURL(srcUrl);
     };
-    img.src = URL.createObjectURL(f);
+    img.src = srcUrl;
   };
 
   if (mode === 'checksum') {

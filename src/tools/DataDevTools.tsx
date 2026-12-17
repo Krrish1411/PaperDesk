@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { ToolDropzone, ToolSectionCard } from '../components/ToolWorkspace';
 
 export type DataDevMode =
   | 'csv-json'
@@ -50,6 +51,9 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
     }
   }, [mode, jwtToken]);
 
+  const boxCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono';
+  const inputCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono text-sm';
+
   if (mode === 'csv-json') {
     const csvToJson = () => {
       const lines = textA.trim().split('\n').map((l) => l.split(',').map((c) => c.trim()));
@@ -75,11 +79,11 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
       <div className="space-y-3 text-xs">
         <div className="flex gap-2">
           <button onClick={csvToJson} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">CSV → JSON</button>
-          <button onClick={jsonToCsv} className="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 font-medium">JSON → CSV</button>
+          <button onClick={jsonToCsv} className="px-3.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-medium">JSON → CSV</button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={12} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="name,role&#10;Alice,Admin&#10;Bob,Editor" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea rows={12} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder='[{"name":"Alice","role":"Admin"}]' className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+          <textarea rows={12} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="name,role&#10;Alice,Admin&#10;Bob,Editor" className={boxCls} />
+          <textarea rows={12} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder='[{"name":"Alice","role":"Admin"}]' className={boxCls} />
         </div>
       </div>
     );
@@ -93,10 +97,15 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
     };
     return (
       <div className="space-y-4 text-xs">
-        <input type="file" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+        <ToolDropzone
+          compact
+          title="Drop any file to convert to Base64 Data URI"
+          subtitle="Reads file locally inside your browser"
+          onFiles={(list) => list[0] && onFile(list[0])}
+        />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={8} value={textA} onChange={(e) => { setTextA(e.target.value); setTextB(btoa(unescape(encodeURIComponent(e.target.value)))); }} placeholder="Plain text to Base64..." className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea rows={8} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder="Base64 / Data URI output..." className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+          <textarea rows={8} value={textA} onChange={(e) => { setTextA(e.target.value); setTextB(btoa(unescape(encodeURIComponent(e.target.value)))); }} placeholder="Plain text to Base64..." className={boxCls} />
+          <textarea rows={8} value={textB} onChange={(e) => setTextB(e.target.value)} placeholder="Base64 / Data URI output..." className={boxCls} />
         </div>
         {textB.startsWith('data:') && (
           <button onClick={() => fetch(textB).then((r) => r.blob()).then((b) => triggerDownload(b, 'decoded_file'))} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">
@@ -111,19 +120,18 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="flex gap-2">
-          <input value={regexPattern} onChange={(e) => setRegexPattern(e.target.value)} className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
-          <input value={regexFlags} onChange={(e) => setRegexFlags(e.target.value)} className="w-20 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
+          <input value={regexPattern} onChange={(e) => setRegexPattern(e.target.value)} className="flex-1 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
+          <input value={regexFlags} onChange={(e) => setRegexFlags(e.target.value)} className="w-20 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
         </div>
         {regexResult.error && <div className="text-rose-400">{regexResult.error}</div>}
-        <textarea rows={6} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="Contact support@paperdesk.app or admin@example.org for offline tools." className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
-          <div className="font-semibold mb-1.5">Matches ({regexResult.matches.length})</div>
+        <textarea rows={6} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="Contact support@paperdesk.app or admin@example.org for offline tools." className={boxCls} />
+        <ToolSectionCard title={`Matches (${regexResult.matches.length})`} muted>
           <div className="flex flex-wrap gap-1.5">
             {regexResult.matches.map((m, i) => (
               <span key={i} className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 font-mono">{m}</span>
             ))}
           </div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -131,13 +139,13 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   if (mode === 'jwt') {
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={3} value={jwtToken} onChange={(e) => setJwtToken(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={3} value={jwtToken} onChange={(e) => setJwtToken(e.target.value)} className={boxCls} />
         {jwtDecoded?.error ? (
           <div className="text-rose-400">{jwtDecoded.error}</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <pre className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 overflow-auto">{jwtDecoded?.header}</pre>
-            <pre className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 overflow-auto">{jwtDecoded?.payload}</pre>
+            <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.header}</pre>
+            <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] overflow-auto">{jwtDecoded?.payload}</pre>
           </div>
         )}
       </div>
@@ -147,12 +155,12 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   if (mode === 'url') {
     return (
       <div className="space-y-3 text-xs">
-        <textarea rows={4} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="https://example.com/search?q=hello world&tag=local" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={4} value={textA} onChange={(e) => setTextA(e.target.value)} placeholder="https://example.com/search?q=hello world&tag=local" className={boxCls} />
         <div className="flex gap-2">
           <button onClick={() => setTextB(encodeURIComponent(textA))} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-medium">Encode</button>
-          <button onClick={() => { try { setTextB(decodeURIComponent(textA)); } catch { setTextB('Invalid URI'); } }} className="px-3.5 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 font-medium">Decode</button>
+          <button onClick={() => { try { setTextB(decodeURIComponent(textA)); } catch { setTextB('Invalid URI'); } }} className="px-3.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-medium">Decode</button>
         </div>
-        <textarea readOnly rows={4} value={textB} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea readOnly rows={4} value={textB} className={boxCls} />
       </div>
     );
   }
@@ -163,12 +171,12 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
     const d = Number.isFinite(ms) ? new Date(ms) : new Date();
     return (
       <div className="space-y-3 max-w-lg text-xs">
-        <input value={epochInput} onChange={(e) => setEpochInput(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
-        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5 font-mono">
-          <div><span className="text-zinc-500">ISO-8601:</span> {d.toISOString()}</div>
-          <div><span className="text-zinc-500">Local:</span> {d.toLocaleString()}</div>
-          <div><span className="text-zinc-500">UTC:</span> {d.toUTCString()}</div>
-        </div>
+        <input value={epochInput} onChange={(e) => setEpochInput(e.target.value)} className={inputCls} />
+        <ToolSectionCard muted className="space-y-1.5 font-mono">
+          <div><span className="text-[var(--ink-2)]">ISO-8601:</span> {d.toISOString()}</div>
+          <div><span className="text-[var(--ink-2)]">Local:</span> {d.toLocaleString()}</div>
+          <div><span className="text-[var(--ink-2)]">UTC:</span> {d.toUTCString()}</div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -181,7 +189,7 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
       <div className="space-y-4 text-xs">
         <div className="grid grid-cols-3 gap-3 max-w-md">
           {['Owner', 'Group', 'Public'].map((grp, gIdx) => (
-            <div key={grp} className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2">
+            <div key={grp} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] space-y-2">
               <div className="font-semibold">{grp}</div>
               {['Read (4)', 'Write (2)', 'Exec (1)'].map((lbl, bIdx) => {
                 const pos = gIdx * 3 + bIdx;
@@ -196,7 +204,7 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
           ))}
         </div>
         <div className="text-lg font-mono font-bold text-indigo-400">
-          chmod {octal} <span className="text-zinc-500 text-sm">({sym})</span>
+          chmod {octal} <span className="text-[var(--ink-2)] text-sm">({sym})</span>
         </div>
       </div>
     );
@@ -207,14 +215,14 @@ export default function DataDevTools({ mode }: { mode: DataDevMode }) {
   return (
     <div className="space-y-3 max-w-md text-xs font-mono">
       <label className="block">
-        <span className="text-zinc-500 block mb-1">Decimal</span>
-        <input type="number" value={decNum} onChange={(e) => setDecNum(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
+        <span className="text-[var(--ink-2)] block mb-1">Decimal</span>
+        <input type="number" value={decNum} onChange={(e) => setDecNum(e.target.value)} className={inputCls} />
       </label>
-      <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5">
-        <div><span className="text-zinc-500">Binary:</span> {num.toString(2)}</div>
-        <div><span className="text-zinc-500">Octal:</span> {num.toString(8)}</div>
-        <div><span className="text-zinc-500">Hex:</span> 0x{num.toString(16).toUpperCase()}</div>
-      </div>
+      <ToolSectionCard muted className="space-y-1.5">
+        <div><span className="text-[var(--ink-2)]">Binary:</span> {num.toString(2)}</div>
+        <div><span className="text-[var(--ink-2)]">Octal:</span> {num.toString(8)}</div>
+        <div><span className="text-[var(--ink-2)]">Hex:</span> 0x{num.toString(16).toUpperCase()}</div>
+      </ToolSectionCard>
     </div>
   );
 }

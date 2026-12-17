@@ -1,4 +1,5 @@
 import type { jsPDF } from 'jspdf';
+import { resolveRootAsset } from './assetUrl';
 
 let cachedRegularB64: string | null = null;
 let cachedBoldB64: string | null = null;
@@ -17,8 +18,7 @@ function uint8ToBase64(bytes: Uint8Array): string {
 }
 
 async function fetchFontBytes(filename: string): Promise<Uint8Array> {
-  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
-  const url = `${base.replace(/\/$/, '')}/fonts/${filename}`;
+  const url = resolveRootAsset(`fonts/${filename}`);
   try {
     const res = await fetch(url);
     if (res.ok) {

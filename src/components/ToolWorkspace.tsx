@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Upload } from 'lucide-react';
 
 export interface ToolSplitLayoutProps {
@@ -140,17 +140,30 @@ export function ToolDropzone({
   compact = false,
   onFiles,
 }: ToolDropzoneProps) {
+  const [isDragging, setIsDragging] = useState(false);
+
   return (
     <label
+      data-dragging={isDragging}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
       onDragOver={(e) => e.preventDefault()}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragging(false);
+        }
+      }}
       onDrop={(e) => {
         e.preventDefault();
+        setIsDragging(false);
         const dropped = Array.from(e.dataTransfer.files || []);
         if (dropped.length > 0) onFiles(multiple ? dropped : [dropped[0]]);
       }}
-      className={`dropzone-warm flex flex-col items-center justify-center rounded-2xl cursor-pointer transition text-center ${
-        compact ? 'p-4 sm:p-5' : 'p-5 sm:p-7'
-      }`}
+      className={`dropzone-warm drop-lift flex flex-col items-center justify-center rounded-2xl cursor-pointer transition text-center ${
+        isDragging ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/8' : ''
+      } ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-7'}`}
     >
       <div className="mb-1.5">{icon ?? <Upload className="w-6 h-6 text-[var(--brand-accent)]" />}</div>
       <span className="text-xs sm:text-sm font-semibold break-all max-w-full">{title}</span>

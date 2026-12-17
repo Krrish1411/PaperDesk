@@ -53,6 +53,10 @@
 16. **Unified Tool Layout Standard & Live User Journey Suite (`tests/live-user-journeys.test.tsx`):**
     - `src/components/ToolWorkspace.tsx` (`ToolSplitLayout`, `ToolStageLayout`, `ToolSectionCard`, `ToolDropzone`) defines the shared layout standard for PDF, OCR/ZIP, and Spreadsheet tools across mobile, tablet, and desktop.
     - All 8 interactive full-`<App />` journeys in `tests/live-user-journeys.test.tsx` must pass alongside `tests/all-tools.test.ts` with `0` native `<select>` elements.
+17. **Master Fix Hardening, Deep-Link Assets & Zero-FOUC PWA Invariants (`tests/audit-fixes.test.ts`):**
+    - `resolveRootAsset` (`src/lib/assetUrl.ts`) must resolve `ffmpeg/`, `tesseract/`, `fonts/`, `qpdf/`, and `sw.js` from app root even on prerendered `/tools/<slug>/` routes.
+    - `ImageOcrZipTools` (`sanitizeZipEntryName`, 500-entry / 250 MB caps), `csvSafe.ts` (`neutralizeCsvRows` CWE-1236 guard), and strict local-only `Content-Security-Policy` + blocking `paperdesk_theme` inline script (zero hardcoded `class="dark"` on `<html>`) must remain intact in `index.html` and `scripts/prerender-seo.mjs`.
+    - `ffmpegEngine.ts` must detach per-job progress listeners and keep its 3-min idle auto-terminate timer; `public/manifest.webmanifest` must keep valid `192x192` and `512x512` PNG icons; `AppHeader`, `LockedPdfModal`, and `ShortcutsHelpModal` remain cleanly modularized from `App.tsx`.
 
 ---
 

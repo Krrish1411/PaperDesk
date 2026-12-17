@@ -3,6 +3,7 @@ import { Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeMathHtml } from '../lib/sanitize';
 import { CustomSelect } from '../components/CustomSelect';
+import { ToolDropzone, ToolSectionCard } from '../components/ToolWorkspace';
 
 export type ProToolMode =
   | 'latex'
@@ -163,11 +164,14 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     return { count: nums.length, sum, mean, median, min: nums[0], max: nums[nums.length - 1], std: Math.sqrt(variance) };
   }, [numsText]);
 
+  const boxCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono';
+  const inputCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2';
+
   if (mode === 'latex') {
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={4} value={tex} onChange={(e) => setTex(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono text-sm" />
-        <div className="p-8 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white text-zinc-900 overflow-x-auto" dangerouslySetInnerHTML={{ __html: texHtml }} />
+        <textarea rows={4} value={tex} onChange={(e) => setTex(e.target.value)} className={`${boxCls} text-sm`} />
+        <div className="p-8 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] overflow-x-auto" dangerouslySetInnerHTML={{ __html: texHtml }} />
       </div>
     );
   }
@@ -181,8 +185,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
       <div className="space-y-3 text-xs">
         <button onClick={runFmt} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">Format SQL</button>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={8} value={sqlIn} onChange={(e) => setSqlIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea readOnly rows={8} value={sqlOut} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+          <textarea rows={8} value={sqlIn} onChange={(e) => setSqlIn(e.target.value)} className={boxCls} />
+          <textarea readOnly rows={8} value={sqlOut} className={boxCls} />
         </div>
       </div>
     );
@@ -196,8 +200,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     const fetchCode = `const res = await fetch(${JSON.stringify(url)}, {\n  method: ${JSON.stringify(method)},\n  headers: ${JSON.stringify(Object.fromEntries(headers.map(([k, v]) => [k, v])), null, 2)}${body ? `,\n  body: JSON.stringify(${body})` : ''}\n});\nconst data = await res.json();`;
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <textarea rows={9} value={curlIn} onChange={(e) => setCurlIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <textarea readOnly rows={9} value={fetchCode} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={9} value={curlIn} onChange={(e) => setCurlIn(e.target.value)} className={boxCls} />
+        <textarea readOnly rows={9} value={fetchCode} className={boxCls} />
       </div>
     );
   }
@@ -214,7 +218,7 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
           value={httpQuery}
           onChange={(e) => setHttpQuery(e.target.value)}
           placeholder="Filter status codes (e.g. 404, auth, gateway)..."
-          className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2"
+          className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] px-3 py-2"
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {filtered.map(([code, name, desc]) => (
@@ -223,10 +227,10 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
               type="button"
               onClick={() => navigator.clipboard?.writeText(`${code} ${name}`)}
               title="Click to copy status code"
-              className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-start gap-3 text-left hover:border-indigo-500 transition"
+              className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] flex items-start gap-3 text-left hover:border-indigo-500 transition"
             >
               <span className={`px-2 py-0.5 rounded font-mono font-bold ${code < 300 ? 'bg-emerald-500/15 text-emerald-500' : code < 400 ? 'bg-sky-500/15 text-sky-500' : code < 500 ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}`}>{code}</span>
-              <div><div className="font-semibold">{name}</div><div className="text-zinc-500">{desc}</div></div>
+              <div><div className="font-semibold">{name}</div><div className="text-[var(--ink-2)]">{desc}</div></div>
             </button>
           ))}
         </div>
@@ -237,12 +241,12 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   if (mode === 'stats') {
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={3} value={numsText} onChange={(e) => setNumsText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={3} value={numsText} onChange={(e) => setNumsText(e.target.value)} className={boxCls} />
         {statsOut && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
             {Object.entries(statsOut).map(([k, v]) => (
-              <div key={k} className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
-                <div className="text-zinc-500 uppercase text-[10px]">{k}</div>
+              <div key={k} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
+                <div className="text-[var(--ink-2)] uppercase text-[10px]">{k}</div>
                 <div className="text-base font-bold">{Number(v.toFixed(4))}</div>
               </div>
             ))}
@@ -265,7 +269,7 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
           value={httpQuery}
           onChange={(e) => setHttpQuery(e.target.value)}
           placeholder="Search character, decimal (65), or hex (0x41)..."
-          className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 font-sans"
+          className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] px-3 py-2 font-sans"
         />
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 max-h-96 overflow-y-auto">
           {chars.map((code) => {
@@ -276,10 +280,10 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(ch)}
                 title={`Copy "${ch}" (ASCII ${code})`}
-                className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-center hover:border-indigo-500 transition"
+                className="p-2 rounded-lg border border-[var(--edge)] bg-[var(--surface)] text-center hover:border-indigo-500 transition"
               >
                 <div className="text-base font-bold">{ch === ' ' ? 'SP' : ch}</div>
-                <div className="text-[10px] text-zinc-500">{code} · 0x{code.toString(16).toUpperCase()}</div>
+                <div className="text-[10px] text-[var(--ink-2)]">{code} · 0x{code.toString(16).toUpperCase()}</div>
               </button>
             );
           })}
@@ -291,11 +295,11 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   if (mode === 'totp') {
     return (
       <div className="space-y-4 max-w-md text-xs">
-        <input value={totpSecret} onChange={(e) => setTotpSecret(e.target.value)} placeholder="Base32 Secret Key" className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono text-sm" />
-        <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+        <input value={totpSecret} onChange={(e) => setTotpSecret(e.target.value)} placeholder="Base32 Secret Key" className={`${inputCls} font-mono text-sm`} />
+        <ToolSectionCard muted className="flex items-center justify-between">
           <div className="text-4xl font-mono font-extrabold tracking-widest">{totpCode}</div>
-          <div className="text-zinc-500 font-mono">{totpRemain}s</div>
-        </div>
+          <div className="text-[var(--ink-2)] font-mono">{totpRemain}s</div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -313,8 +317,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
         <button onClick={genRsa} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><RefreshCw className="w-3.5 h-3.5" /> Generate RSA-2048 Keypair</button>
         {pemPub && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <textarea readOnly rows={8} value={pemPub} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono text-[11px]" />
-            <textarea readOnly rows={8} value={pemPriv} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono text-[11px]" />
+            <textarea readOnly rows={8} value={pemPub} className={`${boxCls} text-[11px]`} />
+            <textarea readOnly rows={8} value={pemPriv} className={`${boxCls} text-[11px]`} />
           </div>
         )}
       </div>
@@ -329,8 +333,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
       .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[SSN]');
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <textarea rows={7} value={textIn} onChange={(e) => setTextIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <textarea readOnly rows={7} value={redacted} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={7} value={textIn} onChange={(e) => setTextIn(e.target.value)} className={boxCls} />
+        <textarea readOnly rows={7} value={redacted} className={boxCls} />
       </div>
     );
   }
@@ -358,9 +362,14 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     };
     return (
       <div className="space-y-3 text-xs">
-        <input type="file" onChange={(e) => e.target.files?.[0] && inspect(e.target.files[0])} />
+        <ToolDropzone
+          compact
+          title="Drop any file to inspect hex bytes & magic header"
+          subtitle="Reads first 512 bytes locally"
+          onFiles={(list) => list[0] && void inspect(list[0])}
+        />
         {magicSig && <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 font-semibold inline-flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-emerald-500" /> {magicSig}</div>}
-        {hexDump && <pre className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 font-mono text-[11px] overflow-auto max-h-72">{hexDump}</pre>}
+        {hexDump && <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono text-[11px] overflow-auto max-h-72">{hexDump}</pre>}
       </div>
     );
   }
@@ -373,16 +382,16 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl text-xs">
         <div className="space-y-3">
-          <label className="block">Cost ($)<input type="number" value={cost} onChange={(e) => setCost(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm bg-white dark:bg-zinc-950" /></label>
-          <label className="block">Revenue ($)<input type="number" value={rev} onChange={(e) => setRev(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm bg-white dark:bg-zinc-950" /></label>
-          <label className="block">Ad Spend ($)<input type="number" value={adSpend} onChange={(e) => setAdSpend(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm bg-white dark:bg-zinc-950" /></label>
+          <label className="block">Cost ($)<input type="number" value={cost} onChange={(e) => setCost(Number(e.target.value))} className={`mt-1 ${inputCls} text-sm`} /></label>
+          <label className="block">Revenue ($)<input type="number" value={rev} onChange={(e) => setRev(Number(e.target.value))} className={`mt-1 ${inputCls} text-sm`} /></label>
+          <label className="block">Ad Spend ($)<input type="number" value={adSpend} onChange={(e) => setAdSpend(Number(e.target.value))} className={`mt-1 ${inputCls} text-sm`} /></label>
         </div>
-        <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2 text-sm">
+        <ToolSectionCard muted className="space-y-2 text-sm">
           <div>Gross Profit: <strong>${profit.toFixed(2)}</strong></div>
           <div>Gross Margin: <strong className="text-emerald-500">{margin.toFixed(1)}%</strong></div>
           <div>ROI: <strong className="text-indigo-400">{roi.toFixed(1)}%</strong></div>
           <div>ROAS: <strong>{roas.toFixed(2)}x</strong></div>
-        </div>
+        </ToolSectionCard>
       </div>
     );
   }
@@ -408,8 +417,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
           className="w-full"
           options={['PROFORMA QUOTE', 'PURCHASE ORDER', 'PAYMENT RECEIPT']}
         />
-        <input value={docClient} onChange={(e) => setDocClient(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
-        <input value={docTotal} onChange={(e) => setDocTotal(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+        <input value={docClient} onChange={(e) => setDocClient(e.target.value)} className={inputCls} />
+        <input value={docTotal} onChange={(e) => setDocTotal(e.target.value)} className={inputCls} />
         <button onClick={savePdf} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><Download className="w-4 h-4" /> Export PDF</button>
       </div>
     );
@@ -426,8 +435,8 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
             ['Deuteranopia', 'hue-rotate(-25deg) saturate(0.75)'],
             ['Achromatopsia', 'grayscale(1)'],
           ].map(([name, filter]) => (
-            <div key={name} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2">
-              <div className="h-16 rounded-lg border" style={{ backgroundColor: cbHex, filter }} />
+            <div key={name} className="p-4 rounded-xl border border-[var(--edge)] bg-[var(--surface)] space-y-2">
+              <div className="h-16 rounded-lg border border-[var(--edge)]" style={{ backgroundColor: cbHex, filter }} />
               <div className="font-semibold">{name}</div>
             </div>
           ))}
@@ -467,7 +476,7 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
             { value: 'ig-story', label: 'Instagram Story (1080×1920)' },
           ]}
         />
-        <input value={socialTitle} onChange={(e) => setSocialTitle(e.target.value)} className="w-full rounded-xl border px-3 py-2 bg-white dark:bg-zinc-950" />
+        <input value={socialTitle} onChange={(e) => setSocialTitle(e.target.value)} className={inputCls} />
         <label className="inline-flex items-center gap-2"><input type="color" value={socialBg} onChange={(e) => setSocialBg(e.target.value)} /> Canvas Fill</label>
         <button onClick={downloadBanner} className="block px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">Render &amp; Download PNG ({dims[0]}×{dims[1]})</button>
       </div>
@@ -485,10 +494,10 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     if (cur.trim()) posts.push(cur.trim());
     return (
       <div className="space-y-3 text-xs">
-        <textarea rows={5} value={threadText} onChange={(e) => setThreadText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3" />
+        <textarea rows={5} value={threadText} onChange={(e) => setThreadText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3" />
         <div className="space-y-2">
           {posts.map((p, i) => (
-            <div key={i} className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
+            <div key={i} className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">
               <span className="font-mono text-indigo-400 mr-2">{i + 1}/{posts.length}</span>{p}
             </div>
           ))}
@@ -503,9 +512,9 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
     const nato = up.map((c) => NATO[c] ?? c).join(' ');
     return (
       <div className="space-y-3 text-xs">
-        <input value={textIn} onChange={(e) => setTextIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-        <div className="p-3 rounded-xl border font-mono"><strong>Morse:</strong> {morse}</div>
-        <div className="p-3 rounded-xl border font-mono"><strong>NATO:</strong> {nato}</div>
+        <input value={textIn} onChange={(e) => setTextIn(e.target.value)} className={`${inputCls} text-sm`} />
+        <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono"><strong>Morse:</strong> {morse}</div>
+        <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono"><strong>NATO:</strong> {nato}</div>
       </div>
     );
   }
@@ -514,9 +523,9 @@ export default function ProExpansionTools({ mode }: { mode: ProToolMode }) {
   const slug = textIn.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
     <div className="space-y-3 max-w-lg text-xs">
-      <input value={textIn} onChange={(e) => setTextIn(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-      <div className="p-3 rounded-xl border font-mono"><strong>URL Slug:</strong> {slug}</div>
-      <div className="p-3 rounded-xl border font-mono"><strong>Reversed:</strong> {textIn.split('').reverse().join('')}</div>
+      <input value={textIn} onChange={(e) => setTextIn(e.target.value)} className={`${inputCls} text-sm`} />
+      <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono"><strong>URL Slug:</strong> {slug}</div>
+      <div className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono"><strong>Reversed:</strong> {textIn.split('').reverse().join('')}</div>
     </div>
   );
 }

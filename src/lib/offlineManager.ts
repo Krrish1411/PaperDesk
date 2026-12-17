@@ -3,6 +3,8 @@
  * Keeps initial app precache fast while letting users click "Download for offline" with real progress.
  */
 
+import { resolveRootAsset } from './assetUrl';
+
 export const HEAVY_ENGINE_CACHE_NAME = 'paperdesk-heavy-engines-v1';
 
 export interface OfflineEngineGroup {
@@ -65,7 +67,7 @@ export async function isEngineGroupCached(group: OfflineEngineGroup): Promise<bo
   if (typeof caches === 'undefined') return false;
   const cache = await caches.open(HEAVY_ENGINE_CACHE_NAME);
   for (const url of group.urls) {
-    const abs = new URL(url, window.location.href).href;
+    const abs = resolveRootAsset(url.replace(/^\.\//, ''));
     const match = await cache.match(abs);
     if (!match) return false;
   }
@@ -84,7 +86,7 @@ export async function downloadEngineGroup(
   let totalBytes = 0;
 
   for (let i = 0; i < group.urls.length; i++) {
-    const absUrl = new URL(group.urls[i], window.location.href).href;
+    const absUrl = resolveRootAsset(group.urls[i].replace(/^\.\//, ''));
     const resp = await fetch(absUrl);
     if (!resp.ok) {
       throw new Error(`Failed to fetch ${group.urls[i]} (HTTP ${resp.status}).`);

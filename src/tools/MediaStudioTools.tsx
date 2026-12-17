@@ -152,6 +152,12 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
     recorderRef.current?.stop();
   };
 
+  useEffect(() => {
+    return () => {
+      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+    };
+  }, [recordedUrl]);
+
   const cancelJob = () => {
     cancelledRef.current = true;
     terminateFFmpeg();

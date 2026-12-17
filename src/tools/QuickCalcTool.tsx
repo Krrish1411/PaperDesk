@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CustomSelect } from '../components/CustomSelect';
+import { ToolSectionCard } from '../components/ToolWorkspace';
 
 type CalcTab = 'emi' | 'sip' | 'percent' | 'unit';
 type UnitMode =
@@ -118,32 +119,32 @@ export default function QuickCalcTool({ initialTab = 'emi' }: { initialTab?: Cal
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
           <div className="space-y-3">
             <label className="block">
-              <span className="text-zinc-500">Loan Amount ({currency})</span>
-              <input type="number" min={0} value={principal} onChange={(e) => setPrincipal(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Loan Amount ({currency})</span>
+              <input type="number" min={0} value={principal} onChange={(e) => setPrincipal(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
             <label className="block">
-              <span className="text-zinc-500">Annual Interest (%)</span>
-              <input type="number" min={0} step="0.1" value={rate} onChange={(e) => setRate(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Annual Interest (%)</span>
+              <input type="number" min={0} step="0.1" value={rate} onChange={(e) => setRate(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
             <label className="block">
-              <span className="text-zinc-500">Tenure (Years)</span>
-              <input type="number" min={0.5} step="0.5" value={years} onChange={(e) => setYears(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Tenure (Years)</span>
+              <input type="number" min={0.5} step="0.5" value={years} onChange={(e) => setYears(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
           </div>
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 bg-zinc-50 dark:bg-zinc-900/50 space-y-3">
+          <ToolSectionCard muted className="p-5 space-y-3">
             <div>
-              <div className="text-zinc-500">Monthly EMI ({nMonths} months)</div>
+              <div className="text-[var(--ink-2)]">Monthly EMI ({nMonths} months)</div>
               <div className="text-2xl font-bold font-mono text-[var(--brand-accent)]">{fmtMoney(emi)}</div>
             </div>
-            <div className="flex justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <span className="text-zinc-500">Total Interest</span>
+            <div className="flex justify-between pt-2 border-t border-[var(--edge)]">
+              <span className="text-[var(--ink-2)]">Total Interest</span>
               <span className="font-semibold font-mono">{fmtMoney(Math.max(0, totalPay - safePrincipal))}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-500">Total Payable</span>
+              <span className="text-[var(--ink-2)]">Total Payable</span>
               <span className="font-semibold font-mono">{fmtMoney(totalPay)}</span>
             </div>
-          </div>
+          </ToolSectionCard>
         </div>
       )}
 
@@ -151,48 +152,48 @@ export default function QuickCalcTool({ initialTab = 'emi' }: { initialTab?: Cal
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
           <div className="space-y-3">
             <label className="block">
-              <span className="text-zinc-500">Monthly Investment ({currency})</span>
-              <input type="number" min={0} value={monthly} onChange={(e) => setMonthly(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Monthly Investment ({currency})</span>
+              <input type="number" min={0} value={monthly} onChange={(e) => setMonthly(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
             <label className="block">
-              <span className="text-zinc-500">Expected Return (% p.a.)</span>
-              <input type="number" min={0} step="0.5" value={sipRate} onChange={(e) => setSipRate(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Expected Return (% p.a.)</span>
+              <input type="number" min={0} step="0.5" value={sipRate} onChange={(e) => setSipRate(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
             <label className="block">
-              <span className="text-zinc-500">Years</span>
-              <input type="number" min={0.5} step="0.5" value={sipYears} onChange={(e) => setSipYears(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm font-mono" />
+              <span className="text-[var(--ink-2)]">Years</span>
+              <input type="number" min={0.5} step="0.5" value={sipYears} onChange={(e) => setSipYears(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm font-mono" />
             </label>
           </div>
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 bg-zinc-50 dark:bg-zinc-900/50 space-y-3">
+          <ToolSectionCard muted className="p-5 space-y-3">
             <div>
-              <div className="text-zinc-500">Estimated Value</div>
+              <div className="text-[var(--ink-2)]">Estimated Value</div>
               <div className="text-2xl font-bold font-mono text-emerald-500">{fmtMoney(sipFuture)}</div>
             </div>
-            <div className="flex justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <span className="text-zinc-500">Invested</span>
+            <div className="flex justify-between pt-2 border-t border-[var(--edge)]">
+              <span className="text-[var(--ink-2)]">Invested</span>
               <span className="font-semibold font-mono">{fmtMoney(safeMonthly * sn)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-500">Wealth Gained</span>
+              <span className="text-[var(--ink-2)]">Wealth Gained</span>
               <span className="font-semibold font-mono text-emerald-500">{fmtMoney(Math.max(0, sipFuture - safeMonthly * sn))}</span>
             </div>
-          </div>
+          </ToolSectionCard>
         </div>
       )}
 
       {tab === 'percent' && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <input type="number" value={pctA} onChange={(e) => setPctA(Number(e.target.value))} className="w-24 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono" />
-          <span className="text-zinc-500">% of</span>
-          <input type="number" value={pctB} onChange={(e) => setPctB(Number(e.target.value))} className="w-32 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono" />
-          <span className="text-zinc-500">=</span>
+          <input type="number" value={pctA} onChange={(e) => setPctA(Number(e.target.value))} className="w-24 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono" />
+          <span className="text-[var(--ink-2)]">% of</span>
+          <input type="number" value={pctB} onChange={(e) => setPctB(Number(e.target.value))} className="w-32 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono" />
+          <span className="text-[var(--ink-2)]">=</span>
           <span className="text-lg font-bold font-mono text-[var(--brand-accent)]">{((pctA / 100) * pctB).toFixed(2)}</span>
         </div>
       )}
 
       {tab === 'unit' && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <input type="number" value={unitVal} onChange={(e) => setUnitVal(Number(e.target.value))} className="w-28 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono" />
+          <input type="number" value={unitVal} onChange={(e) => setUnitVal(Number(e.target.value))} className="w-28 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono" />
           <CustomSelect
             value={unitMode}
             onChange={(v) => setUnitMode(v as UnitMode)}

@@ -139,7 +139,6 @@ export default defineConfig({
       'turndown',
       'dompurify',
       'diff',
-      'exifr',
       'fast-xml-parser',
       'gifenc',
       'js-yaml',

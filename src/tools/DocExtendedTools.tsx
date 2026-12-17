@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Mic, Square, Volume2 } from 'lucide-react';
+import { ToolSectionCard } from '../components/ToolWorkspace';
 
 export type DocExtMode =
   | 'regex-replace'
@@ -40,6 +41,9 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     }
   }, [pad, mode]);
 
+  const boxCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 font-mono';
+  const inputCls = 'w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-sm';
+
   if (mode === 'regex-replace') {
     let out = text;
     try {
@@ -50,12 +54,12 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     return (
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-2 gap-3">
-          <input value={findRe} onChange={(e) => setFindRe(e.target.value)} placeholder="Regex pattern" className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono" />
-          <input value={replaceStr} onChange={(e) => setReplaceStr(e.target.value)} placeholder="Replacement ($1)" className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 font-mono" />
+          <input value={findRe} onChange={(e) => setFindRe(e.target.value)} placeholder="Regex pattern" className="rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono" />
+          <input value={replaceStr} onChange={(e) => setReplaceStr(e.target.value)} placeholder="Replacement ($1)" className="rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 font-mono" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-          <textarea readOnly rows={8} value={out} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+          <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className={boxCls} />
+          <textarea readOnly rows={8} value={out} className={boxCls} />
         </div>
       </div>
     );
@@ -67,7 +71,7 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     return (
       <div className="space-y-3 text-xs">
         <label className="flex items-center gap-3"><span>Paragraphs ({loremCount})</span><input type="range" min={1} max={10} value={loremCount} onChange={(e) => setLoremCount(Number(e.target.value))} className="accent-indigo-500" /></label>
-        <textarea readOnly rows={9} value={generated} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 text-sm" />
+        <textarea readOnly rows={9} value={generated} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-sm" />
       </div>
     );
   }
@@ -81,8 +85,8 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     };
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <textarea rows={9} value={richHtml} onChange={(e) => convert(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
-        <textarea readOnly rows={9} value={mdOut} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 font-mono" />
+        <textarea rows={9} value={richHtml} onChange={(e) => convert(e.target.value)} className={boxCls} />
+        <textarea readOnly rows={9} value={mdOut} className={boxCls} />
       </div>
     );
   }
@@ -110,7 +114,7 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
           {listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           {listening ? 'Listening...' : 'Start Dictation'}
         </button>
-        <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 text-sm" />
+        <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-sm" />
       </div>
     );
   }
@@ -126,11 +130,11 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
       <div className="space-y-3 text-xs">
         <div className="flex items-center gap-3">
           <button onClick={speak} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><Volume2 className="w-4 h-4" /> Read Aloud</button>
-          <button onClick={() => window.speechSynthesis.cancel()} className="px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700">Stop</button>
+          <button onClick={() => window.speechSynthesis.cancel()} className="px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">Stop</button>
           <span>Speed ({ttsRate}x)</span>
           <input type="range" min={0.6} max={2} step={0.1} value={ttsRate} onChange={(e) => setTtsRate(Number(e.target.value))} className="accent-indigo-500" />
         </div>
-        <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 text-sm" />
+        <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-sm" />
       </div>
     );
   }
@@ -149,9 +153,9 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     };
     return (
       <div className="space-y-3 max-w-lg text-xs">
-        <input value={cvName} onChange={(e) => setCvName(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-        <input value={cvRole} onChange={(e) => setCvRole(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm" />
-        <textarea rows={5} value={cvSummary} onChange={(e) => setCvSummary(e.target.value)} className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-3 text-sm" />
+        <input value={cvName} onChange={(e) => setCvName(e.target.value)} className={inputCls} />
+        <input value={cvRole} onChange={(e) => setCvRole(e.target.value)} className={inputCls} />
+        <textarea rows={5} value={cvSummary} onChange={(e) => setCvSummary(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 text-sm" />
         <button onClick={exportCv} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><Download className="w-4 h-4" /> Export ATS PDF</button>
       </div>
     );
@@ -160,8 +164,8 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
   if (mode === 'scratchpad') {
     return (
       <div className="space-y-2 text-xs">
-        <div className="text-zinc-500">Auto-saved locally in browser storage</div>
-        <textarea rows={14} value={pad} onChange={(e) => setPad(e.target.value)} placeholder="Write private offline notes..." className="w-full rounded-xl border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-4 text-sm leading-relaxed" />
+        <div className="text-[var(--ink-2)]">Auto-saved locally in browser storage</div>
+        <textarea rows={14} value={pad} onChange={(e) => setPad(e.target.value)} placeholder="Write private offline notes..." className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 text-sm leading-relaxed" />
       </div>
     );
   }
@@ -171,9 +175,9 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
   const wpm = Math.round((typed.length / 5) / elapsedMin);
   return (
     <div className="space-y-4 max-w-2xl text-sm">
-      <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 font-mono leading-relaxed text-zinc-500">
+      <ToolSectionCard muted className="font-mono leading-relaxed text-[var(--ink-2)]">
         {samplePrompt}
-      </div>
+      </ToolSectionCard>
       <textarea
         rows={4}
         value={typed}
@@ -182,11 +186,11 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
           setTyped(e.target.value);
         }}
         placeholder="Start typing the prompt above..."
-        className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-3 font-mono"
+        className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono"
       />
       <div className="flex items-center justify-between text-xs">
         <span>Speed: <strong className="text-indigo-400 text-base">{typed.length ? wpm : 0} WPM</strong></span>
-        <button onClick={() => { setTyped(''); startTimeRef.current = null; }} className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700">Reset</button>
+        <button onClick={() => { setTyped(''); startTimeRef.current = null; }} className="px-3 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)]">Reset</button>
       </div>
     </div>
   );

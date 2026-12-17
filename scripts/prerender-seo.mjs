@@ -73,10 +73,14 @@ function buildToolPageHtml({ id, name, category, description }, headAssetsHtml) 
   };
 
   return `<!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
+    />
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${escapeHtml(url)}" />
@@ -93,6 +97,7 @@ function buildToolPageHtml({ id, name, category, description }, headAssetsHtml) 
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
     <script>window.__PAPERDESK_INITIAL_TOOL__=${JSON.stringify(id)};</script>
     ${headAssetsHtml}
+    <script>(function(){try{var t=localStorage.getItem('paperdesk_theme')||localStorage.getItem('localbox_theme');var d=t?t==='dark':!window.matchMedia('(prefers-color-scheme: light)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){document.documentElement.classList.add('dark');}})();</script>
   </head>
   <body class="antialiased selection:bg-amber-300/40 selection:text-zinc-900 dark:selection:bg-indigo-400/30 dark:selection:text-white">
     <div id="root">

@@ -12,6 +12,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { CustomSelect } from '../components/CustomSelect';
+import { ToolSectionCard } from '../components/ToolWorkspace';
 import {
   buildGstInvoicePdfBytes,
   buildUpiUri,
@@ -707,65 +708,65 @@ export function GstInvoiceTool() {
 
         {/* Right: Live A4 Paper Preview */}
         <div className="xl:col-span-5 xl:sticky xl:top-20">
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white text-zinc-900 shadow-lg overflow-hidden">
+          <div className="rounded-2xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] shadow-lg overflow-hidden">
             {/* Invoice Top Bar */}
-            <div className="bg-zinc-900 text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[var(--ink)] text-[var(--paper)] px-5 py-3 flex items-center justify-between">
               <span className="text-sm font-bold tracking-wide">{data.invoiceKind}</span>
-              <span className="text-[11px] text-zinc-300">
+              <span className="text-[11px] opacity-75">
                 {calc.isTaxExemptKind ? 'Exempt Supply' : calc.isInterState ? 'IGST' : 'CGST + SGST'}
               </span>
             </div>
 
             <div className="p-5 space-y-4 text-xs">
               {/* Seller & Meta */}
-              <div className="flex flex-wrap justify-between gap-3 pb-3 border-b border-zinc-200">
+              <div className="flex flex-wrap justify-between gap-3 pb-3 border-b border-[var(--edge)]">
                 <div className="space-y-0.5 max-w-[55%]">
-                  <div className="font-bold text-sm text-zinc-900">{data.sellerName || 'Seller Name'}</div>
+                  <div className="font-bold text-sm text-[var(--ink)]">{data.sellerName || 'Seller Name'}</div>
                   {data.sellerGstin && (
-                    <div className="font-mono text-[11px] font-semibold text-zinc-700">
+                    <div className="font-mono text-[11px] font-semibold text-[var(--ink-2)]">
                       GSTIN: {data.sellerGstin}
                     </div>
                   )}
-                  <div className="text-[11px] text-zinc-600">
+                  <div className="text-[11px] text-[var(--ink-2)]">
                     State: {data.sellerStateCode} - {getStateName(data.sellerStateCode)}
                   </div>
                   {data.sellerAddress && (
-                    <div className="text-[11px] text-zinc-500">{data.sellerAddress}</div>
+                    <div className="text-[11px] text-[var(--ink-2)] opacity-85">{data.sellerAddress}</div>
                   )}
                 </div>
                 <div className="text-right space-y-0.5 text-[11px]">
                   <div>
-                    <span className="text-zinc-500">No:</span>{' '}
+                    <span className="text-[var(--ink-2)]">No:</span>{' '}
                     <strong className="font-mono">{data.invoiceNumber}</strong>
                   </div>
                   <div>
-                    <span className="text-zinc-500">Date:</span> {data.invoiceDate}
+                    <span className="text-[var(--ink-2)]">Date:</span> {data.invoiceDate}
                   </div>
                   <div>
-                    <span className="text-zinc-500">POS:</span> {data.placeOfSupplyCode} -{' '}
+                    <span className="text-[var(--ink-2)]">POS:</span> {data.placeOfSupplyCode} -{' '}
                     {getStateName(data.placeOfSupplyCode)}
                   </div>
                   <div>
-                    <span className="text-zinc-500">RCM:</span> {data.reverseCharge ? 'Yes' : 'No'}
+                    <span className="text-[var(--ink-2)]">RCM:</span> {data.reverseCharge ? 'Yes' : 'No'}
                   </div>
                 </div>
               </div>
 
               {/* Bill To */}
-              <div className="rounded-lg bg-zinc-50 border border-zinc-200 px-3 py-2 space-y-0.5">
-                <div className="text-[10px] font-bold uppercase text-zinc-400">Bill To</div>
-                <div className="font-bold text-zinc-900">{data.buyerName || 'Customer Name'}</div>
-                <div className="text-[11px] text-zinc-600">
+              <ToolSectionCard muted className="rounded-lg px-3 py-2 space-y-0.5">
+                <div className="text-[10px] font-bold uppercase text-[var(--ink-3)]">Bill To</div>
+                <div className="font-bold text-[var(--ink)]">{data.buyerName || 'Customer Name'}</div>
+                <div className="text-[11px] text-[var(--ink-2)]">
                   {data.buyerGstin ? `GSTIN: ${data.buyerGstin}` : 'Unregistered Buyer'}
                 </div>
-                {data.buyerAddress && <div className="text-[11px] text-zinc-500">{data.buyerAddress}</div>}
-              </div>
+                {data.buyerAddress && <div className="text-[11px] text-[var(--ink-2)] opacity-85">{data.buyerAddress}</div>}
+              </ToolSectionCard>
 
               {/* Items Table */}
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px] border-collapse">
                   <thead>
-                    <tr className="bg-zinc-100 text-zinc-600 border-y border-zinc-200">
+                    <tr className="bg-[var(--paper-2)] text-[var(--ink-2)] border-y border-[var(--edge)]">
                       <th className="py-1.5 px-1.5 text-left">Item</th>
                       <th className="py-1.5 px-1 text-center">HSN</th>
                       <th className="py-1.5 px-1 text-right">Taxable</th>
@@ -773,21 +774,21 @@ export function GstInvoiceTool() {
                       <th className="py-1.5 px-1.5 text-right">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[var(--edge)]">
                     {calc.lines.map((line) => (
                       <tr key={line.id}>
                         <td className="py-1.5 px-1.5">
-                          <div className="font-medium text-zinc-900">{line.description || '—'}</div>
-                          <div className="text-[10px] text-zinc-500">
+                          <div className="font-medium text-[var(--ink)]">{line.description || '—'}</div>
+                          <div className="text-[10px] text-[var(--ink-2)]">
                             {line.qty} {line.unit} × {formatINR(line.rate)}
                             {line.discountPct > 0 ? ` (-${line.discountPct}%)` : ''}
                           </div>
                         </td>
-                        <td className="py-1.5 px-1 text-center font-mono text-[10px] text-zinc-600">
+                        <td className="py-1.5 px-1 text-center font-mono text-[10px] text-[var(--ink-2)]">
                           {line.hsn || '—'}
                         </td>
                         <td className="py-1.5 px-1 text-right font-mono">{formatINR(line.taxableValue)}</td>
-                        <td className="py-1.5 px-1 text-right font-mono text-[10px] text-zinc-600">
+                        <td className="py-1.5 px-1 text-right font-mono text-[10px] text-[var(--ink-2)]">
                           {calc.isInterState
                             ? `IGST ${line.igstRate}%`
                             : `C+S ${line.gstRate}%`}
@@ -802,30 +803,30 @@ export function GstInvoiceTool() {
               </div>
 
               {/* Totals */}
-              <div className="border-t border-zinc-200 pt-2.5 space-y-1 text-[11px]">
-                <div className="flex justify-between text-zinc-600">
+              <div className="border-t border-[var(--edge)] pt-2.5 space-y-1 text-[11px]">
+                <div className="flex justify-between text-[var(--ink-2)]">
                   <span>Taxable Subtotal</span>
                   <span className="font-mono">{formatINR(calc.totalTaxable)}</span>
                 </div>
                 {calc.isInterState ? (
-                  <div className="flex justify-between text-zinc-600">
+                  <div className="flex justify-between text-[var(--ink-2)]">
                     <span>IGST</span>
                     <span className="font-mono">{formatINR(calc.totalIgst)}</span>
                   </div>
                 ) : (
                   <>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-[var(--ink-2)]">
                       <span>CGST</span>
                       <span className="font-mono">{formatINR(calc.totalCgst)}</span>
                     </div>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-[var(--ink-2)]">
                       <span>SGST</span>
                       <span className="font-mono">{formatINR(calc.totalSgst)}</span>
                     </div>
                   </>
                 )}
                 {data.roundOffEnabled && calc.roundOff !== 0 && (
-                  <div className="flex justify-between text-zinc-500">
+                  <div className="flex justify-between text-[var(--ink-2)]">
                     <span>Round Off</span>
                     <span className="font-mono">
                       {calc.roundOff >= 0 ? '+' : ''}
@@ -833,22 +834,22 @@ export function GstInvoiceTool() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between items-center bg-zinc-900 text-white px-3 py-2 rounded-lg font-bold text-xs mt-1.5">
+                <div className="flex justify-between items-center bg-[var(--ink)] text-[var(--paper)] px-3 py-2 rounded-lg font-bold text-xs mt-1.5">
                   <span>Grand Total</span>
                   <span className="font-mono text-sm">{formatINR(calc.grandTotal)}</span>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-zinc-50 border border-zinc-200 px-3 py-2 text-[11px]">
-                <span className="text-[10px] uppercase font-bold text-zinc-400 block">Amount in Words</span>
-                <span className="font-semibold text-zinc-800">{calc.amountInWords}</span>
+              <div className="rounded-lg bg-[var(--paper-2)] border border-[var(--edge)] px-3 py-2 text-[11px]">
+                <span className="text-[10px] uppercase font-bold text-[var(--ink-3)] block">Amount in Words</span>
+                <span className="font-semibold text-[var(--ink)]">{calc.amountInWords}</span>
               </div>
 
               {/* HSN Summary */}
               {!calc.isTaxExemptKind && calc.hsnSummary.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold uppercase text-zinc-400">HSN / SAC Summary</div>
-                  <div className="grid grid-cols-4 text-[10px] font-semibold bg-zinc-100 px-2 py-1 rounded">
+                  <div className="text-[10px] font-bold uppercase text-[var(--ink-3)]">HSN / SAC Summary</div>
+                  <div className="grid grid-cols-4 text-[10px] font-semibold bg-[var(--paper-2)] border border-[var(--edge)] px-2 py-1 rounded">
                     <span>HSN</span>
                     <span className="text-right">Taxable</span>
                     <span className="text-right">Rate</span>
@@ -857,7 +858,7 @@ export function GstInvoiceTool() {
                   {calc.hsnSummary.map((row) => (
                     <div
                       key={`${row.hsn}-${row.gstRate}`}
-                      className="grid grid-cols-4 text-[10px] px-2 py-0.5 font-mono text-zinc-700"
+                      className="grid grid-cols-4 text-[10px] px-2 py-0.5 font-mono text-[var(--ink-2)]"
                     >
                       <span>{row.hsn}</span>
                       <span className="text-right">{formatINR(row.taxableValue)}</span>
@@ -869,8 +870,8 @@ export function GstInvoiceTool() {
               )}
 
               {/* UPI QR + Signatory */}
-              <div className="flex items-end justify-between pt-2 border-t border-zinc-200 gap-3">
-                <div className="text-[10px] text-zinc-600 space-y-0.5">
+              <div className="flex items-end justify-between pt-2 border-t border-[var(--edge)] gap-3">
+                <div className="text-[10px] text-[var(--ink-2)] space-y-0.5">
                   {data.bankName && <div>Bank: {data.bankName}</div>}
                   {data.bankAccount && <div className="font-mono">A/C: {data.bankAccount}</div>}
                   {data.bankIfsc && <div className="font-mono">IFSC: {data.bankIfsc}</div>}
@@ -881,9 +882,9 @@ export function GstInvoiceTool() {
                     <img
                       src={upiQrPreview}
                       alt="UPI Payment QR"
-                      className="w-16 h-16 border border-zinc-200 rounded p-0.5"
+                      className="w-16 h-16 border border-[var(--edge)] bg-white rounded p-0.5"
                     />
-                    <div className="text-[9px] font-semibold text-zinc-500 mt-0.5">Scan to Pay</div>
+                    <div className="text-[9px] font-semibold text-[var(--ink-2)] mt-0.5">Scan to Pay</div>
                   </div>
                 )}
               </div>

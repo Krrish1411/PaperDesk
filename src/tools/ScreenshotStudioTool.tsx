@@ -36,8 +36,10 @@ export default function ScreenshotStudioTool({
   const loadFile = (f: File) => {
     setFile(f);
     const img = new Image();
-    img.onload = () => setImgEl(img);
-    img.src = URL.createObjectURL(f);
+    const u = URL.createObjectURL(f);
+    img.onload = () => { URL.revokeObjectURL(u); setImgEl(img); };
+    img.onerror = () => URL.revokeObjectURL(u);
+    img.src = u;
   };
 
   useEffect(() => {

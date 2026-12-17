@@ -1,3 +1,5 @@
+import { resolveRootAsset } from './assetUrl';
+
 /**
  * Self-hosted Tesseract.js worker, core, and language data paths (zero CDN requests).
  * Assets are copied/served from `<BASE_URL>tesseract/` at dev and build time.
@@ -10,16 +12,18 @@ export interface TesseractLocalPaths {
 }
 
 export function getTesseractLocalPaths(baseHref?: string): TesseractLocalPaths {
-  const base =
-    baseHref ??
-    (typeof window !== 'undefined'
-      ? new URL(import.meta.env.BASE_URL || './', window.location.href).href
-      : './');
-  const normalized = base.endsWith('/') ? base : `${base}/`;
+  if (baseHref) {
+    const normalized = baseHref.endsWith('/') ? baseHref : `${baseHref}/`;
+    return {
+      workerPath: `${normalized}tesseract/worker.min.js`,
+      corePath: `${normalized}tesseract/`,
+      langPath: `${normalized}tesseract/lang`,
+    };
+  }
   return {
-    workerPath: `${normalized}tesseract/worker.min.js`,
-    corePath: `${normalized}tesseract/`,
-    langPath: `${normalized}tesseract/lang`,
+    workerPath: resolveRootAsset('tesseract/worker.min.js'),
+    corePath: resolveRootAsset('tesseract/'),
+    langPath: resolveRootAsset('tesseract/lang'),
   };
 }
 

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Clock,
@@ -45,8 +44,6 @@ export const COMMON_TASKS = [
 const HERO_LINE_1 = 'Everything you need,';
 const HERO_LINE_2 = 'right in your browser.';
 
-let hasPlayedStartup = false;
-
 export function LandingPage({
   topTools,
   pinnedTools,
@@ -62,33 +59,6 @@ export function LandingPage({
   onGoToIntro,
 }: LandingPageProps) {
   const findTool = (id: string) => ALL_TOOLS.find((t) => t.id === id);
-
-  const [typedCount, setTypedCount] = useState(() =>
-    hasPlayedStartup ? HERO_LINE_1.length + HERO_LINE_2.length : 0,
-  );
-  const fullLen = HERO_LINE_1.length + HERO_LINE_2.length;
-
-  useEffect(() => {
-    if (hasPlayedStartup) return;
-    const timer = setInterval(() => {
-      setTypedCount((prev) => {
-        if (prev >= fullLen) {
-          clearInterval(timer);
-          hasPlayedStartup = true;
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 22);
-    return () => clearInterval(timer);
-  }, [fullLen]);
-
-  const introDone = typedCount >= fullLen;
-  const line1Text = HERO_LINE_1.slice(0, Math.min(typedCount, HERO_LINE_1.length));
-  const line2Text =
-    typedCount > HERO_LINE_1.length
-      ? HERO_LINE_2.slice(0, typedCount - HERO_LINE_1.length)
-      : '';
 
   return (
     <div className="space-y-14 pb-10">
@@ -113,15 +83,10 @@ export function LandingPage({
             </div>
 
             <h1 className="text-[28px] sm:text-[44px] xl:text-[54px] font-extrabold tracking-[-0.04em] leading-[1.22] sm:leading-[1.16] min-h-[88px] sm:min-h-[128px]">
-              <span className="block">{line1Text}</span>
-              {line2Text.length > 0 && (
-                <span className="block mt-1.5 sm:mt-2">
-                  <span className="editorial-highlight">{line2Text}</span>
-                </span>
-              )}
-              {!introDone && (
-                <span className="inline-block w-[3px] h-[0.9em] bg-[var(--brand-accent)] ml-1 align-middle animate-caret" />
-              )}
+              <span className="block">{HERO_LINE_1}</span>
+              <span className="block mt-1.5 sm:mt-2">
+                <span className="editorial-highlight">{HERO_LINE_2}</span>
+              </span>
             </h1>
 
             <p

@@ -164,6 +164,18 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
   const rafRef = useRef<number | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const createdUrlsRef = useRef<Set<string>>(new Set());
+
+  const trackUrl = (blob: Blob) => {
+    const u = URL.createObjectURL(blob);
+    createdUrlsRef.current.add(u);
+    return u;
+  };
+
+  const revokeTrackedUrl = (u: string) => {
+    URL.revokeObjectURL(u);
+    createdUrlsRef.current.delete(u);
+  };
 
   const activeClip = clips[activeClipIdx] ?? null;
 
@@ -180,7 +192,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
     });
 
   const addVideoFile = async (f: File, replaceIdx?: number) => {
-    const url = URL.createObjectURL(f);
+    const url = trackUrl(f);
     const dur = await probeDuration(url);
     const seg: ClipSegment = {
       id: `${Date.now()}-${Math.random()}`,
@@ -198,7 +210,13 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
       keyframes: [],
     };
     if (typeof replaceIdx === 'number') {
-      setClips((prev) => prev.map((c, i) => (i === replaceIdx ? seg : c)));
+      setClips((prev) => {
+        const old = prev[replaceIdx];
+        if (old && !prev.some((c, i) => i !== replaceIdx && c.url === old.url)) {
+          revokeTrackedUrl(old.url);
+        }
+        return prev.map((c, i) => (i === replaceIdx ? seg : c));
+      });
       setActiveClipIdx(replaceIdx);
     } else {
       setClips((prev) => {
@@ -221,6 +239,8 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       audioElsRef.current.forEach((a) => a.pause());
+      createdUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      createdUrlsRef.current.clear();
     };
   }, []);
 
@@ -765,7 +785,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
               </div>
               <label className="btn-paper w-full py-1.5 rounded-xl bg-[var(--surface)] cursor-pointer inline-flex items-center justify-center gap-1.5 font-semibold">
                 <ImagePlus className="w-3.5 h-3.5" /> Upload Background Photo
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const img = new Image(); img.onload = () => setChromaBgImg(img); img.src = URL.createObjectURL(f); }} />
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const img = new Image(); const objUrl = URL.createObjectURL(f); img.onload = () => { URL.revokeObjectURL(objUrl); setChromaBgImg(img); }; img.onerror = () => URL.revokeObjectURL(objUrl); img.src = objUrl; }} />
               </label>
             </div>
           )}
@@ -776,7 +796,7 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                 <input value={draftText} onChange={(e) => setDraftText(e.target.value)} placeholder="Caption text..." className="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--edge)] bg-[var(--surface)]" />
                 <button type="button" onClick={() => setOverlays((p) => [...p, { id: String(Date.now()), kind: 'text', text: draftText || 'Caption', start: Number(clipTime.toFixed(1)), end: activeClip.trimEnd, xPct: 50, yPct: 82, sizePct: 100, color: '#ffffff', pill: true }])} className="btn-primary px-3 py-1.5 rounded-lg font-bold">+ Text</button>
                 <label className="btn-paper px-2.5 py-1.5 rounded-lg bg-[var(--surface)] cursor-pointer font-semibold inline-flex items-center">+ Img
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const img = new Image(); img.onload = () => setOverlays((p) => [...p, { id: String(Date.now()), kind: 'image', text: f.name, imgEl: img, start: Number(clipTime.toFixed(1)), end: activeClip.trimEnd, xPct: 50, yPct: 30, sizePct: 100, color: '#ffffff', pill: false }]); img.src = URL.createObjectURL(f); }} />
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const img = new Image(); const objUrl = URL.createObjectURL(f); img.onload = () => { URL.revokeObjectURL(objUrl); setOverlays((p) => [...p, { id: String(Date.now()), kind: 'image', text: f.name, imgEl: img, start: Number(clipTime.toFixed(1)), end: activeClip.trimEnd, xPct: 50, yPct: 30, sizePct: 100, color: '#ffffff', pill: false }]); }; img.onerror = () => URL.revokeObjectURL(objUrl); img.src = objUrl; }} />
                 </label>
               </div>
               <div className="space-y-2 max-h-44 overflow-y-auto">
@@ -801,14 +821,14 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   {activeClip.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />} Clip Audio: {activeClip.muted ? 'Muted' : `${activeClip.volume}%`}
                 </button>
                 <label className="btn-primary px-3 py-1.5 rounded-xl cursor-pointer font-bold inline-flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Add Audio
-                  <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => { if (!e.target.files) return; setAudioTracks((p) => [...p, ...Array.from(e.target.files!).map((f) => ({ id: `${Date.now()}-${Math.random()}`, name: f.name, url: URL.createObjectURL(f), volume: 85, muted: false, startOffset: Number(clipTime.toFixed(1)) }))]); }} />
+                  <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => { if (!e.target.files) return; setAudioTracks((p) => [...p, ...Array.from(e.target.files!).map((f) => ({ id: `${Date.now()}-${Math.random()}`, name: f.name, url: trackUrl(f), volume: 85, muted: false, startOffset: Number(clipTime.toFixed(1)) }))]); }} />
                 </label>
               </div>
               <label className="block"><span>Active Clip Volume ({activeClip.volume}%)</span><input type="range" min={0} max={100} value={activeClip.volume} onChange={(e) => updateActiveClip({ volume: Number(e.target.value) })} className="w-full" /></label>
               <div className="space-y-2 max-h-36 overflow-y-auto">
                 {audioTracks.map((tr) => (
                   <div key={tr.id} className="p-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] space-y-1">
-                    <div className="flex justify-between items-center font-semibold"><span className="truncate">{tr.name}</span><div className="flex items-center gap-1"><button type="button" onClick={() => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, muted: !x.muted } : x)))} className="px-1.5 py-0.5 rounded border border-[var(--edge)]">{tr.muted ? 'Unmute' : 'Mute'}</button><button type="button" onClick={() => { audioElsRef.current.get(tr.id)?.pause(); setAudioTracks((p) => p.filter((x) => x.id !== tr.id)); }} className="text-rose-500"><Trash2 className="w-3.5 h-3.5" /></button></div></div>
+                    <div className="flex justify-between items-center font-semibold"><span className="truncate">{tr.name}</span><div className="flex items-center gap-1"><button type="button" onClick={() => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, muted: !x.muted } : x)))} className="px-1.5 py-0.5 rounded border border-[var(--edge)]">{tr.muted ? 'Unmute' : 'Mute'}</button><button type="button" onClick={() => { audioElsRef.current.get(tr.id)?.pause(); revokeTrackedUrl(tr.url); setAudioTracks((p) => p.filter((x) => x.id !== tr.id)); }} className="text-rose-500"><Trash2 className="w-3.5 h-3.5" /></button></div></div>
                     <input type="range" min={0} max={100} value={tr.volume} onChange={(e) => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, volume: Number(e.target.value) } : x)))} className="w-full" />
                   </div>
                 ))}
