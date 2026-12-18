@@ -21,9 +21,12 @@
 
 ```text
 index.html                  # App shell HTML (no external font CDNs)
+README.md, CONTRIBUTING.md  # Launch-ready project README, privacy table, & contributor guidelines
 vite.config.ts              # Build, manualChunks, local engine asset copy plugin, Workbox PWA rules
-.github/workflows/deploy.yml # Test- & audit-gated GitHub Pages CI/CD pipeline
-.github/workflows/cleanup-runs-artifacts.yml # Daily scheduled + manual Actions run & artifact cleaner
+.github/
+  workflows/deploy.yml      # Test- & audit-gated GitHub Pages CI/CD pipeline
+  workflows/cleanup-runs-artifacts.yml # Daily scheduled + manual Actions run & artifact cleaner
+  ISSUE_TEMPLATE/           # GitHub bug_report.md & feature_request.md templates
 scripts/
   check-catalog.mjs         # Checks 0 duplicate IDs, 0 unmapped core routes, 0 missing icons
   prerender-seo.mjs         # Generates dist/tools/<slug>/index.html (zero redirect) + sitemap.xml

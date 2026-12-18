@@ -2,6 +2,8 @@
   "name": "paperdesk",
   "private": true,
   "version": "1.0.0",
+  "description": "220+ private, zero-upload offline browser tools for PDFs, Universal File Conversion, SQL Analytics, Images, Video/Audio, and Developer Utilities.",
+  "homepage": "https://krrish1411.github.io/PaperDesk/",
   "type": "module",
   "scripts": {
     "dev": "vite",

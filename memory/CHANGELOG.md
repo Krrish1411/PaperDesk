@@ -1,5 +1,9 @@
 # PaperDesk — Memory Changelog
 
+## 2026-12-18 — README v2.3 Upgrade, CONTRIBUTING.md, Issue Templates & Repo Metadata
+- **Launch-ready documentation:** Replaced `README.md` with v2.3 showcase (`docs/assets/paperdesk-hero.png` & `paperdesk-showcase.png`), comparison table, flagship studio sections, and local `CONTRIBUTING.md` link; created `CONTRIBUTING.md` and `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`.
+- **Metadata & verification:** Added `description` and `homepage` fields to `package.json` without altering `src/`, `public/`, dependencies, or `.github/workflows/`; verified `npm run check` passes cleanly.
+
 ## 2026-12-18 — PaperDesk v2.3: Universal File Converter Hub & Daily-Utility UI/Motion Polish
 - **Universal File Converter Hub & Repo Hygiene:** Removed `public/assets/aistudio/` (ignored in `.gitignore`), created `src/lib/universalConverter.ts` + `src/tools/UniversalConverterTool.tsx` (sequential offline conversions across Video, Audio, Image incl. HEIC/BMP/ICO/AVIF, PDF, Document, and Data with CWE-1236 safety, Combine Images to PDF, ZIP download, and Free WASM RAM), wired `universal-converter` across catalog/router/contracts/modals, and added `tests/universal-converter.test.ts`.
 - **UI, Motion & 360px Mobile Polish:** Added SSR-safe `src/hooks/useSlidingPill.ts` and blur-crossfade `src/components/CopyIconButton.tsx` across `ImageTools`, `CsvStudioTool`, `PdfVerifySignTool`, `DevStudioTools`, and `UniversalConverterTool`; added `--ease-*` tokens, pointer-guarded hover lifts, tactile press, `.dark .card-paper` contrast, `.accordion-grid`, `.tabular-nums-fluid`, and reduced-motion rules in `src/index.css` (`36/36` files, `135/135` tests, `243` SEO pages).
@@ -39,10 +43,3 @@
 - **Zero native `<select>` dropdowns:** Built SSR-safe `src/components/CustomSelect.tsx` (portal popover, keyboard nav, search, auto-flip, `preserveSelection`, 44px mobile touch) and replaced all 37 native `<select>` elements across 22 files plus added `color-scheme` CSS tokens.
 - **App shell, routing & UX fixes:** Fixed stale closures in `App.tsx` shortcuts, wired global `Ctrl+V` JSON/JWT text handoff, added `scoreSearchAlias` + clear button to directory search, removed dead IDs and added HEIC/SVG/Video/Audio/Data routing in `FileOpenWithModal`, fixed dark/light contrast in `SettingsPage` & workflow badge, and added `"Start Step 1"` to `WorkflowsPage`.
 - **Individual tool fixes & file handoff:** Fixed live canvas re-rendering & downloads in `ImageDesignTools`, aspect-ratio/batch-ZIP/URL leaks in `ImageTools`, render-loop URL leaks & WebP fallback in `PdfProTools`, `initialFile` page sync in `PdfSignTool`, RFC 4180 CSV & `json-diff` state in `SpreadsheetExtendedTools`, zero-division + `₹` + 10 units in `QuickCalcTool`, and wired `initialFile` across 19 more `ToolRouter` routes (`29/29` test files, `93/93` tests pass).
-
-## 2026-12-14 — Deep Repository Audit & Memory System Commit
-- **Deep audit completed:** Re-verified all screens/modals, data flows, IndexedDB (`paperdesk-file-tray-v1`), Cache Storage (`paperdesk-heavy-engines-v1`), and every `localStorage` key (`paperdesk_*` + `localbox_*` fallbacks, `paperdesk_scratchpad`, `paperdesk_bizdoc_<docType>`).
-- **Updated memory docs:** Expanded `memory/PROJECT_MAP.md`, `memory/DO_NOT_BREAK.md`, and `memory/STATE.md` with complete module, storage, and handoff coverage (no raw code dumps).
-- **Verified `AGENTS.md`:** Confirmed pre-task reading, pre-edit bullet check, automatic post-edit memory sync, and sign-off format are ready to commit and push.
-
-- **Memory initialized:** Created `memory/PROJECT_MAP.md`, `memory/DO_NOT_BREAK.md`, `memory/STATE.md`, `memory/DECISIONS.md`, `memory/CHANGELOG.md`, and `AGENTS.md`.

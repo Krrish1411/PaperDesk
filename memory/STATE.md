@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-18 (PaperDesk v2.3 Universal File Converter Hub & Motion/Mobile Polish Complete)
+**Last Synced:** 2026-12-18 (README v2.3 Upgrade, CONTRIBUTING.md, Issue Templates & package.json Metadata Complete)
 
 ## Done
 
@@ -35,6 +35,9 @@
   - Built lazy-loaded `src/lib/universalConverter.ts` (Video, Audio, Image incl. HEIC/24-bit BMP/256px PNG-in-ICO/PDF/AVIF-probe, PDF pages/text, DOCX/MD/HTML/TXT w/ `DOMPurify` + Unicode `NotoSans` PDF, and XLSX/XLS/CSV/TSV/JSON/YAML/XML w/ CWE-1236 `neutralizeCsvRows` + `combineImagesToSinglePdf`) and `tests/universal-converter.test.ts` (5 unit tests).
   - Built `src/tools/UniversalConverterTool.tsx` (mixed queue, per-file compatible `CustomSelect`, bulk category setter, Combine Images to 1 PDF, `.accordion-grid` options, sequential queue + Cancel + ZIP + Free WASM RAM, `publishOutput` handoff) wired into `toolsCatalog.ts` (`universal-converter`), `ToolRouter.tsx`, `toolContracts.ts`, `FileOpenWithModal.tsx`, `App.tsx`, and `tests/all-tools.test.ts`.
   - Created SSR-safe `src/hooks/useSlidingPill.ts` + `src/components/CopyIconButton.tsx` (160ms blur-crossfade + emerald ring) wired into `ImageTools`, `CsvStudioTool`, `PdfVerifySignTool`, `DevStudioTools`, and `UniversalConverterTool`; refined `src/index.css` with `--ease-enter`/`--ease-move`/`--ease-exit`, pointer-guarded hover lifts, tactile 110ms press, `.dark .card-paper` border clarity, `.accordion-grid`, `.tabular-nums-fluid`, and reduced-motion guards (`36/36` test files, `135/135` tests, `243` SEO pages).
+- **Repo Presentation & Documentation Polish:**
+  - Upgraded `README.md` with hero/showcase image references (`docs/assets/paperdesk-hero.png`, `docs/assets/paperdesk-showcase.png`), shields badges, flagship studio breakdown (`220+` visible tools / `243` routes), privacy model, and quick-start verification guide.
+  - Added `CONTRIBUTING.md`, GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`), and `description` + `homepage` fields in `package.json` without touching `src/`, `public/`, or `.github/workflows/`.
 
 ## Known Issues & Limitations
 

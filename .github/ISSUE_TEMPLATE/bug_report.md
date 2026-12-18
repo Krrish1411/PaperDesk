@@ -1,21 +1,22 @@
 ---
-name: Bug report
-about: Report broken or inaccurate tool output
+name: Bug Report
+about: Report a broken tool, UI glitch, or conversion error in PaperDesk
 title: "[Bug] "
 labels: bug
 ---
 
-## Tool ID / Name
-(e.g. `pdf-compress`, `heic-to-jpg`)
+### Tool Name / URL Hash
+(e.g., `#tool=universal-converter`, `#tool=pdf-verify-sign`)
 
-## Browser & OS
-(e.g. Chrome 130 on Linux / Android)
+### What Happened?
+Describe the bug clearly.
 
-## Steps to Reproduce
-1. Open tool...
-2. Drop/select sample file...
-3. Click...
+### Steps to Reproduce
+1. Open ...
+2. Drop/input ...
+3. Click ...
 
-## Expected vs Actual Behavior
-- Expected:
-- Actual:
+### Environment
+- Browser & Version: (e.g., Chrome 131, Firefox 133, Safari 18)
+- Device / OS: (e.g., Linux 8 GB RAM, Android Chrome)
+- Theme: Light / Dark / High-Contrast

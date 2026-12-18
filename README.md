@@ -1,80 +1,115 @@
+<div align="center">
+
+<img src="docs/assets/paperdesk-hero.png" alt="PaperDesk — 220+ Private Offline Browser Tools" width="100%" />
+
 # PaperDesk
 
-**Zero-upload, 100% client-side browser studio for PDFs, spreadsheets, images, media, business documents, and developer utilities.**
+**220+ private, zero-upload browser tools for PDFs, Universal File Conversion, SQL Analytics, Images, Video/Audio, Business Docs, and Developer Utilities — 100% offline in your browser.**
 
-[![CI](https://github.com/Krrish1411/PaperDesk/actions/workflows/deploy.yml/badge.svg)](https://github.com/Krrish1411/PaperDesk/actions/workflows/deploy.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-PaperDesk-3554f5?style=for-the-badge&logo=googlechrome&logoColor=white)](https://krrish1411.github.io/PaperDesk/)
+[![Deploy CI](https://img.shields.io/github/actions/workflow/status/krrish1411/PaperDesk/deploy.yml?style=for-the-badge&label=Deploy&logo=githubactions&logoColor=white)](https://github.com/krrish1411/PaperDesk/actions/workflows/deploy.yml)
+[![Offline PWA](https://img.shields.io/badge/Offline-PWA_Ready-10b981?style=for-the-badge&logo=pwa&logoColor=white)](https://krrish1411.github.io/PaperDesk/)
+[![Zero Uploads](https://img.shields.io/badge/Privacy-Zero_Server_Uploads-0f172a?style=for-the-badge&logo=shield&logoColor=34d399)](#privacy-model)
 
-**Live Demo:** https://krrish1411.github.io/PaperDesk/
+[Launch PaperDesk](https://krrish1411.github.io/PaperDesk/) · [Report a Bug](https://github.com/krrish1411/PaperDesk/issues/new?template=bug_report.md) · [Request a Tool](https://github.com/krrish1411/PaperDesk/issues/new?template=feature_request.md)
+
+</div>
 
 ---
 
 ## Why PaperDesk?
 
-Your files never leave your device. PaperDesk runs every PDF, spreadsheet, image, OCR, encryption, and video engine locally in your browser using WebAssembly and Web APIs — with zero backend servers, zero analytics, and zero runtime CDN requests.
+Most online PDF, video, and file converters upload your personal documents, invoices, and media to remote cloud servers, slap on file-size paywalls, and track you. **PaperDesk runs 100% locally inside your browser** using WebAssembly, Web Crypto, and native Browser APIs — zero backend servers, zero accounts, zero analytics, and zero runtime CDN calls.
 
-## Features by Category
+<div align="center">
+  <img src="docs/assets/paperdesk-showcase.png" alt="PaperDesk Feature Showcase" width="100%" />
+</div>
 
-- **PDF Studio & Utilities:** Merge, split, rotate, reorder, compress (preserves selectable text layer), real AES-256 password protect/unlock (`qpdf-wasm`), flatten forms (honest empty-form detection), character-level redact with live preview & rasterized text removal, page numbers, crop, N-up, compare, and PDF Verify & Sign *(Beta — detects signature presence only, not cryptographic PKCS#7 chain verification)*.
-- **Office & Spreadsheets:** In-browser Office Studio *(Alpha — preserves existing formulas, numeric types, dates, and all sheets when saving `.xlsx`)*, dual-engine PDF ↔ Excel (native coordinates + self-hosted OCR), CSV Cleaner & Converter, SheetJS `xlsx@0.20.3` workbook processing.
-- **Image & Design:** HEIC/AVIF → JPG/PNG (lazy `libheif-js` WASM decoder), Plain Background Remover *(Beta/Limited — keys out top-left corner pixel color only)*, resize/compress (honest `X% larger` vs `X% saved` delta), PNG export for favicon/Apple touch/PWA/server-icon presets, crop/rotate, EXIF stripper, watermark, censor, palette, collage, favicon pack, grid split, QR scan/generate, barcode, meme, and sanitized SVG optimizer.
-- **Media & Audio:** Video Compress / Trim / Convert / Mute / Extract Audio & Audio Format Converter (`MP3`, `M4A`, `WAV`) powered by lazy single-threaded `ffmpeg.wasm` (no COOP/COEP headers required; preserves audio and shows output size/resolution before download), Video to GIF, Screen & Voice Recorders, Subtitle Editor, Audio Trim/Merge.
-- **Business Documents (India-friendly defaults):** Invoice, Quote/PO, Receipt, Credit Note, and Packing Slip with self-hosted `NotoSans` Unicode `₹` PDF font embedding, `A4`, `18% GST` defaults, reusable **My Details**, local **Document Register** with Excel export, and one-click Quote → Invoice → Receipt chaining.
-- **Security & Privacy:** AES-256-GCM file encrypt/decrypt, SHA-256/SHA-512 checksums, password generator, steganography, local storage/offline engine manager.
-- **Unified Preset Hubs (`214` top-level tools + merged preset dropdowns):** Unit Converter, Social & Icon Resizer, Image Converter, Text Transform Suite (with Indian Lakh/Crore + Paise & International Amount-in-Words), Calculator Suite (`₹` default + currency selector), and Generator Suite — all searchable and deep-linkable via old IDs.
+| Feature | Typical Cloud Tool Sites | PaperDesk (Browser PWA) |
+| :--- | :--- | :--- |
+| **File Privacy** | Uploaded to third-party servers | **0 bytes leave your device** |
+| **Works Offline** | Requires internet | **Installable PWA — works offline** |
+| **File Limits & Watermarks** | Daily caps, paywalls, watermarks | **Free, unlimited, zero watermarks** |
+| **8 GB RAM / Mobile Tuning** | Heavy ads & trackers | **Lazy WASM engines + 1-click Free RAM** |
+| **Multi-Tool Chaining** | Download & re-upload every step | **Persistent File Tray + Visual Workflows** |
 
-## Interconnectivity & Offline
+---
 
-- **File Tray & Publish Output:** Every tool download routes through `publishOutput` into the persistent non-overlapping IndexedDB File Tray (`pb-24` clearance, configurable size limit, clear button, and opt-out setting).
-- **Tool Contracts & Workflows:** Every tool declares `accepts` and `produces` types. **Send to** appears only after an output exists (max 3 compatible tools, never on calculators/generators) and carries the latest output. Built-in **Workflows** run step-by-step with file pick, review, retry, and back controls.
-- **Hinglish & Natural Search:** Search by task phrase (e.g., `"pdf chhota karo"`, `"photo ka size kam"`, `"bill banao"`) or preset name (`Ctrl+K`).
-- **Offline PWA:** Workbox precaches only the app shell and light tools (`~2.99 MB`, down from `~10.97 MB`). Heavy engines (`tesseract.js`, `ffmpeg.wasm`, `qpdf.wasm`, `NotoSans` TTFs) load on demand or via **Settings → Offline engines**.
-- **SEO & Pre-rendered Pages:** `/tools/<slug>/` pages load the SPA directly at their canonical URL with `<h1>`, JSON-LD, relative `../../assets/` paths, and `sitemap.xml` (zero JS redirect).
-- **Backup:** Export and restore all preferences, My Details, clients, custom workflows, and document register as a single `.json` file.
+## Flagship Studios & Tool Categories (`220+` Visible Tools · `243` Registry Routes)
+
+### 1. Universal File Converter Hub (`#tool=universal-converter`)
+Drop mixed files (Video, Audio, Images, PDFs, Documents, Spreadsheets) into one queue and convert offline sequentially:
+- **Video → Audio / Video / GIF:** `MP4, WebM, MOV, MKV, AVI, M4V` → **`MP3, WAV, M4A (AAC), OGG, FLAC`** (Audio Extractor), **`MP4, WebM, GIF`**, and **Thumbnail (`JPG/PNG`)**.
+- **Audio ↔ Audio:** `MP3, WAV, FLAC, OGG, M4A, AAC` with selectable bitrate (`128 / 192 / 320 kbps`).
+- **Image ↔ Image / ICO / PDF:** `PNG, JPG, WebP, AVIF, HEIC/HEIF, BMP, GIF, SVG, ICO` → any image format, `256px ICO` favicon, or **Combine All Images into 1 PDF**.
+- **PDF ↔ Images / Text / Markdown / HTML:** High-DPI page rasterization (`150 / 200 / 300 DPI`) with automatic ZIP bundling + text/Markdown extraction.
+- **Documents & Data:** `DOCX, MD, HTML, TXT ↔ PDF/HTML/MD/TXT` and `XLSX, XLS, CSV, TSV, JSON, YAML, XML` cross-conversion with CWE-1236 CSV formula protection.
+
+### 2. Cryptographic PDF Verifier & Full PDF Suite (`#tool=pdf-verify-sign`)
+- **Web Crypto CMS / PKCS#7 Verification:** Parses `/ByteRange` and `/Contents` locally, detects post-signing tampering, validates X.509 certificates and optional custom Root CA (`.pem` / `.cer`) chains, and computes SHA-256 hashes.
+- **PDF Utilities:** Merge, split, rotate, reorder, compress (preserves selectable text), real AES-256 protect/unlock (`qpdf-wasm`), interactive AcroForm filler, perspective Document Scanner, OCR Searchable PDF (`tesseract.js`), character-level redaction, N-up, crop, compare, and visual e-signature stamping.
+
+### 3. SQL Big-Data Studio & Office Spreadsheets (`#tool=sql-on-csv`)
+- **4-Tab SQL Studio:** Load multiple local CSV/JSON tables, run multi-table `SELECT`, `JOIN`, `GROUP BY`, `HAVING`, and `ORDER BY` queries, inspect column min/max/median/null stats in **Column Profiler**, paginate large tables in **Table Explorer**, and export formula-safe CSV/JSON.
+- **Office Studio (Alpha) & PDF ↔ Excel:** Edit `.xlsx` workbooks while preserving formulas, numeric types, and sheets; extract tables from native or scanned PDFs into Excel.
+
+### 4. Image, Design & Media Studios
+- **Zero-Lag Controls:** Every slider across all tools uses keyboard-editable **`NumericSlider`** inputs with debounced live size estimates and on-demand full-resolution encoding.
+- **Photo & Video Editors:** Multi-clip canvas Video Editor (Safari-safe export + FFmpeg MP4 option), Photo Editor, Screenshot Studio, HEIC decoder (`libheif-js`), EXIF stripper, watermark, QR/barcode, SVG optimizer, and Bulk File Renamer (ZIP).
+
+### 5. India-Friendly Business & Security Utilities
+- **GST Invoice & Document Suite:** GST Invoice (`18%` default, CGST/SGST/IGST auto-split, `₹` Unicode `NotoSans` PDF embedding, A4 layout), Quotes, Receipts, Credit Notes, Packing Slips, reusable **My Details**, and local **Document Register** with Excel export.
+- **Security & Dev Tools:** AES-256-GCM file encryption, SHA-256/512 checksums, Password & Passphrase generator, JWT decoder, Regex tester, JSON/YAML/XML formatter, Diff checker, and CSP Header builder.
+
+### 6. Interconnectivity, Workflows & 8 GB RAM Hygiene
+- **Custom Visual Workflows + Inline Next Step:** Chain multiple tools step-by-step (e.g., *Merge PDF → Redact → Verify Signature*) with automatic file handoff via IndexedDB File Tray.
+- **Mobile PWA Share Target & Global `Ctrl+V`:** Share files directly from Android/iOS share sheets into PaperDesk, or paste files/screenshots anywhere with `Ctrl+V`.
+- **Live RAM & Storage Telemetry (`#page=settings`):** Monitor browser heap + Cache/IndexedDB usage and unload heavy WASM engines (`ffmpeg.wasm`, `tesseract.js`, `qpdf-wasm`) with one click.
+- **Polished Themes & Hinglish Search:** Light, Dark, and High-Contrast modes with 5 WCAG AA accent themes, `Ctrl+K` Command Palette with natural Hinglish task search (e.g., *"pdf chhota karo"*, *"video se mp3"*), and 360px mobile-first UX.
+
+---
+
+## Tech Stack (100% Client-Side)
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Core UI** | React 19, TypeScript 5.7, Vite 6, Tailwind CSS v4, Lucide Icons |
+| **PDF & OCR** | `pdf-lib`, `pdfjs-dist`, `@neslinesli93/qpdf-wasm`, `jspdf`, `tesseract.js`, `pkijs` / `asn1js` |
+| **Media & Images** | `@ffmpeg/ffmpeg` (`@ffmpeg/core`), `libheif-js`, `upng-js`, `gifenc`, Canvas API |
+| **Docs & Data** | `xlsx` (SheetJS), `mammoth`, `marked`, `turndown`, `papaparse`, `js-yaml`, `fast-xml-parser`, `jszip` |
+| **PWA & Quality** | `vite-plugin-pwa` (Workbox), Vitest + jsdom, GitHub Actions CI + Daily Auto-Cleanup |
+
+---
 
 ## Privacy Model
 
-- **Stays on your device:** Every file you drop, edit, encrypt, compress, or convert is processed strictly in browser memory / local workers.
-- **Stored locally (optional):** Theme, shortcuts, pinned/recent tools, My Details, Document Register (`localStorage`), and File Tray items (`IndexedDB`, toggleable off in the tray drawer).
-- **No servers, no trackers, no runtime CDNs:** Fonts, OCR worker/core/language data, qpdf, libheif, and ffmpeg are all bundled or self-hosted at build time.
+- **Zero Server Uploads:** Every byte you drop, convert, compress, or verify stays strictly inside local browser memory and Web Workers.
+- **Optional Local Storage Only:** Preferences, theme, custom workflows, and My Details live in `localStorage`; File Tray items live in `IndexedDB` (can be disabled or wiped anytime from **Settings**).
+- **Zero Tracking:** No analytics scripts, no cookies, no telemetry beacons, and no runtime external CDNs.
 
-## Quick Start
+---
+
+## Quick Start (Local Development)
+
+Requires **Node.js 22+** and `npm`.
 
 ```bash
+git clone https://github.com/krrish1411/PaperDesk.git
+cd PaperDesk
 npm ci
-npm run dev      # Start local dev server
-npm test         # Run Vitest unit, fixture, and SSR mount tests
-npm run build    # Type-check, verify catalog, build dist/ + Workbox SW + pre-rendered SEO pages
+npm run dev       # Start Vite dev server
 ```
 
-## Project Structure
+### Verification Commands
 
-```text
-src/
-  components/    # App shell, ToolRouter, FileTrayBar, Settings, Workflows, CommandPalette
-  context/       # FileTrayContext (IndexedDB-backed shared file tray)
-  data/          # Tool catalog & category metadata
-  lib/           # Pure engines (pdfOperations, pdfRedactEngine, pdfCryptoGuard, heicDecoder, ffmpegEngine, tesseractLocal, sanitize, toolContracts, documentRegister, myDetailsStore, backupManager, offlineManager, searchAliases)
-  tools/         # Lazy-loaded tool UIs & declarative batch packs
-scripts/         # Catalog integrity check, SEO pre-renderer & sitemap generator
-tests/           # Fixture-based tests for PDF, XLSX, HEIC, XSS, ffmpeg, offline/CDN, interconnectivity, and SSR mount audit
-docs/            # ARCHITECTURE, TOOL_STATUS, PENDING_FEATURES, ROADMAP
+```bash
+npm run check     # TypeScript check + 243-tool catalog/route/icon registry verification
+npm test          # Run Vitest unit & integration test suite
+npm run build     # Production build + SEO static page prerender
 ```
 
-## Adding a New Tool
+---
 
-1. Add a `ToolDefinition` in `src/data/toolsCatalog.ts` (include `accepts` and `produces` or rely on `src/lib/toolContracts.ts`).
-2. Add its lazy route in `src/components/ToolRouter.tsx` (passing `initialFile={droppedFile}` for file tools).
-3. Run `npm test && npm run build` (`scripts/check-catalog.mjs` verifies zero unmapped routes and zero missing icons).
+## Contributing
 
-## Documentation & Known Limitations
-
-- [Tool Status Audit](docs/TOOL_STATUS.md) — Honest Working / Partial / Untested breakdown with test evidence.
-- [Roadmap](docs/ROADMAP.md) — Completed Phases 1–7 and prioritized upcoming releases.
-- [Pending Features](docs/PENDING_FEATURES.md) — Planned CA/accounts, general utility, and research backlog.
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md)
-
-**Known limitations:** PDF Verify & Sign does not perform cryptographic PKCS#7 chain verification yet (`Beta`). Plain Background Remover only keys out the top-left corner pixel color. Live browser verification of WASM engines (`ffmpeg.wasm`, `tesseract.js`) and offline reload is tracked in `docs/TOOL_STATUS.md`.
-
-## License
-
-License pending confirmation by the repository owner (Krish Patel).
+Contributions, bug reports, and privacy-first tool ideas are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.

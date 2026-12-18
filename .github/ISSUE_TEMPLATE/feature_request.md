@@ -1,16 +1,15 @@
 ---
-name: Feature request
-about: Suggest a new client-side tool or improvement
+name: Tool / Feature Request
+about: Suggest a new 100% offline client-side tool or enhancement
 title: "[Feature] "
 labels: enhancement
 ---
 
-## Problem Solved
-What task does this help you finish without uploading files?
+### Problem or Use Case
+What task are you trying to solve locally without uploading files?
 
-## Inputs & Outputs
-- Input file/data:
-- Expected output:
+### Proposed Tool / Behavior
+Describe inputs, outputs, and key controls.
 
-## Notes
-Does this connect to the File Tray or another existing tool?
+### Client-Side Feasibility
+Can this run 100% offline in the browser (Web APIs / WASM) without a backend server?
