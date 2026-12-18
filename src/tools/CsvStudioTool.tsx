@@ -14,8 +14,10 @@ import {
   Table2,
   Trash2,
 } from 'lucide-react';
+import { CopyIconButton } from '../components/CopyIconButton';
 import { CustomSelect } from '../components/CustomSelect';
 import { ToolDropzone, ToolSectionCard, ToolSplitLayout } from '../components/ToolWorkspace';
+import { useSlidingPill } from '../hooks/useSlidingPill';
 import { neutralizeCsvRows } from '../lib/csvSafe';
 import {
   parseCsvTable,
@@ -389,11 +391,22 @@ export default function CsvStudioTool({
     label: `${t.name} (${t.data.rows.length}×${t.data.headers.length})`,
   }));
 
+  const { containerRef: tabContainerRef, registerItem: registerTabItem, pillStyle: tabPillStyle } =
+    useSlidingPill(tab, Object.keys(tables).length);
+
   return (
     <div className="space-y-4 text-xs">
       {/* Studio Tab Bar + Active Table Selector */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--edge)]">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          ref={tabContainerRef}
+          className="relative inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]"
+        >
+          <div
+            aria-hidden="true"
+            style={tabPillStyle}
+            className="sliding-pill rounded-lg bg-[var(--brand-accent)]/15 border border-[var(--brand-accent)]/60"
+          />
           {([
             ['sql', 'SQL Studio'],
             ['table', 'Table Explorer'],
@@ -402,12 +415,13 @@ export default function CsvStudioTool({
           ] as const).map(([id, lbl]) => (
             <button
               key={id}
+              ref={registerTabItem(id)}
               type="button"
               onClick={() => setTab(id)}
-              className={`px-3 py-1.5 rounded-xl font-bold border transition ${
+              className={`relative z-10 px-3 py-1.5 rounded-lg font-bold transition-colors ${
                 tab === id
-                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]'
-                  : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)]'
+                  ? 'text-[var(--brand-accent)]'
+                  : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
             >
               {lbl}
@@ -559,13 +573,16 @@ export default function CsvStudioTool({
                 title="SQL Query Editor"
                 subtitle="Supports SELECT, INNER/LEFT JOIN, WHERE (AND/OR/IN/LIKE/IS NULL), GROUP BY, HAVING, ORDER BY, LIMIT. Press Ctrl+Enter to run."
                 actions={
-                  <button
-                    type="button"
-                    onClick={() => runQuery()}
-                    className="btn-primary px-3.5 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5"
-                  >
-                    <Play className="w-3.5 h-3.5" /> Run SQL
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <CopyIconButton text={sqlText} label="Copy SQL" copiedLabel="Copied" />
+                    <button
+                      type="button"
+                      onClick={() => runQuery()}
+                      className="btn-primary px-3.5 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5" /> Run SQL
+                    </button>
+                  </div>
                 }
               >
                 <textarea
@@ -846,13 +863,16 @@ export default function CsvStudioTool({
             title={`CSV Source (${activeRecord?.name ?? 'table'})`}
             subtitle="Edit raw CSV and query it immediately in SQL Studio."
             actions={
-              <button
-                type="button"
-                onClick={() => exportCsvSafe(headers, rows, `${activeRecord?.name || 'data'}-safe.csv`)}
-                className="btn-paper px-3 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-semibold inline-flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" /> Safe CSV
-              </button>
+              <div className="flex items-center gap-1.5">
+                <CopyIconButton text={activeRecord?.rawCsv ?? ''} label="Copy CSV" copiedLabel="Copied" />
+                <button
+                  type="button"
+                  onClick={() => exportCsvSafe(headers, rows, `${activeRecord?.name || 'data'}-safe.csv`)}
+                  className="btn-paper px-3 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-semibold inline-flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> Safe CSV
+                </button>
+              </div>
             }
           >
             <textarea
@@ -868,6 +888,7 @@ export default function CsvStudioTool({
             subtitle="Safe downloads route through File Tray & Send-to."
             actions={
               <>
+                <CopyIconButton text={jsonOutput} label="Copy JSON" copiedLabel="Copied" />
                 <button
                   type="button"
                   onClick={() =>

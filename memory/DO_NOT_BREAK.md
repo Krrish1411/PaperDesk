@@ -68,6 +68,9 @@
 22. **Keyboard-Editable Sliders & Debounced/On-Demand Engines (`v2.2`, `tests/v2-2-sliders.test.tsx`):**
     - Zero raw `<input type="range">` elements may exist in `src/tools/` — all range controls must use `src/components/NumericSlider.tsx` (SSR-safe, `Shift+Arrow` ×10 step, clamp/snap on `Enter`/blur, `onCommit` callback).
     - Heavy canvas/pixel operations (`ImageTools`, `ImageDesignTools`, `UtilitiesStudioTools`, `PhotoEditorTool`, `ScreenshotStudioTool`) must stay debounced or `requestAnimationFrame`-coalesced for interactive previews with monotonic sequence guards, ObjectURL cleanup, and on-demand full-resolution encoding when clicking Download.
+23. **Universal File Converter Hub, Motion Guards & Repo Hygiene (`v2.3`, `tests/universal-converter.test.ts`):**
+    - `public/assets/aistudio/` must remain deleted and gitignored; never add heavy external dependencies or parallel `ffmpeg.wasm` jobs in `UniversalConverterTool` / `universalConverter.ts` (strictly sequential 1-by-1 queue, `terminateFFmpeg()` cleanup, CWE-1236 safe CSV/TSV exports, and `DOMPurify` HTML sanitization).
+    - `useSlidingPill.ts` must remain SSR-safe (guarding `window` / `ResizeObserver` inside effects), hover lifts in `src/index.css` stay wrapped inside `@media (hover: hover) and (pointer: fine)`, and `@media (prefers-reduced-motion: reduce)` continues zeroing `.accordion-grid`, `.sliding-pill`, and button press transitions.
 
 ---
 

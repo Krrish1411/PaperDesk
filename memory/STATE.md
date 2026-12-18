@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-18 (PaperDesk v2.2 NumericSlider Rollout & Zero-Lag On-Demand Engines Complete)
+**Last Synced:** 2026-12-18 (PaperDesk v2.3 Universal File Converter Hub & Motion/Mobile Polish Complete)
 
 ## Done
 
@@ -30,10 +30,15 @@
 - **PaperDesk v2.2 — `NumericSlider` Rollout & Zero-Lag On-Demand Engines:**
   - Created SSR-safe `src/hooks/useDebouncedValue.ts` and `src/components/NumericSlider.tsx` (keyboard-editable number box synced with range slider, `Enter`/blur clamp+snap, `Shift+Arrow` ×10 step, and `onCommit`), replacing every raw `<input type="range">` across all 21 tool modules (`0` raw `type="range"` remaining in `src/tools/`).
   - Debounced heavy canvas/encoder updates (`ImageTools` 300ms + `encodeSeqRef` stale guard + dirty `"Calculating size..."` status + full-res on-demand Download; `ImageDesignTools` debounced tolerance/blur/quality + `heic-convert` size badge & on-demand Download; `UtilitiesStudioTools` signature cleaner loaded once into `sigImgRef` with `maxDim=800` debounced preview + full-res on-demand PNG) and coalesced `PhotoEditorTool` / `ScreenshotStudioTool` preview renders in `requestAnimationFrame` with clean unmount timer/URL revocation; verified in `tests/v2-2-sliders.test.tsx` (`35` test files, `130` tests).
+- **PaperDesk v2.3 — Universal File Converter Hub + UI, Motion & 360px Mobile Polish:**
+  - Removed `public/assets/aistudio/` and added `public/assets/aistudio/` to `.gitignore` for permanent repo hygiene.
+  - Built lazy-loaded `src/lib/universalConverter.ts` (Video, Audio, Image incl. HEIC/24-bit BMP/256px PNG-in-ICO/PDF/AVIF-probe, PDF pages/text, DOCX/MD/HTML/TXT w/ `DOMPurify` + Unicode `NotoSans` PDF, and XLSX/XLS/CSV/TSV/JSON/YAML/XML w/ CWE-1236 `neutralizeCsvRows` + `combineImagesToSinglePdf`) and `tests/universal-converter.test.ts` (5 unit tests).
+  - Built `src/tools/UniversalConverterTool.tsx` (mixed queue, per-file compatible `CustomSelect`, bulk category setter, Combine Images to 1 PDF, `.accordion-grid` options, sequential queue + Cancel + ZIP + Free WASM RAM, `publishOutput` handoff) wired into `toolsCatalog.ts` (`universal-converter`), `ToolRouter.tsx`, `toolContracts.ts`, `FileOpenWithModal.tsx`, `App.tsx`, and `tests/all-tools.test.ts`.
+  - Created SSR-safe `src/hooks/useSlidingPill.ts` + `src/components/CopyIconButton.tsx` (160ms blur-crossfade + emerald ring) wired into `ImageTools`, `CsvStudioTool`, `PdfVerifySignTool`, `DevStudioTools`, and `UniversalConverterTool`; refined `src/index.css` with `--ease-enter`/`--ease-move`/`--ease-exit`, pointer-guarded hover lifts, tactile 110ms press, `.dark .card-paper` border clarity, `.accordion-grid`, `.tabular-nums-fluid`, and reduced-motion guards (`36/36` test files, `135/135` tests, `243` SEO pages).
 
 ## Known Issues & Limitations
 
-- **No Playwright/Chromium binary in container:** Live DOM & Vitest tests run in `jsdom` + Node (`35/35` files, `130/130` tests); real GPU/Canvas/WebAssembly execution (`ffmpeg.wasm`, webcam capture, Android PWA Share Target, Service Worker offline reload) still requires a real Chromium browser when running outside this container.
+- **No Playwright/Chromium binary in container:** Live DOM & Vitest tests run in `jsdom` + Node (`36/36` files, `135/135` tests); real GPU/Canvas/WebAssembly execution (`ffmpeg.wasm`, webcam capture, Android PWA Share Target, Service Worker offline reload) still requires a real Chromium browser when running outside this container.
 - **Partial-scope features by design:**
   - `pdf-verify-sign`: cryptographically verifies PKCS#7/CMS math & ByteRange integrity in-browser; OS root trust stores are not exposed by browsers, so trust verification uses optional user-uploaded Root/CA `.pem`/`.cer` certificates.
   - `bg-remover`: chroma-key / clicked color removal only (not on-device ML portrait segmentation).

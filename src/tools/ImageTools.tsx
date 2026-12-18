@@ -5,6 +5,7 @@ import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
 import { NumericSlider } from '../components/NumericSlider';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useSlidingPill } from '../hooks/useSlidingPill';
 
 export function formatCompressionDelta(origBytes: number, outBytes: number): { text: string; isSmaller: boolean } {
   if (origBytes <= 0) return { text: '0% saved', isSmaller: true };
@@ -104,6 +105,8 @@ export default function ImageTools({
 
   const paramsKey = `${width}x${height}|${format}|${quality}|${rotateDeg}|${flipH}|${flipV}|${cropAspect}|${imgSeq}`;
   const debouncedParamsKey = useDebouncedValue(paramsKey, 300);
+  const { containerRef: tabContainerRef, registerItem: registerTabItem, pillStyle: tabPillStyle } =
+    useSlidingPill(activeTab, Boolean(file));
 
   useEffect(() => {
     setActiveTab(initialMode);
@@ -306,18 +309,32 @@ export default function ImageTools({
 
       {file && (
         <div className="space-y-4">
-          <div className="flex gap-2">
+          <div
+            ref={tabContainerRef}
+            className="relative inline-flex flex-wrap gap-1 p-1 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]"
+          >
+            <div
+              aria-hidden="true"
+              style={tabPillStyle}
+              className="sliding-pill rounded-lg bg-[var(--brand-accent)]/15 border border-[var(--brand-accent)]/60"
+            />
             <button
+              ref={registerTabItem('compress')}
               type="button"
               onClick={() => setActiveTab('compress')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold ${activeTab === 'compress' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
+              className={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                activeTab === 'compress' ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+              }`}
             >
               Resize &amp; Compress
             </button>
             <button
+              ref={registerTabItem('crop-rotate')}
               type="button"
               onClick={() => setActiveTab('crop-rotate')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold ${activeTab === 'crop-rotate' ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
+              className={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                activeTab === 'crop-rotate' ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+              }`}
             >
               Crop, Rotate &amp; Flip
             </button>

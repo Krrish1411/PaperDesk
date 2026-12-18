@@ -16,20 +16,21 @@ function getFileCandidates(file: File): { kindLabel: string; toolIds: string[] }
   if (/\.(heic|heif)$/i.test(name)) {
     return {
       kindLabel: 'HEIC photo detected',
-      toolIds: ['heic-to-jpg', 'image-compress-resize', 'photo-editor', 'exif-stripper'],
+      toolIds: ['universal-converter', 'heic-to-jpg', 'image-compress-resize', 'photo-editor', 'exif-stripper'],
     };
   }
   if (name.endsWith('.svg')) {
     return {
       kindLabel: 'SVG vector detected',
-      toolIds: ['svg-viewer-opt', 'svg-optimizer', 'image-compress-resize', 'code-formatter'],
+      toolIds: ['universal-converter', 'svg-viewer-opt', 'svg-optimizer', 'image-compress-resize', 'code-formatter'],
     };
   }
-  if (/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name)) {
+  if (/\.(png|jpe?g|webp|gif|bmp|avif|ico)$/i.test(name)) {
     return {
       kindLabel: 'Image detected',
       toolIds: [
         'photo-editor',
+        'universal-converter',
         'form-photo-kb',
         'doc-scanner',
         'image-compress-resize',
@@ -46,6 +47,7 @@ function getFileCandidates(file: File): { kindLabel: string; toolIds: string[] }
       kindLabel: 'PDF detected',
       toolIds: [
         'pdf-studio',
+        'universal-converter',
         'pdf-form-filler',
         'searchable-pdf',
         'pdf-to-excel',
@@ -57,11 +59,12 @@ function getFileCandidates(file: File): { kindLabel: string; toolIds: string[] }
       ],
     };
   }
-  if (/\.(xlsx|xls|csv)$/i.test(name)) {
+  if (/\.(xlsx|xls|csv|tsv)$/i.test(name)) {
     return {
       kindLabel: 'Spreadsheet detected',
       toolIds: [
         'office-studio',
+        'universal-converter',
         'excel-to-pdf',
         'sql-on-csv',
         'csv-cleaner',
@@ -70,28 +73,28 @@ function getFileCandidates(file: File): { kindLabel: string; toolIds: string[] }
       ],
     };
   }
-  if (/\.(mp4|mov|webm|mkv|avi)$/i.test(name)) {
+  if (/\.(mp4|mov|webm|mkv|avi|m4v|ogv)$/i.test(name)) {
     return {
       kindLabel: 'Video detected',
-      toolIds: ['video-editor', 'video-compress', 'video-to-gif', 'audio-extract', 'file-encrypt'],
+      toolIds: ['universal-converter', 'video-editor', 'video-compress', 'video-to-gif', 'audio-extract', 'file-encrypt'],
     };
   }
-  if (/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(name)) {
+  if (/\.(mp3|wav|m4a|ogg|flac|aac|opus|wma)$/i.test(name)) {
     return {
       kindLabel: 'Audio detected',
-      toolIds: ['audio-inspector', 'audio-convert', 'checksum-verify', 'file-encrypt'],
+      toolIds: ['universal-converter', 'audio-inspector', 'audio-convert', 'checksum-verify', 'file-encrypt'],
     };
   }
   if (/\.(json|yaml|yml|xml)$/i.test(name)) {
     return {
       kindLabel: 'Data file detected',
-      toolIds: ['json-formatter', 'json-yaml-xml', 'json-diff', 'text-diff', 'word-counter'],
+      toolIds: ['universal-converter', 'json-formatter', 'json-yaml-xml', 'json-diff', 'text-diff', 'word-counter'],
     };
   }
-  if (/\.(docx|md|txt)$/i.test(name)) {
+  if (/\.(docx|md|markdown|html|htm|txt)$/i.test(name)) {
     return {
       kindLabel: 'Document detected',
-      toolIds: ['office-studio', 'markdown-editor', 'word-counter', 'md-to-pdf', 'text-diff'],
+      toolIds: ['universal-converter', 'office-studio', 'markdown-editor', 'word-counter', 'md-to-pdf', 'text-diff'],
     };
   }
   if (name.endsWith('.zip')) {
@@ -102,7 +105,7 @@ function getFileCandidates(file: File): { kindLabel: string; toolIds: string[] }
   }
   return {
     kindLabel: 'File detected',
-    toolIds: ['bulk-rename', 'hex-viewer', 'magic-bytes', 'checksum-verify', 'file-encrypt', 'office-studio'],
+    toolIds: ['universal-converter', 'bulk-rename', 'hex-viewer', 'magic-bytes', 'checksum-verify', 'file-encrypt', 'office-studio'],
   };
 }
 

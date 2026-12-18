@@ -12,8 +12,8 @@
 - **PDF Engines:** `pdf-lib` (merge, split, sign, flatten, crop, N-up), `pdfjs-dist` (local `pdf.worker.min.mjs` for rendering/text extraction), `@neslinesli93/qpdf-wasm` (real AES-256 lock/unlock via `public/qpdf/qpdf.wasm`), `pkijs` + `asn1js` (lazy `engine-pki` chunk for PKCS#7/CMS + X.509 signature verification), `jspdf` + `jspdf-autotable` + self-hosted `public/fonts/NotoSans-{Regular,Bold}.ttf` (Unicode `₹` PDFs).
 - **Office & Data:** SheetJS `xlsx@0.20.3` (formulas/types/dates/sheets preserved via `excelPreserveEngine.ts`), `mammoth` (DOCX), `papaparse`, `js-yaml`, `fast-xml-parser`, `sql-formatter`, `marked`, `turndown`, `katex`, `diff`, `dompurify`.
 - **Image, OCR & Media:** HTML5 Canvas, `upng-js` (quantized PNGs), `libheif-js` (lazy HEIC/HEIF), `jsqr`, `jsbarcode`, `gifenc`, `jszip`, `tesseract.js` + `@tesseract.js-data/{eng,hin,spa,fra,deu}`, `@ffmpeg/ffmpeg` + `@ffmpeg/core` (lazy single-threaded WASM, no COOP/COEP headers needed).
-- **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW` + `public/sw-share.js` Web Share Target handler, ~3.9 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (all `242` `/tools/<slug>/index.html` pages + `FAQPage` schemas + `sitemap.xml`).
-- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`, 35 test files / 130 tests), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
+- **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW` + `public/sw-share.js` Web Share Target handler, ~4.0 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (all `243` `/tools/<slug>/index.html` pages + `FAQPage` schemas + `sitemap.xml`).
+- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`, 36 test files / 135 tests), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
 
 ---
 
@@ -39,7 +39,7 @@ src/
   config/site.ts            # Single source of truth for SITE_URL / SITE_NAME
   types/tool.ts             # ToolCategory (14 categories), EngineConfig union, ToolDataKind, ToolDefinition
   data/
-    toolsCatalog.ts         # 148 core tools + 14 category definitions
+    toolsCatalog.ts         # 149 core tools + 14 category definitions
     categoryColors.ts       # Shared category color tokens
   context/
     FileTrayContext.tsx     # React context + IndexedDB File Tray + publishOutput listener
@@ -52,6 +52,7 @@ src/
     useRecentFiles.ts       # Last 8 opened files metadata + in-memory sessionFileCache Map
     useShortcuts.ts         # Customizable keyboard shortcuts (Ctrl+K, Alt+H/T/W/S/D/B/F, Esc, Shift+?)
     useDebouncedValue.ts    # Generic debounced value hook with timer cleanup for live canvas/encode tools
+    useSlidingPill.ts       # SSR-safe 2D sliding tab indicator hook (ResizeObserver + translate3d)
   utils/
     motion.ts               # 4-variant kinetic assembly + 2x speedup after first motion
   components/
@@ -79,6 +80,7 @@ src/
     ToolErrorBoundary.tsx   # Isolates runtime crashes inside a tool frame with Try Again / Back
     CustomSelect.tsx        # SSR-safe theme-matched custom dropdown (replaces all native <select> elements)
     NumericSlider.tsx       # Keyboard-editable number input + range slider (Shift+Arrow 10x, onCommit)
+    CopyIconButton.tsx      # Reusable 160ms blur-crossfade Copy -> Check confirmation button
     ToolCard.tsx, ToolVisual.tsx, PdfPagePreviews.tsx, DynamicIcon.tsx, BrandLogo.tsx,
     BuyMeCoffeeButton.tsx, RollingCounter.tsx, ScrollReveal.tsx
   lib/
@@ -113,6 +115,7 @@ src/
     perspectiveWarp.ts      # 3x3 projective homography solver & bilinear perspective scan filter engine
     bulkRenameEngine.ts     # Deterministic batch rename rules (regex, numbering, case) + collision deduping
     sanitize.ts             # DOMPurify HTML/SVG/MathML sanitization helpers
+    universalConverter.ts   # Multi-category lazy conversion engine (Video/Audio/Image/PDF/Doc/Data + ICO/BMP)
     searchAliases.ts        # Hinglish & natural-language task search scoring
   tools/
     registry.ts             # Merges TOOLS_CATALOG + batch-*.ts; collapses 6 preset families into hubs
@@ -121,14 +124,14 @@ src/
     OfficeStudio.tsx + office/ExcelSheetEngine.tsx # Virtualized 60fps Excel/Doc/PDF studio (Alpha)
     InvoiceStudioTool.tsx   # 3-column Business Studio (Invoice, Quote/PO, Credit Note, Receipt, Packing Slip)
     GstInvoiceTool.tsx, FormPhotoKbTool.tsx, PdfFormFillerTool.tsx, DocScannerTool.tsx,
-    SearchablePdfTool.tsx, BulkRenamerTool.tsx,
+    SearchablePdfTool.tsx, BulkRenamerTool.tsx, UniversalConverterTool.tsx,
     Pdf*.tsx, Image*.tsx, PhotoEditorTool.tsx, MediaStudioTools.tsx, VideoEditorTool.tsx,
     ScreenshotStudioTool.tsx, CsvStudioTool.tsx, SpreadsheetExtendedTools.tsx, DataDevTools.tsx,
     Dev*.tsx, Doc*.tsx, QuickCalcTool.tsx, CalculatorsSuite.tsx, HashUuidTool.tsx,
     PasswordGeneratorTool.tsx, UuidGeneratorTool.tsx, QrGeneratorTool.tsx, JsonFormatterTool.tsx,
     ProExpansionTools.tsx, HighUtilityTools.tsx, ExtractorFontTools.tsx, SocialDesignTools.tsx,
     BusinessUtilityTools.tsx, UtilitiesStudioTools.tsx, DesignStudioTools.tsx, SecurityExtendedTools.tsx
-tests/                      # 35 Vitest files (130 tests): fixtures, T0-T13, phase1-4, v2/v2.2, sql-studio, live journeys, SSR mount audit
+tests/                      # 36 Vitest files (135 tests): fixtures, T0-T13, phase1-4, v2/v2.2/v2.3, sql-studio, live journeys, SSR mount audit
 docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDING_FEATURES.md, DESIGN_SYSTEM.md
 ```
 

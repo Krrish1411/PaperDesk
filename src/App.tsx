@@ -114,6 +114,7 @@ const WIDE_TOOL_IDS = new Set([
   'doc-scanner',
   'searchable-pdf',
   'bulk-rename',
+  'universal-converter',
   'pdf-compress',
   'pdf-protect',
   'pdf-unlock',

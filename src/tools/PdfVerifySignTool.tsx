@@ -17,7 +17,9 @@ import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { inspectPdfSignatureBytes, PdfSigInspection } from '../lib/pdfCryptoGuard';
 import type { PdfCryptoReport } from '../lib/pdfCryptoVerify';
+import { CopyIconButton } from '../components/CopyIconButton';
 import { CustomSelect } from '../components/CustomSelect';
+import { useSlidingPill } from '../hooks/useSlidingPill';
 
 interface SigBox {
   xPct: number;
@@ -33,6 +35,8 @@ export default function PdfVerifySignTool({ initialFile }: { initialFile?: File 
   const [cryptoReport, setCryptoReport] = useState<PdfCryptoReport | null>(null);
   const [caFiles, setCaFiles] = useState<Array<{ name: string; bytes: Uint8Array }>>([]);
   const [tab, setTab] = useState<'inspect' | 'sign'>('inspect');
+  const { containerRef: tabContainerRef, registerItem: registerTabItem, pillStyle: tabPillStyle } =
+    useSlidingPill(tab, Boolean(report));
   const [previewPage, setPreviewPage] = useState(1);
   const [pageImageUrl, setPageImageUrl] = useState('');
   const [sigBoxes, setSigBoxes] = useState<SigBox[]>([]);
@@ -319,11 +323,33 @@ export default function PdfVerifySignTool({ initialFile }: { initialFile?: File 
   return (
     <div className="space-y-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--edge)]">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setTab('inspect')} className={`px-3.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 ${tab === 'inspect' ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]' : 'border-[var(--edge)] bg-[var(--surface)]'}`}>
+        <div
+          ref={tabContainerRef}
+          className="relative inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]"
+        >
+          <div
+            aria-hidden="true"
+            style={tabPillStyle}
+            className="sliding-pill rounded-lg bg-[var(--brand-accent)]/15 border border-[var(--brand-accent)]/60"
+          />
+          <button
+            ref={registerTabItem('inspect')}
+            type="button"
+            onClick={() => setTab('inspect')}
+            className={`relative z-10 px-3.5 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors ${
+              tab === 'inspect' ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+            }`}
+          >
             <FileSearch className="w-3.5 h-3.5" /> Cryptographic Verifier
           </button>
-          <button type="button" onClick={() => setTab('sign')} className={`px-3.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 ${tab === 'sign' ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]' : 'border-[var(--edge)] bg-[var(--surface)]'}`}>
+          <button
+            ref={registerTabItem('sign')}
+            type="button"
+            onClick={() => setTab('sign')}
+            className={`relative z-10 px-3.5 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors ${
+              tab === 'sign' ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+            }`}
+          >
             <PenTool className="w-3.5 h-3.5" /> Add Visual Signature Stamp
           </button>
         </div>
@@ -474,8 +500,11 @@ export default function PdfVerifySignTool({ initialFile }: { initialFile?: File 
               </div>
             ))}
 
-            <div className="p-2.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] space-y-0.5">
-              <div className="text-[10px] uppercase opacity-60 font-bold">Document SHA-256</div>
+            <div className="p-2.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[10px] uppercase opacity-60 font-bold">Document SHA-256</div>
+                <CopyIconButton text={cryptoReport.sha256} label="Copy" copiedLabel="Copied" ariaLabel="Copy Document SHA-256" />
+              </div>
               <div className="font-mono font-semibold break-all text-[11px]">{cryptoReport.sha256}</div>
             </div>
           </div>

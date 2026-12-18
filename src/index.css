@@ -42,6 +42,10 @@
     --brand-accent: #3554f5;
     --brand-accent-hover: #2744dc;
     --card-radius: 14px;
+
+    --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   }
 
   .dark {
@@ -168,16 +172,15 @@ html[data-density="compact"] .card-paper {
   border: 1px solid var(--edge);
   border-radius: var(--card-radius);
   box-shadow: var(--sh);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 200ms var(--ease-enter),
+              box-shadow 200ms var(--ease-enter),
               border-color 200ms ease,
               background-color 200ms ease;
 }
 
-.card-paper:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-lg);
-  border-color: var(--edge-strong);
+.dark .card-paper {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.26);
 }
 
 .card-paper:active {
@@ -200,20 +203,16 @@ html[data-density="compact"] .card-paper {
 .btn-paper {
   border: 1px solid var(--edge-strong);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 150ms var(--ease-enter),
               box-shadow 150ms ease,
               background-color 150ms ease,
               border-color 150ms ease,
               opacity 150ms ease;
 }
 
-.btn-paper:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
 .btn-paper:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.98);
+  transform: scale(0.97);
+  transition: transform 110ms var(--ease-enter);
   box-shadow: var(--sh-sm);
 }
 
@@ -222,7 +221,7 @@ html[data-density="compact"] .card-paper {
   color: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 2px 6px rgba(53, 84, 245, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 150ms var(--ease-enter),
               box-shadow 150ms ease,
               filter 150ms ease;
 }
@@ -232,14 +231,9 @@ html[data-density="compact"] .card-paper {
   font-weight: 700;
 }
 
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  filter: brightness(1.06);
-  box-shadow: 0 6px 16px rgba(53, 84, 245, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
 .btn-primary:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.98);
+  transform: scale(0.97);
+  transition: transform 110ms var(--ease-enter);
 }
 
 /* Keyboard Shortcut Keycap */
@@ -263,15 +257,34 @@ html[data-density="compact"] .card-paper {
   background-color: color-mix(in srgb, var(--cat-yellow) 18%, var(--surface));
   border: 1.5px dashed var(--edge-strong);
   box-shadow: var(--sh);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 220ms var(--ease-enter),
               box-shadow 220ms ease,
               border-color 200ms ease;
 }
 
-.dropzone-warm:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-lg);
-  border-color: var(--brand-accent);
+@media (hover: hover) and (pointer: fine) {
+  .card-paper:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sh-lg);
+    border-color: var(--edge-strong);
+  }
+
+  .btn-paper:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    filter: brightness(1.06);
+    box-shadow: 0 6px 16px rgba(53, 84, 245, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  .dropzone-warm:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sh-lg);
+    border-color: var(--brand-accent);
+  }
 }
 
 /* Clean Non-Colliding Yellow Highlight (never turns into a giant 2-line rectangle on mobile) */
@@ -332,11 +345,22 @@ html[data-density="compact"] .card-paper {
 @keyframes modalPop {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.97) translateY(6px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes modalExit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
   }
 }
 
@@ -442,7 +466,11 @@ html[data-density="compact"] .card-paper {
 }
 
 .animate-modal-pop {
-  animation: modalPop calc(180ms * var(--motion-scale)) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: modalPop calc(180ms * var(--motion-scale)) var(--ease-enter) both;
+}
+
+.animate-modal-exit {
+  animation: modalExit calc(120ms * var(--motion-scale)) var(--ease-exit) both;
 }
 
 .animate-caret {
@@ -479,6 +507,8 @@ html[data-density="compact"] .card-paper {
   .animate-from-right,
   .animate-from-left,
   .animate-fade-up,
+  .animate-modal-pop,
+  .animate-modal-exit,
   .assemble-item {
     transition: none !important;
     animation: none !important;
@@ -573,22 +603,26 @@ html, body {
   }
 }
 
+@media (max-width: 640px) {
+  .dark .card-paper,
+  .dark .surface-paper {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+
 @media (hover: none) and (pointer: coarse) {
   .kbd-hint,
   kbd.keycap {
     display: none;
   }
-  button,
-  a,
-  select,
-  label {
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
 }
 
 button,
-a {
+a,
+select,
+input,
+label {
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -653,6 +687,24 @@ textarea:focus-visible {
   animation: tickDraw 240ms ease-out forwards;
 }
 
+/* Pure-CSS 0fr -> 1fr accordion disclosure */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms var(--ease-enter);
+}
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.accordion-grid > div {
+  overflow: hidden;
+}
+
+/* Tabular numerals helper for file deltas, progress percentages & RAM telemetry */
+.tabular-nums-fluid {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tray-sheet-in,
   .tick-draw,
@@ -660,7 +712,18 @@ textarea:focus-visible {
     animation: none !important;
   }
   .drop-lift,
-  .btn-press {
+  .btn-press,
+  .btn-primary,
+  .btn-paper,
+  .card-paper,
+  .dropzone-warm,
+  .accordion-grid,
+  .sliding-pill {
     transition: none !important;
+  }
+  .btn-primary:active:not(:disabled),
+  .btn-paper:active:not(:disabled),
+  .card-paper:active {
+    transform: none !important;
   }
 }

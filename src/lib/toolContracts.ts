@@ -49,6 +49,10 @@ const EXPLICIT_CONTRACTS: Record<string, ToolContract> = {
   'doc-scanner': { accepts: ['image'], produces: ['image', 'pdf'] },
   'searchable-pdf': { accepts: ['pdf'], produces: ['pdf'] },
   'bulk-rename': { accepts: ['any-file', 'image', 'pdf', 'document', 'spreadsheet', 'audio', 'video'], produces: ['archive'] },
+  'universal-converter': {
+    accepts: ['pdf', 'image', 'spreadsheet', 'document', 'audio', 'video', 'json', 'text'],
+    produces: ['pdf', 'image', 'spreadsheet', 'document', 'audio', 'video', 'json', 'text'],
+  },
 };
 
 export function inferKindsFromExtensions(extensions?: string[]): ToolDataKind[] {

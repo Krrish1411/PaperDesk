@@ -49,6 +49,7 @@ const PdfFormFillerTool = lazy(() => import('../tools/PdfFormFillerTool'));
 const DocScannerTool = lazy(() => import('../tools/DocScannerTool'));
 const SearchablePdfTool = lazy(() => import('../tools/SearchablePdfTool'));
 const BulkRenamerTool = lazy(() => import('../tools/BulkRenamerTool'));
+const UniversalConverterTool = lazy(() => import('../tools/UniversalConverterTool'));
 
 function ToolLoader() {
   return (
@@ -506,6 +507,8 @@ export function ToolRouter({
         return <SearchablePdfTool initialFile={droppedFile} />;
       case 'bulk-rename':
         return <BulkRenamerTool initialFile={droppedFile} />;
+      case 'universal-converter':
+        return <UniversalConverterTool initialFile={droppedFile} />;
       case 'pwa-offline-check':
       default:
         return <SecurityExtendedTools mode="storage" />;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, KeyRound, SearchCode, ShieldCheck } from 'lucide-react';
+import { KeyRound, SearchCode, ShieldCheck } from 'lucide-react';
+import { CopyIconButton } from '../components/CopyIconButton';
 
 const REGEX_PRESETS = [
   { label: 'Email', pattern: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}', flags: 'g' },
@@ -31,7 +32,6 @@ export default function DevStudioTools({
   );
   const [hmacSecret, setHmacSecret] = useState('');
   const [sigValid, setSigValid] = useState<'idle' | 'valid' | 'invalid'>('idle');
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (mode === 'jwt' && initialText) {
@@ -172,9 +172,24 @@ export default function DevStudioTools({
           </div>
 
           <div className="space-y-3">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-2">
               <span className="font-bold opacity-75">{showReplace ? 'Replaced Output' : 'Highlighted Matches'}</span>
-              <span className="font-mono font-bold text-[var(--brand-accent)]">{regexAnalysis.matches.length} match(es)</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-[var(--brand-accent)] tabular-nums-fluid">
+                  {regexAnalysis.matches.length} match(es)
+                </span>
+                {(showReplace || regexAnalysis.matches.length > 0) && (
+                  <CopyIconButton
+                    text={
+                      showReplace
+                        ? regexAnalysis.replaced
+                        : regexAnalysis.matches.map((m) => m[0]).join('\n')
+                    }
+                    label={showReplace ? 'Copy Output' : 'Copy Matches'}
+                    copiedLabel="Copied"
+                  />
+                )}
+              </div>
             </div>
             {showReplace ? (
               <pre className="p-3.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono whitespace-pre-wrap min-h-[160px]">
@@ -224,9 +239,7 @@ export default function DevStudioTools({
       <div className="space-y-1.5">
         <div className="flex justify-between items-center">
           <span className="font-bold inline-flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> Encoded JWT Token</span>
-          <button type="button" onClick={() => { navigator.clipboard.writeText(token); setCopied(true); setTimeout(() => setCopied(false), 1200); }} className="btn-paper px-2.5 py-1 rounded-lg bg-[var(--surface)] font-semibold inline-flex items-center gap-1">
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />} Copy Token
-          </button>
+          <CopyIconButton text={token} label="Copy Token" copiedLabel="Copied" />
         </div>
         <textarea rows={3} value={token} onChange={(e) => { setToken(e.target.value); setSigValid('idle'); }} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--surface)] p-3 font-mono break-all" />
       </div>

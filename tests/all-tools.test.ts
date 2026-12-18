@@ -53,6 +53,7 @@ import PdfFormFillerTool from '../src/tools/PdfFormFillerTool';
 import DocScannerTool from '../src/tools/DocScannerTool';
 import SearchablePdfTool from '../src/tools/SearchablePdfTool';
 import BulkRenamerTool from '../src/tools/BulkRenamerTool';
+import UniversalConverterTool from '../src/tools/UniversalConverterTool';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODULES: Record<string, React.ComponentType<any>> = {
@@ -102,6 +103,7 @@ const MODULES: Record<string, React.ComponentType<any>> = {
   DocScannerTool,
   SearchablePdfTool,
   BulkRenamerTool,
+  UniversalConverterTool,
 };
 
 const savedGlobals: Record<string, unknown> = {};

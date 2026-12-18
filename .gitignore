@@ -5,3 +5,4 @@ dist
 tsconfig.tsbuildinfo
 bun.lock
 bun.lockb
+public/assets/aistudio/

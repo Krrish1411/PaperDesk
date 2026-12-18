@@ -1,5 +1,9 @@
 # PaperDesk — Memory Changelog
 
+## 2026-12-18 — PaperDesk v2.3: Universal File Converter Hub & Daily-Utility UI/Motion Polish
+- **Universal File Converter Hub & Repo Hygiene:** Removed `public/assets/aistudio/` (ignored in `.gitignore`), created `src/lib/universalConverter.ts` + `src/tools/UniversalConverterTool.tsx` (sequential offline conversions across Video, Audio, Image incl. HEIC/BMP/ICO/AVIF, PDF, Document, and Data with CWE-1236 safety, Combine Images to PDF, ZIP download, and Free WASM RAM), wired `universal-converter` across catalog/router/contracts/modals, and added `tests/universal-converter.test.ts`.
+- **UI, Motion & 360px Mobile Polish:** Added SSR-safe `src/hooks/useSlidingPill.ts` and blur-crossfade `src/components/CopyIconButton.tsx` across `ImageTools`, `CsvStudioTool`, `PdfVerifySignTool`, `DevStudioTools`, and `UniversalConverterTool`; added `--ease-*` tokens, pointer-guarded hover lifts, tactile press, `.dark .card-paper` contrast, `.accordion-grid`, `.tabular-nums-fluid`, and reduced-motion rules in `src/index.css` (`36/36` files, `135/135` tests, `243` SEO pages).
+
 ## 2026-12-18 — PaperDesk v2.2: `NumericSlider` Keyboard Inputs & Debounced On-Demand Engines
 - **Universal `NumericSlider` rollout:** Added `src/components/NumericSlider.tsx` (synced number input + slider, `Shift+Arrow` 10× stepping, `Enter`/blur clamp+snap, `onCommit`) and `src/hooks/useDebouncedValue.ts`, eliminating every raw `<input type="range">` across all 21 `src/tools/` modules.
 - **Zero-lag previews & on-demand downloads:** Debounced/coalesced heavy canvas & pixel encodes in `ImageTools`, `ImageDesignTools`, `UtilitiesStudioTools`, `PhotoEditorTool` (`rAF`), and `ScreenshotStudioTool` (`rAF`) with stale sequence guards, ObjectURL cleanup, and full-res on-demand downloads; added `tests/v2-2-sliders.test.tsx` (`35/35` files, `130/130` tests).
@@ -41,7 +45,4 @@
 - **Updated memory docs:** Expanded `memory/PROJECT_MAP.md`, `memory/DO_NOT_BREAK.md`, and `memory/STATE.md` with complete module, storage, and handoff coverage (no raw code dumps).
 - **Verified `AGENTS.md`:** Confirmed pre-task reading, pre-edit bullet check, automatic post-edit memory sync, and sign-off format are ready to commit and push.
 
-## 2026-12-14 — Baseline Memory Setup (Commit `801af9f`, T0–T13)
-- **App state:** PaperDesk v1.0.0 synced with `origin/main` (`801af9f`), covering Phases 1–7 and Implementation Plan T0–T13.
-- **Verification baseline:** `npm run check` passes (`236` unique registry entries: `142` core + `94` declarative batch entries, `0` unmapped routes, `0` missing icons) and `npm test` passes (`29` test files, `93` tests).
 - **Memory initialized:** Created `memory/PROJECT_MAP.md`, `memory/DO_NOT_BREAK.md`, `memory/STATE.md`, `memory/DECISIONS.md`, `memory/CHANGELOG.md`, and `AGENTS.md`.
