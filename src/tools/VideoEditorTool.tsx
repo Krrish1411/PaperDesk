@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 type EditorTab = 'clip' | 'filters' | 'chroma' | 'overlays' | 'audio' | 'export';
 type AspectMode = 'orig' | '9:16' | '1:1' | '16:9' | '4:5';
@@ -854,7 +855,16 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                 <button type="button" onClick={() => setFlipV((f) => !f)} className={`px-2 py-1 rounded-lg border ${flipV ? 'border-[var(--brand-accent)]' : 'border-[var(--edge)] bg-[var(--surface)]'}`}><FlipVertical className="w-3.5 h-3.5" /></button>
               </div>
 
-              <label className="block"><div className="flex justify-between"><span>Zoom</span><span className="font-mono">{activeClip.zoom}%</span></div><input type="range" min={50} max={220} value={activeClip.zoom} onChange={(e) => updateActiveClip({ zoom: Number(e.target.value) })} className="w-full" /></label>
+              <NumericSlider
+                compact
+                label="Zoom"
+                value={activeClip.zoom}
+                min={50}
+                max={220}
+                step={1}
+                unit="%"
+                onChange={(v) => updateActiveClip({ zoom: v })}
+              />
 
               {/* Keyframe Diamonds */}
               <div className="pt-2 border-t border-[var(--edge)] space-y-2">
@@ -885,7 +895,16 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   ))}
                 </div>
                 {maskShape !== 'none' && (
-                  <label className="block"><div className="flex justify-between"><span>Mask Size</span><span className="font-mono">{maskScale}%</span></div><input type="range" min={25} max={100} value={maskScale} onChange={(e) => setMaskScale(Number(e.target.value))} className="w-full" /></label>
+                  <NumericSlider
+                    compact
+                    label="Mask Size"
+                    value={maskScale}
+                    min={25}
+                    max={100}
+                    step={1}
+                    unit="%"
+                    onChange={setMaskScale}
+                  />
                 )}
               </div>
             </div>
@@ -898,17 +917,26 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   <button key={p.name} type="button" onClick={() => applyPreset(p)} className={`px-2.5 py-1 rounded-lg border font-semibold ${activePreset === p.name ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)]/15 text-[var(--brand-accent)]' : 'border-[var(--edge)] bg-[var(--surface)]'}`}>{p.name}</button>
                 ))}
               </div>
-              {[
-                ['Brightness', brightness, setBrightness, 40, 180],
-                ['Contrast', contrast, setContrast, 40, 180],
-                ['Saturation', saturation, setSaturation, 0, 200],
-                ['Vignette', vignette, setVignette, 0, 80],
-                ['Blur', blurPx, setBlurPx, 0, 16],
-              ].map(([lbl, val, fn, min, max]) => (
-                <label key={String(lbl)} className="block space-y-0.5">
-                  <div className="flex justify-between"><span>{String(lbl)}</span><span className="font-mono">{Number(val)}</span></div>
-                  <input type="range" min={Number(min)} max={Number(max)} value={Number(val)} onChange={(e) => (fn as (n: number) => void)(Number(e.target.value))} className="w-full" />
-                </label>
+              {(
+                [
+                  ['Brightness', brightness, setBrightness, 40, 180, '%'],
+                  ['Contrast', contrast, setContrast, 40, 180, '%'],
+                  ['Saturation', saturation, setSaturation, 0, 200, '%'],
+                  ['Vignette', vignette, setVignette, 0, 80, '%'],
+                  ['Blur', blurPx, setBlurPx, 0, 16, 'px'],
+                ] as const
+              ).map(([lbl, val, fn, min, max, unit]) => (
+                <NumericSlider
+                  key={lbl}
+                  compact
+                  label={lbl}
+                  value={val}
+                  min={min}
+                  max={max}
+                  step={1}
+                  unit={unit}
+                  onChange={fn}
+                />
               ))}
             </div>
           )}
@@ -928,7 +956,15 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   <input type="color" value={chromaColor} onChange={(e) => setChromaColor(e.target.value)} className="w-7 h-6 rounded" />
                 </div>
               </div>
-              <label className="block"><div className="flex justify-between"><span>Color Tolerance</span><span className="font-mono">{chromaTolerance}</span></div><input type="range" min={10} max={120} value={chromaTolerance} onChange={(e) => setChromaTolerance(Number(e.target.value))} className="w-full" /></label>
+              <NumericSlider
+                compact
+                label="Color Tolerance"
+                value={chromaTolerance}
+                min={10}
+                max={120}
+                step={1}
+                onChange={setChromaTolerance}
+              />
               <div className="flex items-center justify-between pt-1 border-t border-[var(--edge)]">
                 <span>Backdrop Color</span>
                 <input type="color" value={chromaBgColor} onChange={(e) => { setChromaBgImg(null); setChromaBgColor(e.target.value); }} className="w-8 h-7 rounded" />
@@ -974,12 +1010,30 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
                   <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => { if (!e.target.files) return; setAudioTracks((p) => [...p, ...Array.from(e.target.files!).map((f) => ({ id: `${Date.now()}-${Math.random()}`, name: f.name, url: trackUrl(f), volume: 85, muted: false, startOffset: Number(clipTime.toFixed(1)) }))]); }} />
                 </label>
               </div>
-              <label className="block"><span>Active Clip Volume ({activeClip.volume}%)</span><input type="range" min={0} max={100} value={activeClip.volume} onChange={(e) => updateActiveClip({ volume: Number(e.target.value) })} className="w-full" /></label>
+              <NumericSlider
+                compact
+                label="Active Clip Volume"
+                value={activeClip.volume}
+                min={0}
+                max={100}
+                step={1}
+                unit="%"
+                onChange={(v) => updateActiveClip({ volume: v })}
+              />
               <div className="space-y-2 max-h-36 overflow-y-auto">
                 {audioTracks.map((tr) => (
                   <div key={tr.id} className="p-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] space-y-1">
                     <div className="flex justify-between items-center font-semibold"><span className="truncate">{tr.name}</span><div className="flex items-center gap-1"><button type="button" onClick={() => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, muted: !x.muted } : x)))} className="px-1.5 py-0.5 rounded border border-[var(--edge)]">{tr.muted ? 'Unmute' : 'Mute'}</button><button type="button" onClick={() => { audioElsRef.current.get(tr.id)?.pause(); revokeTrackedUrl(tr.url); setAudioTracks((p) => p.filter((x) => x.id !== tr.id)); }} className="text-rose-500"><Trash2 className="w-3.5 h-3.5" /></button></div></div>
-                    <input type="range" min={0} max={100} value={tr.volume} onChange={(e) => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, volume: Number(e.target.value) } : x)))} className="w-full" />
+                    <NumericSlider
+                      compact
+                      ariaLabel={`${tr.name} Volume`}
+                      value={tr.volume}
+                      min={0}
+                      max={100}
+                      step={1}
+                      unit="%"
+                      onChange={(v) => setAudioTracks((p) => p.map((x) => (x.id === tr.id ? { ...x, volume: v } : x)))}
+                    />
                   </div>
                 ))}
               </div>
@@ -1110,7 +1164,17 @@ export default function VideoEditorTool({ initialFile }: { initialFile?: File | 
             <button type="button" disabled={clips.length <= 1} onClick={deleteActiveClip} className="btn-paper px-2.5 py-1.5 rounded-lg bg-[var(--surface)] font-semibold text-rose-500 disabled:opacity-35 inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            <label className="inline-flex items-center gap-1.5"><span>Timeline Zoom</span><input type="range" min={1} max={3} step={0.25} value={timelineZoom} onChange={(e) => setTimelineZoom(Number(e.target.value))} className="w-20" /></label>
+            <NumericSlider
+              compact
+              label="Timeline Zoom"
+              value={timelineZoom}
+              min={1}
+              max={3}
+              step={0.25}
+              unit="x"
+              onChange={setTimelineZoom}
+              className="w-48"
+            />
             <span className="font-bold">{fmtTime(playheadGlobal)} / {fmtTime(totalTimelineDur)}</span>
           </div>
         </div>

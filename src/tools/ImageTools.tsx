@@ -3,6 +3,8 @@ import { Download, FileArchive, FlipHorizontal, FlipVertical, ImageDown, RotateC
 import JSZip from 'jszip';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 export function formatCompressionDelta(origBytes: number, outBytes: number): { text: string; isSmaller: boolean } {
   if (origBytes <= 0) return { text: '0% saved', isSmaller: true };
@@ -92,8 +94,16 @@ export default function ImageTools({
   const [previewUrl, setPreviewUrl] = useState('');
   const [outSize, setOutSize] = useState<number | null>(null);
   const [outBlob, setOutBlob] = useState<Blob | null>(null);
+  const [estimating, setEstimating] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [imgSeq, setImgSeq] = useState(0);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const previewUrlRef = useRef('');
+  const encodeSeqRef = useRef(0);
+  const encodedKeyRef = useRef('');
+
+  const paramsKey = `${width}x${height}|${format}|${quality}|${rotateDeg}|${flipH}|${flipV}|${cropAspect}|${imgSeq}`;
+  const debouncedParamsKey = useDebouncedValue(paramsKey, 300);
 
   useEffect(() => {
     setActiveTab(initialMode);
@@ -115,23 +125,41 @@ export default function ImageTools({
     setPreviewUrl(nextUrl);
   };
 
-  const processImage = async (
-    img: HTMLImageElement,
-    w: number,
-    h: number,
-    fmt: ImageFormat,
-    q: number,
-    rot = rotateDeg,
-    fh = flipH,
-    fv = flipV,
-    aspect = cropAspect,
-  ) => {
-    const blob = await renderImageToBlob(img, w, h, fmt, q, rot, fh, fv, aspect);
-    updatePreviewBlob(blob);
-  };
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || !file || imgSeq === 0) return;
+    const seq = ++encodeSeqRef.current;
+    setEstimating(true);
+    const run = async () => {
+      try {
+        const blob = await renderImageToBlob(
+          img,
+          width,
+          height,
+          format,
+          quality,
+          rotateDeg,
+          flipH,
+          flipV,
+          cropAspect,
+        );
+        if (seq !== encodeSeqRef.current) return;
+        if (blob) {
+          encodedKeyRef.current = debouncedParamsKey;
+          updatePreviewBlob(blob);
+        }
+      } finally {
+        if (seq === encodeSeqRef.current) setEstimating(false);
+      }
+    };
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedParamsKey, file, imgSeq]);
 
   const loadImage = (f: File) => {
     setFile(f);
+    encodedKeyRef.current = '';
+    setEstimating(true);
     const url = URL.createObjectURL(f);
     const img = new Image();
     img.onload = () => {
@@ -140,9 +168,12 @@ export default function ImageTools({
       setOrigDims({ w: img.width, h: img.height });
       setWidth(img.width);
       setHeight(img.height);
-      void processImage(img, img.width, img.height, format, quality, rotateDeg, flipH, flipV, cropAspect);
+      setImgSeq((n) => n + 1);
     };
-    img.onerror = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setEstimating(false);
+    };
     img.src = url;
   };
 
@@ -154,41 +185,12 @@ export default function ImageTools({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFile]);
 
-  const reprocess = (
-    w = width,
-    h = height,
-    fmt = format,
-    q = quality,
-    rot = rotateDeg,
-    fh = flipH,
-    fv = flipV,
-    aspect = cropAspect,
-  ) => {
-    if (imgRef.current) {
-      void processImage(imgRef.current, w, h, fmt, q, rot, fh, fv, aspect);
-      return;
-    }
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      imgRef.current = img;
-      void processImage(img, w, h, fmt, q, rot, fh, fv, aspect);
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
-  };
-
   const handleWidthChange = (nextW: number) => {
     const safeW = Math.max(1, nextW || 1);
     setWidth(safeW);
     if (lockAspect && origDims.w > 0) {
       const nextH = Math.max(1, Math.round((safeW / origDims.w) * origDims.h));
       setHeight(nextH);
-      reprocess(safeW, nextH);
-    } else {
-      reprocess(safeW, height);
     }
   };
 
@@ -198,9 +200,37 @@ export default function ImageTools({
     if (lockAspect && origDims.h > 0) {
       const nextW = Math.max(1, Math.round((safeH / origDims.h) * origDims.w));
       setWidth(nextW);
-      reprocess(nextW, safeH);
-    } else {
-      reprocess(width, safeH);
+    }
+  };
+
+  const handleDownloadSingle = async () => {
+    if (!file || !imgRef.current) return;
+    const ext = format.split('/')[1];
+    const outName = file.name.replace(/\.\w+$/, '') + `.${ext}`;
+    if (outBlob && encodedKeyRef.current === paramsKey) {
+      triggerDownload(outBlob, outName);
+      return;
+    }
+    setDownloading(true);
+    try {
+      const freshBlob = await renderImageToBlob(
+        imgRef.current,
+        width,
+        height,
+        format,
+        quality,
+        rotateDeg,
+        flipH,
+        flipV,
+        cropAspect,
+      );
+      if (freshBlob) {
+        encodedKeyRef.current = paramsKey;
+        updatePreviewBlob(freshBlob);
+        triggerDownload(freshBlob, outName);
+      }
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -305,7 +335,6 @@ export default function ImageTools({
                         onClick={() => {
                           const nextRot = ((rotateDeg + 90) % 360) as 0 | 90 | 180 | 270;
                           setRotateDeg(nextRot);
-                          reprocess(width, height, format, quality, nextRot, flipH, flipV, cropAspect);
                         }}
                         className="btn-paper px-3 py-1.5 rounded-xl bg-[var(--surface)] inline-flex items-center gap-1.5 font-semibold"
                       >
@@ -313,22 +342,14 @@ export default function ImageTools({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          const next = !flipH;
-                          setFlipH(next);
-                          reprocess(width, height, format, quality, rotateDeg, next, flipV, cropAspect);
-                        }}
+                        onClick={() => setFlipH((prev) => !prev)}
                         className={`px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 font-semibold ${flipH ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
                       >
                         <FlipHorizontal className="w-3.5 h-3.5" /> Flip H
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          const next = !flipV;
-                          setFlipV(next);
-                          reprocess(width, height, format, quality, rotateDeg, flipH, next, cropAspect);
-                        }}
+                        onClick={() => setFlipV((prev) => !prev)}
                         className={`px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 font-semibold ${flipV ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
                       >
                         <FlipVertical className="w-3.5 h-3.5" /> Flip V
@@ -342,10 +363,7 @@ export default function ImageTools({
                         <button
                           key={ar}
                           type="button"
-                          onClick={() => {
-                            setCropAspect(ar);
-                            reprocess(width, height, format, quality, rotateDeg, flipH, flipV, ar);
-                          }}
+                          onClick={() => setCropAspect(ar)}
                           className={`px-3 py-1.5 rounded-xl font-semibold ${cropAspect === ar ? 'btn-primary' : 'btn-paper bg-[var(--surface)]'}`}
                         >
                           {ar === 'orig' ? 'Original' : ar}
@@ -390,11 +408,7 @@ export default function ImageTools({
                 <span className="text-[var(--ink-3)] block mb-1">Output Format</span>
                 <CustomSelect
                   value={format}
-                  onChange={(v) => {
-                    const f = v as ImageFormat;
-                    setFormat(f);
-                    reprocess(width, height, f, quality);
-                  }}
+                  onChange={(v) => setFormat(v as ImageFormat)}
                   aria-label="Output Format"
                   className="w-full"
                   options={[
@@ -406,33 +420,37 @@ export default function ImageTools({
               </div>
 
               {format !== 'image/png' && (
-                <label className="block">
-                  <span className="text-[var(--ink-3)]">Quality ({quality}%)</span>
-                  <input
-                    type="range"
-                    min={15}
-                    max={100}
-                    value={quality}
-                    onChange={(e) => {
-                      const q = Number(e.target.value);
-                      setQuality(q);
-                      reprocess(width, height, format, q);
-                    }}
-                    className="w-full"
-                  />
-                </label>
+                <NumericSlider
+                  label="Quality"
+                  value={quality}
+                  min={15}
+                  max={100}
+                  step={1}
+                  unit="%"
+                  onChange={setQuality}
+                />
               )}
 
-              {outSize !== null && (() => {
-                const delta = formatCompressionDelta(file.size, outSize);
+              {(outSize !== null || estimating) && (() => {
+                const delta = outSize !== null ? formatCompressionDelta(file.size, outSize) : null;
+                const isDirty = estimating || encodedKeyRef.current !== paramsKey;
                 return (
-                  <div className={`p-3 rounded-xl border flex items-center justify-between ${delta.isSmaller ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-amber-500/10 border-amber-500/25'}`}>
+                  <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${delta?.isSmaller !== false ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-amber-500/10 border-amber-500/25'}`}>
                     <span>
-                      {fmtSize(file.size)} → <strong>{fmtSize(outSize)}</strong>
+                      {fmtSize(file.size)} → <strong>{outSize !== null ? fmtSize(outSize) : '...'}</strong>
                     </span>
-                    <span className={`font-semibold ${delta.isSmaller ? 'text-emerald-500' : 'text-amber-600 dark:text-amber-400'}`}>
-                      {delta.text}
-                    </span>
+                    <div className="inline-flex items-center gap-1.5">
+                      {isDirty && (
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--surface)] text-[10px] font-medium text-[var(--ink-3)] border border-[var(--edge)]">
+                          Calculating size...
+                        </span>
+                      )}
+                      {delta && (
+                        <span className={`font-semibold ${delta.isSmaller ? 'text-emerald-500' : 'text-amber-600 dark:text-amber-400'}`}>
+                          {delta.text}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 );
               })()}
@@ -440,16 +458,12 @@ export default function ImageTools({
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  disabled={!outBlob}
-                  onClick={() => {
-                    if (!outBlob) return;
-                    const ext = format.split('/')[1];
-                    triggerDownload(outBlob, file.name.replace(/\.\w+$/, '') + `.${ext}`);
-                  }}
-                  className="btn-primary flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold"
+                  disabled={!file || downloading}
+                  onClick={() => void handleDownloadSingle()}
+                  className="btn-primary flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
-                  Download Image
+                  {downloading ? 'Encoding...' : 'Download Image'}
                 </button>
                 {batchFiles.length > 1 && (
                   <button

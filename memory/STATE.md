@@ -1,6 +1,6 @@
 # PaperDesk — Current State
 
-**Last Synced:** 2026-12-16 (PaperDesk v2.1 Polish Fixes, `bun.lock` Cleanup & Daily Actions Auto-Cleaner Complete)
+**Last Synced:** 2026-12-18 (PaperDesk v2.2 NumericSlider Rollout & Zero-Lag On-Demand Engines Complete)
 
 ## Done
 
@@ -27,10 +27,13 @@
   - Updated `pdf-verify-sign` catalog metadata & workflow step 3 label (`Verify PKCS#7 Signature / Visual Sign`) to match real Web Crypto verification.
   - Replaced inline `--brand-accent` override in `useUiSettings.ts` with `[data-accent]` light/dark WCAG AA tokens in `src/index.css` + stronger border/contrast on `GstInvoiceTool` `+ Add Item`.
   - Unified `#tool=sql-on-csv` and `#tool=csv-json-convert` into 4-tab `CsvStudioTool` (`initialTab="sql"` vs `"table"`), updated `toolsCatalog.ts` + `toolContracts.ts`, aligned `index.html` & `manifest.webmanifest` to `220+` visible tools, added Safari-safe MIME detection in `VideoEditorTool.tsx`, removed stray `bun.lock` (ignored in `.gitignore`), and added `.github/workflows/cleanup-runs-artifacts.yml` (repo-wide 10-run cap across all workflows + deletes older runs & their artifacts; verified `npm run check && npm test && npm run build`).
+- **PaperDesk v2.2 — `NumericSlider` Rollout & Zero-Lag On-Demand Engines:**
+  - Created SSR-safe `src/hooks/useDebouncedValue.ts` and `src/components/NumericSlider.tsx` (keyboard-editable number box synced with range slider, `Enter`/blur clamp+snap, `Shift+Arrow` ×10 step, and `onCommit`), replacing every raw `<input type="range">` across all 21 tool modules (`0` raw `type="range"` remaining in `src/tools/`).
+  - Debounced heavy canvas/encoder updates (`ImageTools` 300ms + `encodeSeqRef` stale guard + dirty `"Calculating size..."` status + full-res on-demand Download; `ImageDesignTools` debounced tolerance/blur/quality + `heic-convert` size badge & on-demand Download; `UtilitiesStudioTools` signature cleaner loaded once into `sigImgRef` with `maxDim=800` debounced preview + full-res on-demand PNG) and coalesced `PhotoEditorTool` / `ScreenshotStudioTool` preview renders in `requestAnimationFrame` with clean unmount timer/URL revocation; verified in `tests/v2-2-sliders.test.tsx` (`35` test files, `130` tests).
 
 ## Known Issues & Limitations
 
-- **No Playwright/Chromium binary in container:** Live DOM & Vitest tests run in `jsdom` + Node (`34/34` files, `127/127` tests); real GPU/Canvas/WebAssembly execution (`ffmpeg.wasm`, webcam capture, Android PWA Share Target, Service Worker offline reload) still requires a real Chromium browser when running outside this container.
+- **No Playwright/Chromium binary in container:** Live DOM & Vitest tests run in `jsdom` + Node (`35/35` files, `130/130` tests); real GPU/Canvas/WebAssembly execution (`ffmpeg.wasm`, webcam capture, Android PWA Share Target, Service Worker offline reload) still requires a real Chromium browser when running outside this container.
 - **Partial-scope features by design:**
   - `pdf-verify-sign`: cryptographically verifies PKCS#7/CMS math & ByteRange integrity in-browser; OS root trust stores are not exposed by browsers, so trust verification uses optional user-uploaded Root/CA `.pem`/`.cer` certificates.
   - `bg-remover`: chroma-key / clicked color removal only (not on-device ML portrait segmentation).

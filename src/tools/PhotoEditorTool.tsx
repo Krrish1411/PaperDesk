@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 type ToolMode = 'select' | 'crop' | 'adjust' | 'filters' | 'text' | 'shapes' | 'draw';
 type AspectPreset = 'orig' | '1:1' | '16:9' | '4:3' | '9:16';
@@ -143,12 +144,6 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
 
   const setSlider = (key: keyof Adjustments, val: number) => {
     setAdj((prev) => ({ ...prev, [key]: val }));
-  };
-
-  const finalizeSlider = () => {
-    const sliced = history.slice(0, histIdx + 1);
-    setHistory([...sliced, adj]);
-    setHistIdx(sliced.length);
   };
 
   const undo = () => {
@@ -316,7 +311,9 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
 
   useEffect(() => {
     const c = canvasRef.current;
-    if (c && imgEl) renderToCanvas(c, false);
+    if (!c || !imgEl) return;
+    const raf = requestAnimationFrame(() => renderToCanvas(c, false));
+    return () => cancelAnimationFrame(raf);
   }, [imgEl, renderToCanvas]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -494,17 +491,17 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
               />
             </div>
             {exportFmt !== 'image/png' && (
-              <label className="flex items-center gap-2 font-semibold">
-                <span>Quality {exportQuality}%</span>
-                <input
-                  type="range"
-                  min={40}
-                  max={100}
-                  value={exportQuality}
-                  onChange={(e) => setExportQuality(Number(e.target.value))}
-                  className="accent-[var(--brand-accent)]"
-                />
-              </label>
+              <NumericSlider
+                compact
+                label="Quality"
+                value={exportQuality}
+                min={40}
+                max={100}
+                step={1}
+                unit="%"
+                onChange={setExportQuality}
+                className="w-56"
+              />
             )}
           </div>
           <button
@@ -649,10 +646,16 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
                   <input value={textDraft} onChange={(e) => setTextDraft(e.target.value)} placeholder="Text overlay..." className="w-full rounded-lg border border-[var(--edge-strong)] bg-[var(--surface)] px-2.5 py-1.5" />
                 )}
                 {tool === 'draw' && (
-                  <label className="block space-y-1">
-                    <span className="font-semibold">Brush Size ({brushSize}px)</span>
-                    <input type="range" min={2} max={28} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" />
-                  </label>
+                  <NumericSlider
+                    compact
+                    label="Brush Size"
+                    value={brushSize}
+                    min={2}
+                    max={28}
+                    step={1}
+                    unit="px"
+                    onChange={setBrushSize}
+                  />
                 )}
                 {tool === 'shapes' && (
                   <div className="flex gap-2">
@@ -677,19 +680,17 @@ export default function PhotoEditorTool({ initialFile }: { initialFile?: File | 
                         className="flex justify-between text-[11px] font-medium cursor-pointer select-none"
                       >
                         <span>{item.label}</span>
-                        <span className="font-mono opacity-75">
-                          {adj[item.key] > 0 ? `+${adj[item.key]}` : adj[item.key]}
-                        </span>
+                        <span className="font-mono opacity-60 text-[10px]">Reset (2× click)</span>
                       </div>
-                      <input
-                        type="range"
+                      <NumericSlider
+                        compact
+                        ariaLabel={item.label}
+                        value={adj[item.key]}
                         min={item.min}
                         max={item.max}
-                        value={adj[item.key]}
-                        onChange={(e) => setSlider(item.key, Number(e.target.value))}
-                        onMouseUp={finalizeSlider}
-                        onTouchEnd={finalizeSlider}
-                        className="w-full h-1.5 accent-[var(--brand-accent)]"
+                        step={1}
+                        onChange={(v) => setSlider(item.key, v)}
+                        onCommit={(v) => commitAdj({ ...adj, [item.key]: v })}
                       />
                     </div>
                   ))}

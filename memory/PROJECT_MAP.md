@@ -13,7 +13,7 @@
 - **Office & Data:** SheetJS `xlsx@0.20.3` (formulas/types/dates/sheets preserved via `excelPreserveEngine.ts`), `mammoth` (DOCX), `papaparse`, `js-yaml`, `fast-xml-parser`, `sql-formatter`, `marked`, `turndown`, `katex`, `diff`, `dompurify`.
 - **Image, OCR & Media:** HTML5 Canvas, `upng-js` (quantized PNGs), `libheif-js` (lazy HEIC/HEIF), `jsqr`, `jsbarcode`, `gifenc`, `jszip`, `tesseract.js` + `@tesseract.js-data/{eng,hin,spa,fra,deu}`, `@ffmpeg/ffmpeg` + `@ffmpeg/core` (lazy single-threaded WASM, no COOP/COEP headers needed).
 - **Offline PWA & SEO:** `vite-plugin-pwa` (Workbox `generateSW` + `public/sw-share.js` Web Share Target handler, ~3.9 MB precache + on-demand `paperdesk-heavy-engines-v1` cache), `scripts/prerender-seo.mjs` (all `242` `/tools/<slug>/index.html` pages + `FAQPage` schemas + `sitemap.xml`).
-- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`, 34 test files / 127 tests), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
+- **Testing & CI:** Vitest 5.1 (`jsdom` + Node fixture tests in `tests/`, 35 test files / 130 tests), GitHub Actions Pages deploy (`.github/workflows/deploy.yml`: `npm audit --omit=dev` -> `npm test` -> `npm run build` -> deploy).
 
 ---
 
@@ -51,6 +51,7 @@ src/
     useToolCollections.ts   # Custom user tool packs (paperdesk_collections_v1)
     useRecentFiles.ts       # Last 8 opened files metadata + in-memory sessionFileCache Map
     useShortcuts.ts         # Customizable keyboard shortcuts (Ctrl+K, Alt+H/T/W/S/D/B/F, Esc, Shift+?)
+    useDebouncedValue.ts    # Generic debounced value hook with timer cleanup for live canvas/encode tools
   utils/
     motion.ts               # 4-variant kinetic assembly + 2x speedup after first motion
   components/
@@ -77,6 +78,7 @@ src/
     ToolGuideSection.tsx    # Collapsed <details> "How to use" footer below each tool
     ToolErrorBoundary.tsx   # Isolates runtime crashes inside a tool frame with Try Again / Back
     CustomSelect.tsx        # SSR-safe theme-matched custom dropdown (replaces all native <select> elements)
+    NumericSlider.tsx       # Keyboard-editable number input + range slider (Shift+Arrow 10x, onCommit)
     ToolCard.tsx, ToolVisual.tsx, PdfPagePreviews.tsx, DynamicIcon.tsx, BrandLogo.tsx,
     BuyMeCoffeeButton.tsx, RollingCounter.tsx, ScrollReveal.tsx
   lib/
@@ -126,7 +128,7 @@ src/
     PasswordGeneratorTool.tsx, UuidGeneratorTool.tsx, QrGeneratorTool.tsx, JsonFormatterTool.tsx,
     ProExpansionTools.tsx, HighUtilityTools.tsx, ExtractorFontTools.tsx, SocialDesignTools.tsx,
     BusinessUtilityTools.tsx, UtilitiesStudioTools.tsx, DesignStudioTools.tsx, SecurityExtendedTools.tsx
-tests/                      # 34 Vitest files (127 tests): fixtures, T0-T13, phase1-4, v2-upgrades, sql-studio, live journeys, SSR mount audit
+tests/                      # 35 Vitest files (130 tests): fixtures, T0-T13, phase1-4, v2/v2.2, sql-studio, live journeys, SSR mount audit
 docs/                       # ARCHITECTURE.md, TOOL_STATUS.md, ROADMAP.md, PENDING_FEATURES.md, DESIGN_SYSTEM.md
 ```
 

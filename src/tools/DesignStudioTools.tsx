@@ -12,6 +12,7 @@ import {
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeSvg } from '../lib/sanitize';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type DesignStudioMode =
   | 'svg-viewer-opt'
@@ -235,10 +236,16 @@ export default function DesignStudioTools({
     return (
       <div className="space-y-4 text-xs">
         <div className="flex flex-wrap gap-4 p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
-          <label className="space-y-1">
-            <span className="font-semibold block">Base Size ({basePx}px)</span>
-            <input type="range" min={12} max={24} value={basePx} onChange={(e) => setBasePx(Number(e.target.value))} className="w-44" />
-          </label>
+          <NumericSlider
+            compact
+            label="Base Size"
+            unit="px"
+            min={12}
+            max={24}
+            value={basePx}
+            onChange={setBasePx}
+            className="w-60"
+          />
           <div className="space-y-1">
             <span className="font-semibold block">Scale Ratio</span>
             <CustomSelect
@@ -294,8 +301,8 @@ export default function DesignStudioTools({
             ))}
           </div>
           <label className="flex items-center justify-between"><span className="font-semibold">Surface Color</span><input type="color" value={neuBg} onChange={(e) => setNeuBg(e.target.value)} /></label>
-          <label className="block"><span>Offset / Depth ({neuDist}px)</span><input type="range" min={4} max={28} value={neuDist} onChange={(e) => setNeuDist(Number(e.target.value))} className="w-full" /></label>
-          <label className="block"><span>Border Radius ({neuRadius}px)</span><input type="range" min={0} max={48} value={neuRadius} onChange={(e) => setNeuRadius(Number(e.target.value))} className="w-full" /></label>
+          <NumericSlider label="Offset / Depth" unit="px" min={4} max={28} value={neuDist} onChange={setNeuDist} />
+          <NumericSlider label="Border Radius" unit="px" min={0} max={48} value={neuRadius} onChange={setNeuRadius} />
           <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] font-mono whitespace-pre-wrap">{css}</pre>
           <button type="button" onClick={() => copyText(css)} className="btn-primary px-4 py-2 rounded-xl font-bold">{copied ? 'Copied!' : 'Copy CSS'}</button>
         </div>
@@ -325,7 +332,7 @@ export default function DesignStudioTools({
           <label className="block space-y-1"><span className="font-semibold">Letter or Emoji</span><input value={favText} maxLength={2} onChange={(e) => setFavText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-lg font-bold" /></label>
           <div className="flex justify-between items-center"><span className="font-semibold">Background</span><input type="color" value={favBg} onChange={(e) => setFavBg(e.target.value)} /></div>
           <div className="flex justify-between items-center"><span className="font-semibold">Text Color</span><input type="color" value={favFg} onChange={(e) => setFavFg(e.target.value)} /></div>
-          <label className="block"><span>Corner Radius ({favRadius}%)</span><input type="range" min={0} max={64} value={favRadius} onChange={(e) => setFavRadius(Number(e.target.value))} className="w-full" /></label>
+          <NumericSlider label="Corner Radius" unit="%" min={0} max={64} value={favRadius} onChange={setFavRadius} />
           <button type="button" onClick={dlFav} className="btn-primary w-full py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5">
             <Download className="w-4 h-4" /> Download 256×256 Favicon PNG
           </button>
@@ -384,10 +391,17 @@ export default function DesignStudioTools({
             </button>
           ))}
         </div>
-        <label className="block space-y-1 p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
-          <div className="flex justify-between font-semibold"><span>Volume</span><span className="font-mono">{Math.round(noiseVol * 100)}%</span></div>
-          <input type="range" min={0.02} max={0.6} step={0.01} value={noiseVol} onChange={(e) => setNoiseVol(Number(e.target.value))} className="w-full" />
-        </label>
+        <div className="p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
+          <NumericSlider
+            label="Volume"
+            unit="%"
+            min={2}
+            max={60}
+            step={1}
+            value={Math.round(noiseVol * 100)}
+            onChange={(pct) => setNoiseVol(pct / 100)}
+          />
+        </div>
         <button type="button" onClick={toggleNoise} className="btn-primary w-full py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5">
           {noisePlay ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           {noisePlay ? 'Stop Ambient Noise' : 'Play Ambient Noise'}

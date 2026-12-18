@@ -12,6 +12,7 @@ import {
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 type SigMode = 'draw' | 'type' | 'upload';
 type InkColor = '#1e1b4b' | '#111827' | '#0369a1';
@@ -467,19 +468,37 @@ export default function PdfSignTool({ initialFile }: { initialFile?: File | null
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <label>
-                <span className="opacity-70">Horizontal ({sigXPercent}%)</span>
-                <input type="range" min={12} max={88} value={sigXPercent} onChange={(e) => setSigXPercent(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" />
-              </label>
-              <label>
-                <span className="opacity-70">Bottom ({sigYPercent}%)</span>
-                <input type="range" min={5} max={88} value={sigYPercent} onChange={(e) => setSigYPercent(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" />
-              </label>
-              <label>
-                <span className="opacity-70">Size ({sigWidthPt}pt)</span>
-                <input type="range" min={80} max={220} value={sigWidthPt} onChange={(e) => setSigWidthPt(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" />
-              </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <NumericSlider
+                compact
+                label="Horizontal"
+                value={sigXPercent}
+                min={12}
+                max={88}
+                step={1}
+                unit="%"
+                onChange={setSigXPercent}
+              />
+              <NumericSlider
+                compact
+                label="Bottom"
+                value={sigYPercent}
+                min={5}
+                max={88}
+                step={1}
+                unit="%"
+                onChange={setSigYPercent}
+              />
+              <NumericSlider
+                compact
+                label="Size"
+                value={sigWidthPt}
+                min={80}
+                max={220}
+                step={1}
+                unit="pt"
+                onChange={setSigWidthPt}
+              />
             </div>
 
             <label className="block">

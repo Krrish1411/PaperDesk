@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Play, Square, Volume2 } from 'lucide-react';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 import { neutralizeCsvRows } from '../lib/csvSafe';
 
 export type HighUtilMode =
@@ -200,27 +201,17 @@ export default function HighUtilityTools({ mode }: { mode: HighUtilMode }) {
         </div>
 
         <div className="space-y-3 p-4 rounded-2xl border border-[var(--edge)] bg-[var(--paper-2)]">
-          <label className="block space-y-1">
-            <div className="flex justify-between font-semibold">
-              <span>Carrier Frequency</span>
-              <span className="font-mono">{baseHz} Hz</span>
-            </div>
-            <input type="range" min={80} max={500} value={baseHz} onChange={(e) => setBaseHz(Number(e.target.value))} className="w-full" />
-          </label>
-          <label className="block space-y-1">
-            <div className="flex justify-between font-semibold">
-              <span>Binaural Offset (L/R Delta)</span>
-              <span className="font-mono">{beatHz} Hz</span>
-            </div>
-            <input type="range" min={1} max={45} value={beatHz} onChange={(e) => setBeatHz(Number(e.target.value))} className="w-full" />
-          </label>
-          <label className="block space-y-1">
-            <div className="flex justify-between font-semibold">
-              <span>Output Volume</span>
-              <span className="font-mono">{Math.round(binauralVol * 100)}%</span>
-            </div>
-            <input type="range" min={0.02} max={0.5} step={0.01} value={binauralVol} onChange={(e) => setBinauralVol(Number(e.target.value))} className="w-full" />
-          </label>
+          <NumericSlider label="Carrier Frequency" unit="Hz" min={80} max={500} value={baseHz} onChange={setBaseHz} />
+          <NumericSlider label="Binaural Offset (L/R Delta)" unit="Hz" min={1} max={45} value={beatHz} onChange={setBeatHz} />
+          <NumericSlider
+            label="Output Volume"
+            unit="%"
+            min={2}
+            max={50}
+            step={1}
+            value={Math.round(binauralVol * 100)}
+            onChange={(pct) => setBinauralVol(pct / 100)}
+          />
           <div className="flex items-center gap-2 pt-1">
             <span className="opacity-70 font-semibold">Waveform:</span>
             {(['sine', 'triangle'] as const).map((w) => (

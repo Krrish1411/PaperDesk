@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, Download, Loader2, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type ExtractorFontMode =
   | 'extract-emails'
@@ -160,9 +161,7 @@ export default function ExtractorFontTools({
               options={fonts}
             />
           </div>
-          <label>Heading Size ({headSize}px)
-            <input type="range" min={24} max={64} value={headSize} onChange={(e) => setHeadSize(Number(e.target.value))} className="mt-3 w-full accent-indigo-500" />
-          </label>
+          <NumericSlider label="Heading Size" unit="px" min={24} max={64} value={headSize} onChange={setHeadSize} />
         </div>
         <div className="p-8 rounded-2xl border border-[var(--edge)] bg-[var(--surface)] space-y-3">
           <h2 style={{ fontFamily: headFont, fontSize: headSize, lineHeight: 1.05 }} className="font-bold tracking-tight">

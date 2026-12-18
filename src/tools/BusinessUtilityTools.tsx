@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Play, ShieldAlert, Square } from 'lucide-react';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type BusinessUtilMode =
   | 'hourly-rate'
@@ -456,7 +457,7 @@ export default function BusinessUtilityTools({ mode }: { mode: BusinessUtilMode 
           <div className="text-5xl font-extrabold font-mono">{bpm}</div>
           <div className="opacity-65">BPM</div>
         </div>
-        <input type="range" min={40} max={220} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} className="w-full" />
+        <NumericSlider label="Tempo" unit="BPM" min={40} max={220} value={bpm} onChange={setBpm} />
         <div className="flex gap-2.5">
           <button type="button" onClick={() => setPlaying((p) => !p)} className="btn-primary flex-1 py-2.5 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5">
             {playing ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -497,17 +498,16 @@ export default function BusinessUtilityTools({ mode }: { mode: BusinessUtilMode 
         <div className="text-4xl font-extrabold font-mono">{freq} Hz</div>
         <div className="opacity-65 mt-1">Pure Sine Calibration Tone</div>
       </div>
-      <input
-        type="range"
+      <NumericSlider
+        label="Frequency"
+        unit="Hz"
         min={20}
         max={8000}
         value={freq}
-        onChange={(e) => {
-          const f = Number(e.target.value);
+        onChange={(f) => {
           setFreq(f);
           if (oscRef.current) oscRef.current.frequency.value = f;
         }}
-        className="w-full"
       />
       <button type="button" onClick={toggleTone} className="btn-primary w-full py-2.5 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5">
         {playing ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}

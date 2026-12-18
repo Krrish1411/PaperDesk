@@ -1,5 +1,9 @@
 # PaperDesk — Memory Changelog
 
+## 2026-12-18 — PaperDesk v2.2: `NumericSlider` Keyboard Inputs & Debounced On-Demand Engines
+- **Universal `NumericSlider` rollout:** Added `src/components/NumericSlider.tsx` (synced number input + slider, `Shift+Arrow` 10× stepping, `Enter`/blur clamp+snap, `onCommit`) and `src/hooks/useDebouncedValue.ts`, eliminating every raw `<input type="range">` across all 21 `src/tools/` modules.
+- **Zero-lag previews & on-demand downloads:** Debounced/coalesced heavy canvas & pixel encodes in `ImageTools`, `ImageDesignTools`, `UtilitiesStudioTools`, `PhotoEditorTool` (`rAF`), and `ScreenshotStudioTool` (`rAF`) with stale sequence guards, ObjectURL cleanup, and full-res on-demand downloads; added `tests/v2-2-sliders.test.tsx` (`35/35` files, `130/130` tests).
+
 ## 2026-12-16 — PaperDesk v2.1: Dark-Mode Accent Fix, SQL Studio Unification & Daily Actions Cleanup
 - **Dark-mode contrast, verifier copy & SQL Studio unification:** Moved `[data-accent]` light/dark WCAG AA tokens out of `useUiSettings.ts` inline styles into `src/index.css` (and boosted `GstInvoiceTool` `+ Add Item` contrast), updated `pdf-verify-sign` metadata & workflow label to match PKCS#7 Web Crypto verification, and unified `#tool=sql-on-csv` + `#tool=csv-json-convert` into 4-tab `CsvStudioTool` (`ToolRouter`, `toolsCatalog`, `toolContracts`).
 - **Meta copy, Safari sample clip, `bun.lock` cleanup & Actions auto-cleaner:** Aligned `index.html` and `manifest.webmanifest` tool copy to `220+`, added Safari-safe MIME fallback in `VideoEditorTool.createSampleVideo`, removed `bun.lock` (ignored in `.gitignore`), and added `.github/workflows/cleanup-runs-artifacts.yml` keeping max 10 total workflow runs across the entire repo (deleting older runs and their artifacts).

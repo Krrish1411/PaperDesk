@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Monitor, Upload } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { NumericSlider } from '../components/NumericSlider';
 
 type FrameStyle = 'none' | 'macos-dark' | 'macos-light' | 'browser';
 
@@ -49,95 +50,98 @@ export default function ScreenshotStudioTool({
   useEffect(() => {
     const c = canvasRef.current;
     if (!c || !imgEl) return;
-    const barH = frame === 'none' ? 0 : frame === 'browser' ? 40 : 32;
-    const headH = headline.trim() ? 64 : 0;
+    const raf = requestAnimationFrame(() => {
+      const barH = frame === 'none' ? 0 : frame === 'browser' ? 40 : 32;
+      const headH = headline.trim() ? 64 : 0;
 
-    let cw = imgEl.width + padding * 2;
-    let ch = imgEl.height + barH + padding * 2 + headH;
+      let cw = imgEl.width + padding * 2;
+      let ch = imgEl.height + barH + padding * 2 + headH;
 
-    if (aspect !== 'auto') {
-      const [aw, ah] = aspect.split(':').map(Number);
-      const targetRatio = aw / ah;
-      if (cw / ch < targetRatio) {
-        cw = Math.round(ch * targetRatio);
-      } else {
-        ch = Math.round(cw / targetRatio);
+      if (aspect !== 'auto') {
+        const [aw, ah] = aspect.split(':').map(Number);
+        const targetRatio = aw / ah;
+        if (cw / ch < targetRatio) {
+          cw = Math.round(ch * targetRatio);
+        } else {
+          ch = Math.round(cw / targetRatio);
+        }
       }
-    }
 
-    c.width = cw;
-    c.height = ch;
-    const ctx = c.getContext('2d')!;
+      c.width = cw;
+      c.height = ch;
+      const ctx = c.getContext('2d')!;
 
-    // Background gradient
-    const preset = BG_PRESETS[bgIdx];
-    const grad = ctx.createLinearGradient(0, 0, cw, ch);
-    grad.addColorStop(0, preset.c1);
-    grad.addColorStop(1, preset.c2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
+      // Background gradient
+      const preset = BG_PRESETS[bgIdx];
+      const grad = ctx.createLinearGradient(0, 0, cw, ch);
+      grad.addColorStop(0, preset.c1);
+      grad.addColorStop(1, preset.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
 
-    if (headline.trim()) {
-      ctx.font = `800 ${Math.max(24, Math.round(cw * 0.032))}px Inter, sans-serif`;
-      ctx.fillStyle = headlineColor;
-      ctx.textAlign = 'center';
-      ctx.fillText(headline, cw / 2, padding * 0.75 + 24);
-    }
-
-    const availW = cw - padding * 2;
-    const availH = ch - padding * 2 - headH;
-    const scale = Math.min(1, availW / imgEl.width, availH / (imgEl.height + barH));
-    const drawW = Math.round(imgEl.width * scale);
-    const drawH = Math.round(imgEl.height * scale);
-    const boxH = drawH + barH;
-    const x = Math.round((cw - drawW) / 2);
-    const y = Math.round(headH + (ch - headH - boxH) / 2);
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.42)';
-    ctx.shadowBlur = shadow;
-    ctx.shadowOffsetY = Math.round(shadow * 0.45);
-    ctx.beginPath();
-    ctx.roundRect(x, y, drawW, boxH, radius);
-    ctx.fillStyle = frame === 'macos-light' || frame === 'browser' ? '#f4f4f5' : '#18181b';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x, y, drawW, boxH, radius);
-    ctx.clip();
-
-    if (barH > 0) {
-      ctx.fillStyle = frame === 'macos-light' || frame === 'browser' ? '#e4e4e7' : '#27272a';
-      ctx.fillRect(x, y, drawW, barH);
-      ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, i) => {
-        ctx.beginPath();
-        ctx.arc(x + 18 + i * 18, y + barH / 2, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = col;
-        ctx.fill();
-      });
-      if (frame === 'browser') {
-        ctx.fillStyle = 'rgba(0,0,0,0.08)';
-        ctx.beginPath();
-        ctx.roundRect(x + 84, y + 8, Math.max(100, drawW - 168), 24, 6);
-        ctx.fill();
+      if (headline.trim()) {
+        ctx.font = `800 ${Math.max(24, Math.round(cw * 0.032))}px Inter, sans-serif`;
+        ctx.fillStyle = headlineColor;
+        ctx.textAlign = 'center';
+        ctx.fillText(headline, cw / 2, padding * 0.75 + 24);
       }
-    }
 
-    ctx.drawImage(imgEl, x, y + barH, drawW, drawH);
-    ctx.restore();
+      const availW = cw - padding * 2;
+      const availH = ch - padding * 2 - headH;
+      const scale = Math.min(1, availW / imgEl.width, availH / (imgEl.height + barH));
+      const drawW = Math.round(imgEl.width * scale);
+      const drawH = Math.round(imgEl.height * scale);
+      const boxH = drawH + barH;
+      const x = Math.round((cw - drawW) / 2);
+      const y = Math.round(headH + (ch - headH - boxH) / 2);
 
-    if (showSafeZone) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(110, 231, 183, 0.85)';
-      ctx.lineWidth = Math.max(2, Math.round(cw * 0.003));
-      ctx.setLineDash([10, 8]);
-      const mx = Math.round(cw * 0.08);
-      const my = aspect === '9:16' ? Math.round(ch * 0.13) : Math.round(ch * 0.08);
-      ctx.strokeRect(mx, my, cw - mx * 2, ch - my * 2);
+      ctx.shadowColor = 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = shadow;
+      ctx.shadowOffsetY = Math.round(shadow * 0.45);
+      ctx.beginPath();
+      ctx.roundRect(x, y, drawW, boxH, radius);
+      ctx.fillStyle = frame === 'macos-light' || frame === 'browser' ? '#f4f4f5' : '#18181b';
+      ctx.fill();
       ctx.restore();
-    }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, drawW, boxH, radius);
+      ctx.clip();
+
+      if (barH > 0) {
+        ctx.fillStyle = frame === 'macos-light' || frame === 'browser' ? '#e4e4e7' : '#27272a';
+        ctx.fillRect(x, y, drawW, barH);
+        ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, i) => {
+          ctx.beginPath();
+          ctx.arc(x + 18 + i * 18, y + barH / 2, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+        });
+        if (frame === 'browser') {
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          ctx.beginPath();
+          ctx.roundRect(x + 84, y + 8, Math.max(100, drawW - 168), 24, 6);
+          ctx.fill();
+        }
+      }
+
+      ctx.drawImage(imgEl, x, y + barH, drawW, drawH);
+      ctx.restore();
+
+      if (showSafeZone) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.85)';
+        ctx.lineWidth = Math.max(2, Math.round(cw * 0.003));
+        ctx.setLineDash([10, 8]);
+        const mx = Math.round(cw * 0.08);
+        const my = aspect === '9:16' ? Math.round(ch * 0.13) : Math.round(ch * 0.08);
+        ctx.strokeRect(mx, my, cw - mx * 2, ch - my * 2);
+        ctx.restore();
+      }
+    });
+    return () => cancelAnimationFrame(raf);
   }, [imgEl, frame, aspect, bgIdx, padding, radius, shadow, headline, headlineColor, showSafeZone]);
 
   const exportImg = (mime: 'image/png' | 'image/webp') => {
@@ -251,15 +255,24 @@ export default function ScreenshotStudioTool({
           </div>
         </div>
 
-        {[
-          ['Padding', padding, setPadding, 0, 140],
-          ['Corner Radius', radius, setRadius, 0, 36],
-          ['Shadow Blur', shadow, setShadow, 0, 72],
-        ].map(([lbl, val, fn, min, max]) => (
-          <label key={String(lbl)} className="block space-y-0.5">
-            <div className="flex justify-between font-semibold"><span>{String(lbl)}</span><span className="font-mono">{Number(val)}px</span></div>
-            <input type="range" min={Number(min)} max={Number(max)} value={Number(val)} onChange={(e) => (fn as (n: number) => void)(Number(e.target.value))} className="w-full" />
-          </label>
+        {(
+          [
+            ['Padding', padding, setPadding, 0, 140],
+            ['Corner Radius', radius, setRadius, 0, 36],
+            ['Shadow Blur', shadow, setShadow, 0, 72],
+          ] as const
+        ).map(([lbl, val, fn, min, max]) => (
+          <NumericSlider
+            key={lbl}
+            compact
+            label={lbl}
+            value={val}
+            min={min}
+            max={max}
+            step={1}
+            unit="px"
+            onChange={fn}
+          />
         ))}
 
         <div className="flex gap-2 items-center pt-1">

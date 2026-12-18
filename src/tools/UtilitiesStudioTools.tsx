@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 export type UtilStudioMode =
   | 'pomodoro'
@@ -85,8 +87,13 @@ export default function UtilitiesStudioTools({
   // Signature Extractor
   const [sigThresh, setSigThresh] = useState(175);
   const [sigUrl, setSigUrl] = useState('');
-  const [sigBlob, setSigBlob] = useState<Blob | null>(null);
   const [sigFile, setSigFile] = useState<File | null>(null);
+  const [sigImgSeq, setSigImgSeq] = useState(0);
+  const [sigDownloading, setSigDownloading] = useState(false);
+  const sigImgRef = useRef<HTMLImageElement | null>(null);
+  const sigUrlRef = useRef('');
+  const sigPreviewSeqRef = useRef(0);
+  const debouncedSigThresh = useDebouncedValue(sigThresh, 180);
 
   // Text Redactor
   const [redIn, setRedIn] = useState('Contact john.doe@example.com or +1-555-234-5678 from 192.168.1.42 regarding card 4532-1234-5678-9010.');
@@ -262,47 +269,65 @@ export default function UtilitiesStudioTools({
   }, [mode, ssid, wifiPass, wifiEnc, vcName, vcPhone, vcEmail, vcOrg]);
 
   // Signature extractor
-  const processSignature = (file: File, thresh: number) => {
+  const renderThresholdCanvas = (img: HTMLImageElement, thresh: number, maxDim?: number): HTMLCanvasElement => {
+    const scale = maxDim ? Math.min(1, maxDim / Math.max(img.width, img.height)) : 1;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * scale));
+    c.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const data = ctx.getImageData(0, 0, c.width, c.height);
+    const d = data.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      if (lum >= thresh) {
+        d[i + 3] = 0;
+      } else {
+        d[i] = 18;
+        d[i + 1] = 18;
+        d[i + 2] = 24;
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+    return c;
+  };
+
+  const loadSignatureFile = (file: File) => {
+    setSigFile(file);
     const srcUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(srcUrl);
-      const c = document.createElement('canvas');
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext('2d')!;
-      ctx.drawImage(img, 0, 0);
-      const data = ctx.getImageData(0, 0, c.width, c.height);
-      const d = data.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (lum >= thresh) {
-          d[i + 3] = 0;
-        } else {
-          d[i] = 18;
-          d[i + 1] = 18;
-          d[i + 2] = 24;
-          d[i + 3] = 255;
-        }
-      }
-      ctx.putImageData(data, 0, 0);
-      c.toBlob((b) => {
-        if (!b) return;
-        setSigBlob(b);
-        setSigUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return URL.createObjectURL(b);
-        });
-      }, 'image/png');
+      sigImgRef.current = img;
+      setSigImgSeq((n) => n + 1);
     };
     img.onerror = () => URL.revokeObjectURL(srcUrl);
     img.src = srcUrl;
   };
 
   useEffect(() => {
+    return () => {
+      if (sigUrlRef.current) URL.revokeObjectURL(sigUrlRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'signature-extract' || !sigImgRef.current || sigImgSeq === 0) return;
+    const seq = ++sigPreviewSeqRef.current;
+    const previewCanvas = renderThresholdCanvas(sigImgRef.current, debouncedSigThresh, 800);
+    previewCanvas.toBlob((b) => {
+      if (!b || seq !== sigPreviewSeqRef.current) return;
+      const nextUrl = URL.createObjectURL(b);
+      if (sigUrlRef.current) URL.revokeObjectURL(sigUrlRef.current);
+      sigUrlRef.current = nextUrl;
+      setSigUrl(nextUrl);
+    }, 'image/png');
+  }, [mode, sigImgSeq, debouncedSigThresh]);
+
+  useEffect(() => {
     if (mode === 'signature-extract' && initialFile && initialFile.type.startsWith('image/')) {
-      setSigFile(initialFile);
-      processSignature(initialFile, sigThresh);
+      loadSignatureFile(initialFile);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, initialFile]);
@@ -523,33 +548,39 @@ export default function UtilitiesStudioTools({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              setSigFile(f);
-              processSignature(f, sigThresh);
+              loadSignatureFile(f);
             }}
           />
         </label>
-        <label className="block space-y-1">
-          <div className="flex justify-between font-semibold"><span>Paper Removal Threshold</span><span className="font-mono">{sigThresh}</span></div>
-          <input
-            type="range"
-            min={80}
-            max={240}
-            value={sigThresh}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setSigThresh(v);
-              if (sigFile) processSignature(sigFile, v);
-            }}
-            className="w-full"
-          />
-        </label>
-        {sigUrl && sigBlob && (
+        <NumericSlider
+          label="Paper Removal Threshold"
+          value={sigThresh}
+          min={80}
+          max={240}
+          step={1}
+          onChange={setSigThresh}
+        />
+        {sigUrl && (
           <div className="space-y-3">
             <div className="p-6 rounded-2xl border border-[var(--edge)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:12px_12px] bg-white flex justify-center">
               <img src={sigUrl} alt="Extracted Signature" className="max-h-48" />
             </div>
-            <button type="button" onClick={() => triggerDownload(sigBlob, 'signature-transparent.png')} className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
-              <Download className="w-4 h-4" /> Download Transparent PNG
+            <button
+              type="button"
+              disabled={sigDownloading}
+              onClick={() => {
+                const img = sigImgRef.current;
+                if (!img) return;
+                setSigDownloading(true);
+                const fullCanvas = renderThresholdCanvas(img, sigThresh);
+                fullCanvas.toBlob((b) => {
+                  setSigDownloading(false);
+                  if (b) triggerDownload(b, 'signature-transparent.png');
+                }, 'image/png');
+              }}
+              className="btn-primary px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" /> {sigDownloading ? 'Rendering...' : 'Download Transparent PNG'}
             </button>
           </div>
         )}

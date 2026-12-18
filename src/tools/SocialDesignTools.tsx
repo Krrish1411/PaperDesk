@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type SocialDesignMode =
   | 'social-char'
@@ -208,20 +209,16 @@ export default function SocialDesignTools({ mode }: { mode: SocialDesignMode }) 
     return (
       <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 items-center text-xs">
         <div className="space-y-3 p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-          {[
-            ['Offset X', shX, setShX, -40, 40],
-            ['Offset Y', shY, setShY, -40, 60],
-            ['Blur', shBlur, setShBlur, 0, 90],
-            ['Spread', shSpread, setShSpread, -25, 30],
-            ['Opacity %', shAlpha, setShAlpha, 5, 80],
-          ].map(([lbl, v, setter, mn, mx]) => (
-            <label key={lbl as string} className="block space-y-1">
-              <div className="flex justify-between font-semibold">
-                <span>{lbl as string}</span>
-                <span className="font-mono">{v as number}</span>
-              </div>
-              <input type="range" min={mn as number} max={mx as number} value={v as number} onChange={(e) => (setter as (n: number) => void)(Number(e.target.value))} className="w-full" />
-            </label>
+          {(
+            [
+              ['Offset X', 'px', shX, setShX, -40, 40],
+              ['Offset Y', 'px', shY, setShY, -40, 60],
+              ['Blur', 'px', shBlur, setShBlur, 0, 90],
+              ['Spread', 'px', shSpread, setShSpread, -25, 30],
+              ['Opacity', '%', shAlpha, setShAlpha, 5, 80],
+            ] as const
+          ).map(([lbl, unit, v, setter, mn, mx]) => (
+            <NumericSlider key={lbl} compact label={lbl} unit={unit} min={mn} max={mx} value={v} onChange={setter} />
           ))}
           <pre className="p-2.5 rounded-lg bg-[var(--paper)] border border-[var(--edge)] font-mono text-[11px] whitespace-pre-wrap">{css}</pre>
           <button type="button" onClick={() => copyOut(css)} className="btn-primary w-full py-2 rounded-xl font-semibold">
@@ -245,14 +242,8 @@ export default function SocialDesignTools({ mode }: { mode: SocialDesignMode }) 
     return (
       <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 items-center text-xs">
         <div className="space-y-3 p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-          <label className="block space-y-1">
-            <div className="flex justify-between font-semibold"><span>Backdrop Blur</span><span>{glassBlur}px</span></div>
-            <input type="range" min={0} max={36} value={glassBlur} onChange={(e) => setGlassBlur(Number(e.target.value))} className="w-full" />
-          </label>
-          <label className="block space-y-1">
-            <div className="flex justify-between font-semibold"><span>Opacity</span><span>{glassAlpha}%</span></div>
-            <input type="range" min={5} max={75} value={glassAlpha} onChange={(e) => setGlassAlpha(Number(e.target.value))} className="w-full" />
-          </label>
+          <NumericSlider compact label="Backdrop Blur" unit="px" min={0} max={36} value={glassBlur} onChange={setGlassBlur} />
+          <NumericSlider compact label="Opacity" unit="%" min={5} max={75} value={glassAlpha} onChange={setGlassAlpha} />
           <pre className="p-2.5 rounded-lg bg-[var(--paper)] border border-[var(--edge)] font-mono text-[11px] whitespace-pre-wrap">{css}</pre>
           <button type="button" onClick={() => copyOut(css)} className="btn-primary w-full py-2 rounded-xl font-semibold">
             {copied ? 'Copied CSS!' : 'Copy Glass CSS'}
@@ -282,10 +273,7 @@ export default function SocialDesignTools({ mode }: { mode: SocialDesignMode }) 
     return (
       <div className="space-y-4 text-xs">
         <div className="flex flex-wrap gap-4 items-center">
-          <label className="flex items-center gap-2 font-semibold">
-            <span>Wave Curve ({waveAmp})</span>
-            <input type="range" min={10} max={85} value={waveAmp} onChange={(e) => setWaveAmp(Number(e.target.value))} />
-          </label>
+          <NumericSlider compact label="Wave Curve" min={10} max={85} value={waveAmp} onChange={setWaveAmp} className="w-56" />
           <label className="flex items-center gap-2 font-semibold">
             <span>Fill Color</span>
             <input type="color" value={waveColor} onChange={(e) => setWaveColor(e.target.value)} className="w-8 h-6 rounded" />
@@ -314,10 +302,7 @@ export default function SocialDesignTools({ mode }: { mode: SocialDesignMode }) 
         <input type="color" value={gradA} onChange={(e) => setGradA(e.target.value)} className="w-9 h-7 rounded" />
         <input type="color" value={gradB} onChange={(e) => setGradB(e.target.value)} className="w-9 h-7 rounded" />
         <input type="color" value={gradC} onChange={(e) => setGradC(e.target.value)} className="w-9 h-7 rounded" />
-        <label className="flex items-center gap-2 font-semibold">
-          <span>Angle ({gradAngle}°)</span>
-          <input type="range" min={0} max={360} value={gradAngle} onChange={(e) => setGradAngle(Number(e.target.value))} />
-        </label>
+        <NumericSlider compact label="Angle" unit="°" min={0} max={360} value={gradAngle} onChange={setGradAngle} className="w-56" />
         <button type="button" onClick={() => copyOut(gradCss)} className="btn-primary px-3.5 py-1.5 rounded-xl font-semibold">
           {copied ? 'Copied CSS!' : 'Copy Gradient CSS'}
         </button>

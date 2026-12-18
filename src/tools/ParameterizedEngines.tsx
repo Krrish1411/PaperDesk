@@ -5,6 +5,7 @@ import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { runFormula, runGenerator, runTextPreset } from './parameterizedHelpers';
 import { CustomSelect } from '../components/CustomSelect';
 import { ToolDropzone, ToolSectionCard } from '../components/ToolWorkspace';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type AmountWordsMode = 'indian-inr' | 'international';
 
@@ -391,7 +392,7 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
               [p4, setP4, 'Right'],
             ] as const
           ).map(([v, fn, l]) => (
-            <label key={l} className="block">{l} ({v}%)<input type="range" min={10} max={90} value={v} onChange={(e) => fn(Number(e.target.value))} className="w-full" /></label>
+            <NumericSlider key={l} compact label={l} unit="%" min={10} max={90} value={v} onChange={fn} />
           ))}
           <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">border-radius: {br};</pre>
         </div>
@@ -408,8 +409,8 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
     const css = `font-size: clamp(${minPx}px, ${(minPx / 16).toFixed(2)}rem + 1.5vw, ${maxPx}px);`;
     return (
       <div className="space-y-4 max-w-lg text-xs">
-        <label className="block">Min px ({minPx}px)<input type="range" min={12} max={48} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
-        <label className="block">Max px ({maxPx}px)<input type="range" min={20} max={96} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
+        <NumericSlider label="Min px" unit="px" min={12} max={48} value={p1} onChange={setP1} />
+        <NumericSlider label="Max px" unit="px" min={20} max={96} value={p2} onChange={setP2} />
         <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">{css}</pre>
       </div>
     );
@@ -418,8 +419,8 @@ function CssGenView({ cfg }: { cfg: Extract<EngineConfig, { kind: 'css-gen' }> }
   const pat = `background-image: radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px);\nbackground-size: ${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px;`;
   return (
     <div className="space-y-3 max-w-lg text-xs">
-      <label className="block">Dot Size<input type="range" min={20} max={80} value={p1} onChange={(e) => setP1(Number(e.target.value))} className="w-full" /></label>
-      <label className="block">Grid Spacing<input type="range" min={16} max={80} value={p2} onChange={(e) => setP2(Number(e.target.value))} className="w-full" /></label>
+      <NumericSlider label="Dot Size" min={20} max={80} value={p1} onChange={setP1} />
+      <NumericSlider label="Grid Spacing" min={16} max={80} value={p2} onChange={setP2} />
       <div className="h-32 rounded-xl border border-[var(--edge)] bg-white" style={{ backgroundImage: `radial-gradient(#18181b ${Math.max(1, Math.round(p1 / 20))}px, transparent 1px)`, backgroundSize: `${Math.max(8, p2 / 2)}px ${Math.max(8, p2 / 2)}px` }} />
       <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono">{pat}</pre>
     </div>

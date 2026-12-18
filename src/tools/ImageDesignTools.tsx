@@ -4,6 +4,8 @@ import { triggerDownload } from '../lib/pdfToExcelEngine';
 import { sanitizeSvg } from '../lib/sanitize';
 import { decodeHeicBytes, isHeicBytes, isHeicExtension } from '../lib/heicDecoder';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 export type ImageDesignMode =
   | 'svg-opt'
@@ -114,11 +116,39 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
   const [gridN, setGridN] = useState(3);
   const [outFormat, setOutFormat] = useState<'image/jpeg' | 'image/png'>('image/jpeg');
   const [jpgQuality, setJpgQuality] = useState(0.9);
+  const [heicOutSize, setHeicOutSize] = useState<number | null>(null);
+  const [heicBlob, setHeicBlob] = useState<Blob | null>(null);
+  const [heicEstimating, setHeicEstimating] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const barcodeSvgRef = useRef<SVGSVGElement | null>(null);
+  const previewObjUrlRef = useRef('');
+  const heicSeqRef = useRef(0);
+  const heicEncodedKeyRef = useRef('');
+
+  const debouncedBgTolerance = useDebouncedValue(bgTolerance, 200);
+  const debouncedBlurAmt = useDebouncedValue(blurAmt, 180);
+  const debouncedJpgQuality = useDebouncedValue(jpgQuality, 250);
+
+  const setSafePreviewUrl = (nextUrl: string) => {
+    if (previewObjUrlRef.current && previewObjUrlRef.current !== nextUrl) {
+      URL.revokeObjectURL(previewObjUrlRef.current);
+      previewObjUrlRef.current = '';
+    }
+    if (nextUrl.startsWith('blob:')) {
+      previewObjUrlRef.current = nextUrl;
+    }
+    setPreviewUrl(nextUrl);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewObjUrlRef.current) URL.revokeObjectURL(previewObjUrlRef.current);
+    };
+  }, []);
 
   const loadBitmap = (f: File): Promise<HTMLImageElement> =>
     new Promise((res, rej) => {
@@ -135,7 +165,11 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
       img.src = url;
     });
 
-  const exportCanvasToPreview = (c: HTMLCanvasElement, format: 'image/jpeg' | 'image/png', quality: number) => {
+  const renderCanvasToBlob = (
+    c: HTMLCanvasElement,
+    format: 'image/jpeg' | 'image/png',
+    quality: number,
+  ): Promise<Blob | null> => {
     if (format === 'image/jpeg') {
       const out = document.createElement('canvas');
       out.width = c.width;
@@ -144,9 +178,29 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
       octx.fillStyle = '#ffffff';
       octx.fillRect(0, 0, out.width, out.height);
       octx.drawImage(c, 0, 0);
-      return out.toDataURL('image/jpeg', quality);
+      return new Promise((resolve) => out.toBlob((b) => resolve(b), 'image/jpeg', quality));
     }
-    return c.toDataURL('image/png');
+    return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
+  };
+
+  const renderHeicPreviewBlob = async (
+    c: HTMLCanvasElement,
+    fmt: 'image/jpeg' | 'image/png',
+    q: number,
+  ) => {
+    const seq = ++heicSeqRef.current;
+    const key = `${fmt}|${q}|${c.width}x${c.height}`;
+    setHeicEstimating(true);
+    try {
+      const blob = await renderCanvasToBlob(c, fmt, q);
+      if (seq !== heicSeqRef.current || !blob) return;
+      heicEncodedKeyRef.current = key;
+      setHeicBlob(blob);
+      setHeicOutSize(blob.size);
+      setSafePreviewUrl(URL.createObjectURL(blob));
+    } finally {
+      if (seq === heicSeqRef.current) setHeicEstimating(false);
+    }
   };
 
   const downloadDataUrl = async (dataUrl: string, filename: string) => {
@@ -157,28 +211,29 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
   // Live re-render effects from unmutated sourceCanvasRef
   useEffect(() => {
     if (mode !== 'bg-remove' || !sourceCanvasRef.current) return;
-    setPreviewUrl(applyBgKey(sourceCanvasRef.current, bgTolerance, pickedBgRgb));
-  }, [bgTolerance, pickedBgRgb, mode]);
+    setSafePreviewUrl(applyBgKey(sourceCanvasRef.current, debouncedBgTolerance, pickedBgRgb));
+  }, [debouncedBgTolerance, pickedBgRgb, mode]);
 
   useEffect(() => {
     if (mode !== 'watermark' || !sourceCanvasRef.current) return;
-    setPreviewUrl(renderWatermark(sourceCanvasRef.current, wmText));
+    setSafePreviewUrl(renderWatermark(sourceCanvasRef.current, wmText));
   }, [wmText, mode]);
 
   useEffect(() => {
     if (mode !== 'censor' || !sourceCanvasRef.current) return;
-    setPreviewUrl(renderCensorBlur(sourceCanvasRef.current, blurAmt));
-  }, [blurAmt, mode]);
+    setSafePreviewUrl(renderCensorBlur(sourceCanvasRef.current, debouncedBlurAmt));
+  }, [debouncedBlurAmt, mode]);
 
   useEffect(() => {
     if (mode !== 'meme' || !sourceCanvasRef.current) return;
-    setPreviewUrl(renderMeme(sourceCanvasRef.current, memeTop, memeBot));
+    setSafePreviewUrl(renderMeme(sourceCanvasRef.current, memeTop, memeBot));
   }, [memeTop, memeBot, mode]);
 
   useEffect(() => {
     if (mode !== 'heic-convert' || !sourceCanvasRef.current) return;
-    setPreviewUrl(exportCanvasToPreview(sourceCanvasRef.current, outFormat, jpgQuality));
-  }, [outFormat, jpgQuality, mode]);
+    void renderHeicPreviewBlob(sourceCanvasRef.current, outFormat, debouncedJpgQuality);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outFormat, debouncedJpgQuality, mode]);
 
   // Barcode live render
   useEffect(() => {
@@ -312,9 +367,9 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
           setScanResult('No QR code found in image (try cropping closer to the QR square).');
         }
       } else if (mode === 'heic-convert') {
-        setPreviewUrl(exportCanvasToPreview(c, outFormat, jpgQuality));
+        await renderHeicPreviewBlob(c, outFormat, jpgQuality);
       } else {
-        setPreviewUrl(c.toDataURL('image/png'));
+        setSafePreviewUrl(c.toDataURL('image/png'));
       }
     } catch (err) {
       setPreviewUrl('');
@@ -545,10 +600,15 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
             <strong>Limit:</strong> Plain Background Remover keys out pixels similar to the <strong>selected background colour</strong> (defaults to top-left corner). Click anywhere on the preview image to sample a different solid background colour.
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-3">
-              <span>Key Tolerance ({bgTolerance})</span>
-              <input type="range" min={10} max={90} value={bgTolerance} onChange={(e) => setBgTolerance(Number(e.target.value))} className="accent-[var(--brand-accent)]" />
-            </label>
+            <NumericSlider
+              label="Key Tolerance"
+              value={bgTolerance}
+              min={10}
+              max={90}
+              step={1}
+              onChange={setBgTolerance}
+              className="w-64 max-w-full"
+            />
             {pickedBgRgb && (
               <div className="inline-flex items-center gap-2">
                 <span className="w-4 h-4 rounded-full border border-black/20" style={{ backgroundColor: `rgb(${pickedBgRgb.join(',')})` }} />
@@ -578,10 +638,22 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
             />
           </div>
           {outFormat === 'image/jpeg' && (
-            <label className="flex items-center gap-2">
-              <span>Quality ({Math.round(jpgQuality * 100)}%)</span>
-              <input type="range" min={0.5} max={1} step={0.05} value={jpgQuality} onChange={(e) => setJpgQuality(Number(e.target.value))} className="accent-[var(--brand-accent)]" />
-            </label>
+            <NumericSlider
+              label="Quality"
+              value={Math.round(jpgQuality * 100)}
+              min={50}
+              max={100}
+              step={1}
+              unit="%"
+              onChange={(pct) => setJpgQuality(pct / 100)}
+              className="w-64 max-w-full"
+            />
+          )}
+          {(heicOutSize !== null || heicEstimating) && (
+            <span className="px-2.5 py-1 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] font-mono text-[11px]">
+              {heicOutSize !== null ? `${(heicOutSize / 1024).toFixed(1)} KB` : '...'}
+              {(heicEstimating || jpgQuality !== debouncedJpgQuality) && ' · Calculating...'}
+            </span>
           )}
         </div>
       )}
@@ -602,7 +674,18 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
           )}
         </div>
       )}
-      {mode === 'censor' && <label className="flex items-center gap-3"><span>Blur Radius ({blurAmt}px)</span><input type="range" min={4} max={40} value={blurAmt} onChange={(e) => setBlurAmt(Number(e.target.value))} className="accent-[var(--brand-accent)]" /></label>}
+      {mode === 'censor' && (
+        <NumericSlider
+          label="Blur Radius"
+          value={blurAmt}
+          min={4}
+          max={40}
+          step={1}
+          unit="px"
+          onChange={setBlurAmt}
+          className="w-64 max-w-full"
+        />
+      )}
       {mode === 'meme' && (
         <div className="grid grid-cols-2 gap-2 max-w-md">
           <input value={memeTop} onChange={(e) => setMemeTop(e.target.value)} placeholder="Top caption" className="rounded-xl border border-[var(--edge-strong)] bg-[var(--surface)] px-3 py-2" />
@@ -656,10 +739,29 @@ export default function ImageDesignTools({ mode, initialFile }: { mode: ImageDes
           />
           <button
             type="button"
-            onClick={() => void downloadDataUrl(previewUrl, `${baseName}.${downloadExt}`)}
-            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold"
+            disabled={downloading}
+            onClick={async () => {
+              if (mode === 'heic-convert' && sourceCanvasRef.current) {
+                const c = sourceCanvasRef.current;
+                const exactKey = `${outFormat}|${jpgQuality}|${c.width}x${c.height}`;
+                if (heicBlob && heicEncodedKeyRef.current === exactKey) {
+                  triggerDownload(heicBlob, `${baseName}.${downloadExt}`);
+                  return;
+                }
+                setDownloading(true);
+                try {
+                  const fresh = await renderCanvasToBlob(c, outFormat, jpgQuality);
+                  if (fresh) triggerDownload(fresh, `${baseName}.${downloadExt}`);
+                } finally {
+                  setDownloading(false);
+                }
+                return;
+              }
+              await downloadDataUrl(previewUrl, `${baseName}.${downloadExt}`);
+            }}
+            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold disabled:opacity-50"
           >
-            <Download className="w-4 h-4" /> {downloadLabel}
+            <Download className="w-4 h-4" /> {downloading ? 'Encoding...' : downloadLabel}
           </button>
         </div>
       )}

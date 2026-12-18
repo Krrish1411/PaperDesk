@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ToolSectionCard } from '../components/ToolWorkspace';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type DevExtMode =
   | 'code-minify'
@@ -110,8 +111,8 @@ export default function DevExtendedTools({ mode }: { mode: DevExtMode }) {
             <label className="flex items-center gap-2"><input type="color" value={gradA} onChange={(e) => setGradA(e.target.value)} /> Stop A</label>
             <label className="flex items-center gap-2"><input type="color" value={gradB} onChange={(e) => setGradB(e.target.value)} /> Stop B</label>
           </div>
-          <label className="block">Angle ({gradAngle}°)<input type="range" min={0} max={360} value={gradAngle} onChange={(e) => setGradAngle(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" /></label>
-          <label className="block">Shadow Blur ({shadowBlur}px)<input type="range" min={0} max={60} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" /></label>
+          <NumericSlider label="Angle" unit="°" min={0} max={360} value={gradAngle} onChange={setGradAngle} />
+          <NumericSlider label="Shadow Blur" unit="px" min={0} max={60} value={shadowBlur} onChange={setShadowBlur} />
           <pre className="p-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] font-mono overflow-auto">{cssText}</pre>
         </div>
         <div className="flex items-center justify-center p-8 rounded-2xl border border-[var(--edge)] bg-[var(--surface)]">

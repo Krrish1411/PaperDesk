@@ -12,6 +12,7 @@ import {
 } from '../lib/pdfRedactEngine';
 import { PdfSinglePagePreview } from '../components/PdfPagePreviews';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 import {
   ToolDropzone,
   ToolSectionCard,
@@ -608,17 +609,17 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
-                    <label key={side} className="space-y-1">
-                      <span className="capitalize opacity-75 font-semibold block">{side}: {cropBox[side]}%</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={40}
-                        value={cropBox[side]}
-                        onChange={(e) => setCropBox((prev) => ({ ...prev, [side]: Number(e.target.value) }))}
-                        className="w-full accent-[var(--brand-accent)]"
-                      />
-                    </label>
+                    <NumericSlider
+                      key={side}
+                      compact
+                      label={side.charAt(0).toUpperCase() + side.slice(1)}
+                      value={cropBox[side]}
+                      min={0}
+                      max={40}
+                      step={1}
+                      unit="%"
+                      onChange={(v) => setCropBox((prev) => ({ ...prev, [side]: v }))}
+                    />
                   ))}
                 </div>
                 <button type="button" disabled={busy || !file} onClick={runCrop} className="btn-primary px-4 py-2 rounded-xl font-bold disabled:opacity-40 inline-flex items-center gap-1.5">
@@ -636,14 +637,30 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
                     placeholder="Phrase to find and permanently black out"
                     className="flex-1 min-w-[200px] rounded-xl border border-[var(--edge-strong)] bg-[var(--paper)] px-3 py-2 text-sm"
                   />
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-                    <span>Manual box W:{redactBoxW}%</span>
-                    <input type="range" min={5} max={75} value={redactBoxW} onChange={(e) => setRedactBoxW(Number(e.target.value))} className="w-20 accent-[var(--brand-accent)]" />
-                  </label>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-                    <span>H:{redactBoxH}%</span>
-                    <input type="range" min={2} max={20} step={0.5} value={redactBoxH} onChange={(e) => setRedactBoxH(Number(e.target.value))} className="w-16 accent-[var(--brand-accent)]" />
-                  </label>
+                  <div className="px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] w-44">
+                    <NumericSlider
+                      compact
+                      label="Box Width"
+                      value={redactBoxW}
+                      min={5}
+                      max={75}
+                      step={1}
+                      unit="%"
+                      onChange={setRedactBoxW}
+                    />
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] w-44">
+                    <NumericSlider
+                      compact
+                      label="Box Height"
+                      value={redactBoxH}
+                      min={2}
+                      max={20}
+                      step={0.5}
+                      unit="%"
+                      onChange={setRedactBoxH}
+                    />
+                  </div>
                   {totalManualBoxes > 0 && (
                     <button
                       type="button"
@@ -729,20 +746,15 @@ export default function PdfExtendedTools({ mode, initialFile }: { mode: PdfExtMo
           >
             {mode === 'compress' && (
               <div className="space-y-3">
-                <label className="space-y-1.5 block">
-                  <div className="flex justify-between font-semibold">
-                    <span>Image Quality</span>
-                    <span className="font-mono text-[var(--brand-accent)]">{quality}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={25}
-                    max={92}
-                    value={quality}
-                    onChange={(e) => setQuality(Number(e.target.value))}
-                    className="w-full accent-[var(--brand-accent)]"
-                  />
-                </label>
+                <NumericSlider
+                  label="Image Quality"
+                  value={quality}
+                  min={25}
+                  max={92}
+                  step={1}
+                  unit="%"
+                  onChange={setQuality}
+                />
                 {batchFiles.length > 1 && (
                   <div className="flex flex-wrap gap-1.5">
                     {batchFiles.map((f, i) => (

@@ -65,6 +65,9 @@
     - `memoryTelemetry.ts` (`getJsHeapTelemetry`, `getStorageTelemetry`, `freeBrowserMemory`) must degrade safely in non-Chromium / Node environments without throwing; `public/sw-share.js` + `shareInbox.ts` (`?shared=1`) and global `Ctrl+V` file paste must preserve active-tool contract routing without external uploads.
 21. **Theme Accent Contrast, Unified SQL Studio & `npm`-only CI (`v2.1`):**
     - `useUiSettings.ts` must drive `[data-accent]` attributes styled in `src/index.css` (never inline `--brand-accent` styles that override `.dark`), `#tool=sql-on-csv` and `#tool=csv-json-convert` stay routed to `CsvStudioTool`, `VideoEditorTool.createSampleVideo` checks `MediaRecorder.isTypeSupported`, `bun.lock` remains ignored/absent, and `.github/workflows/cleanup-runs-artifacts.yml` preserves active runs and keeps the latest `keep_runs` (`10`) runs total across all workflows combined while deleting older runs and their artifacts.
+22. **Keyboard-Editable Sliders & Debounced/On-Demand Engines (`v2.2`, `tests/v2-2-sliders.test.tsx`):**
+    - Zero raw `<input type="range">` elements may exist in `src/tools/` — all range controls must use `src/components/NumericSlider.tsx` (SSR-safe, `Shift+Arrow` ×10 step, clamp/snap on `Enter`/blur, `onCommit` callback).
+    - Heavy canvas/pixel operations (`ImageTools`, `ImageDesignTools`, `UtilitiesStudioTools`, `PhotoEditorTool`, `ScreenshotStudioTool`) must stay debounced or `requestAnimationFrame`-coalesced for interactive previews with monotonic sequence guards, ObjectURL cleanup, and on-demand full-resolution encoding when clicking Download.
 
 ---
 

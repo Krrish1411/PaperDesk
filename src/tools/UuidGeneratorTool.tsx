@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, RefreshCw } from 'lucide-react';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { NumericSlider } from '../components/NumericSlider';
 
 function makeUuidV7(): string {
   const bytes = new Uint8Array(16);
@@ -68,13 +69,7 @@ export default function UuidGeneratorTool() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-        <label className="space-y-1">
-          <div className="flex justify-between font-semibold">
-            <span>Count</span>
-            <span className="font-mono">{count}</span>
-          </div>
-          <input type="range" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full accent-[var(--brand-accent)]" />
-        </label>
+        <NumericSlider label="Count" min={1} max={50} value={count} onChange={setCount} />
         <label className="flex items-center gap-2 cursor-pointer font-medium">
           <input type="checkbox" checked={uppercase} onChange={(e) => setUppercase(e.target.checked)} className="accent-[var(--brand-accent)]" />
           Uppercase letters

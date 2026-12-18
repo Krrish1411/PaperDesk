@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Mic, Square, Volume2 } from 'lucide-react';
 import { ToolSectionCard } from '../components/ToolWorkspace';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type DocExtMode =
   | 'regex-replace'
@@ -70,7 +71,7 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     const generated = Array.from({ length: loremCount }, () => para).join('\n\n');
     return (
       <div className="space-y-3 text-xs">
-        <label className="flex items-center gap-3"><span>Paragraphs ({loremCount})</span><input type="range" min={1} max={10} value={loremCount} onChange={(e) => setLoremCount(Number(e.target.value))} className="accent-indigo-500" /></label>
+        <NumericSlider compact label="Paragraphs" min={1} max={10} value={loremCount} onChange={setLoremCount} className="max-w-xs" />
         <textarea readOnly rows={9} value={generated} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-sm" />
       </div>
     );
@@ -128,11 +129,10 @@ export default function DocExtendedTools({ mode }: { mode: DocExtMode }) {
     };
     return (
       <div className="space-y-3 text-xs">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button onClick={speak} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium"><Volume2 className="w-4 h-4" /> Read Aloud</button>
           <button onClick={() => window.speechSynthesis.cancel()} className="px-3 py-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)]">Stop</button>
-          <span>Speed ({ttsRate}x)</span>
-          <input type="range" min={0.6} max={2} step={0.1} value={ttsRate} onChange={(e) => setTtsRate(Number(e.target.value))} className="accent-indigo-500" />
+          <NumericSlider compact label="Speed" unit="x" min={0.6} max={2} step={0.1} value={ttsRate} onChange={setTtsRate} className="w-56" />
         </div>
         <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-sm" />
       </div>

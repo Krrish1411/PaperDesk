@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, RefreshCw, ShieldCheck } from 'lucide-react';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type PasswordToolMode = 'generator' | 'passphrase' | 'strength';
 
@@ -203,20 +204,7 @@ export default function PasswordGeneratorTool({ mode }: { mode: PasswordToolMode
 
           {tab === 'random' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-              <label className="space-y-1.5">
-                <div className="flex justify-between font-semibold">
-                  <span>Length</span>
-                  <span className="font-mono">{length} characters</span>
-                </div>
-                <input
-                  type="range"
-                  min={6}
-                  max={64}
-                  value={length}
-                  onChange={(e) => setLength(Number(e.target.value))}
-                  className="w-full accent-[var(--brand-accent)]"
-                />
-              </label>
+              <NumericSlider label="Length" unit="chars" min={6} max={64} value={length} onChange={setLength} />
 
               <div className="grid grid-cols-2 gap-2.5 font-medium">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -245,20 +233,7 @@ export default function PasswordGeneratorTool({ mode }: { mode: PasswordToolMode
 
           {tab === 'words' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)]">
-              <label className="space-y-1.5">
-                <div className="flex justify-between font-semibold">
-                  <span>Word Count</span>
-                  <span className="font-mono">{wordCount} words</span>
-                </div>
-                <input
-                  type="range"
-                  min={3}
-                  max={10}
-                  value={wordCount}
-                  onChange={(e) => setWordCount(Number(e.target.value))}
-                  className="w-full accent-[var(--brand-accent)]"
-                />
-              </label>
+              <NumericSlider label="Word Count" unit="words" min={3} max={10} value={wordCount} onChange={setWordCount} />
 
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2 justify-between">
@@ -294,20 +269,7 @@ export default function PasswordGeneratorTool({ mode }: { mode: PasswordToolMode
 
           {tab === 'pin' && (
             <div className="p-4 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] max-w-sm">
-              <label className="space-y-1.5 block">
-                <div className="flex justify-between font-semibold">
-                  <span>PIN Length</span>
-                  <span className="font-mono">{pinLen} digits</span>
-                </div>
-                <input
-                  type="range"
-                  min={4}
-                  max={12}
-                  value={pinLen}
-                  onChange={(e) => setPinLen(Number(e.target.value))}
-                  className="w-full accent-[var(--brand-accent)]"
-                />
-              </label>
+              <NumericSlider label="PIN Length" unit="digits" min={4} max={12} value={pinLen} onChange={setPinLen} />
             </div>
           )}
         </div>

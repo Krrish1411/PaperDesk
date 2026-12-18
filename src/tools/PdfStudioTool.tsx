@@ -16,6 +16,7 @@ import {
 import { renderPdfThumbnails } from '../components/PdfPagePreviews';
 import { getPdfJs } from '../lib/pdfWorker';
 import { triggerDownload } from '../lib/pdfToExcelEngine';
+import { NumericSlider } from '../components/NumericSlider';
 
 interface PageNode {
   origIndex: number;
@@ -425,8 +426,26 @@ export default function PdfStudioTool({ initialFile }: { initialFile?: File | nu
             </div>
           ) : (
             <div className="space-y-2">
-              <label className="block"><span>Box Width ({boxW}%)</span><input type="range" min={5} max={80} value={boxW} onChange={(e) => setBoxW(Number(e.target.value))} className="w-full" /></label>
-              <label className="block"><span>Box Height ({boxH}%)</span><input type="range" min={2} max={40} value={boxH} onChange={(e) => setBoxH(Number(e.target.value))} className="w-full" /></label>
+              <NumericSlider
+                compact
+                label="Box Width"
+                value={boxW}
+                min={5}
+                max={80}
+                step={1}
+                unit="%"
+                onChange={setBoxW}
+              />
+              <NumericSlider
+                compact
+                label="Box Height"
+                value={boxH}
+                min={2}
+                max={40}
+                step={1}
+                unit="%"
+                onChange={setBoxH}
+              />
             </div>
           )}
 

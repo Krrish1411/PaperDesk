@@ -16,6 +16,7 @@ import {
   type VideoFormatOption,
 } from '../lib/ffmpegEngine';
 import { CustomSelect } from '../components/CustomSelect';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type MediaMode =
   | 'video-trim'
@@ -497,11 +498,19 @@ export default function MediaStudioTools({ mode, initialFile }: { mode: MediaMod
               ]}
             />
           </div>
-          <label className="flex items-center gap-2">
-            <span>Quality (CRF {crf}):</span>
-            <input type="range" min={18} max={38} value={crf} onChange={(e) => setCrf(Number(e.target.value))} className="accent-indigo-500" />
+          <div className="flex flex-wrap items-center gap-3">
+            <NumericSlider
+              compact
+              label="Quality (CRF)"
+              value={crf}
+              min={18}
+              max={38}
+              step={1}
+              onChange={setCrf}
+              className="w-56"
+            />
             <span className="text-[var(--ink-3)]">{crf <= 23 ? 'High' : crf <= 30 ? 'Balanced' : 'Smaller'}</span>
-          </label>
+          </div>
           <span className="text-[var(--ink-3)]">Audio track is preserved (AAC 128k).</span>
         </div>
       )}

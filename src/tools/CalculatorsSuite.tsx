@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Delete, Equal } from 'lucide-react';
 import { ToolSectionCard } from '../components/ToolWorkspace';
+import { NumericSlider } from '../components/NumericSlider';
 
 export type CalcToolMode =
   | 'scientific'
@@ -209,9 +210,7 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
           <label className="block"><span className="text-[var(--ink-2)]">Bill Subtotal</span>
             <input type="number" value={bill} onChange={(e) => setBill(Number(e.target.value))} className={`mt-1 ${inputCls}`} />
           </label>
-          <label className="block"><span className="text-[var(--ink-2)]">Tip ({tipPct}%)</span>
-            <input type="range" min={0} max={35} value={tipPct} onChange={(e) => setTipPct(Number(e.target.value))} className="w-full accent-indigo-500" />
-          </label>
+          <NumericSlider label="Tip" unit="%" min={0} max={35} value={tipPct} onChange={setTipPct} />
           <label className="block"><span className="text-[var(--ink-2)]">Split Between (People)</span>
             <input type="number" min={1} value={people} onChange={(e) => setPeople(Math.max(1, Number(e.target.value)))} className={`mt-1 ${inputCls}`} />
           </label>
@@ -257,10 +256,7 @@ export default function CalculatorsSuite({ mode }: { mode: CalcToolMode }) {
     ];
     return (
       <div className="space-y-4 max-w-xl text-xs">
-        <label className="block">
-          <span className="text-[var(--ink-2)]">UTC Reference Hour ({String(tzHour).padStart(2, '0')}:00 UTC)</span>
-          <input type="range" min={0} max={23} value={tzHour} onChange={(e) => setTzHour(Number(e.target.value))} className="w-full accent-indigo-500 mt-1" />
-        </label>
+        <NumericSlider label="UTC Reference Hour" unit="h UTC" min={0} max={23} value={tzHour} onChange={setTzHour} />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {cities.map((c) => {
             const totalMin = (tzHour * 60 + c.offset * 60 + 1440) % 1440;
